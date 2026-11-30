@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Build & Cache
+dist/
+.vite/
+*.log
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Laravel storage
+backend/storage/*.key
+backend/storage/logs/*
+!backend/storage/logs/.gitignore
+backend/public/storage
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
