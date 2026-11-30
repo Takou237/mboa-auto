@@ -6,6 +6,7 @@ import { AppProvider } from './context/AppContext';
 import { AccountPage } from './pages/AccountPage';
 import { DetailedSearchPage } from './pages/DetailedSearchPage';
 import { HomePage } from './pages/HomePage';
+import { LoginPage } from './pages/LoginPage';
 import { SearchResultsPage } from './pages/SearchResultsPage';
 import { SellVehiclePage } from './pages/SellVehiclePage';
 import { VehicleDetailPage } from './pages/VehicleDetailPage';
@@ -24,6 +25,7 @@ export default function App() {
               <Route path="/vehicule/:id" element={<VehicleDetailPage />} />
               <Route path="/vendre" element={<SellVehiclePage />} />
               <Route path="/compte" element={<AccountPage />} />
+              <Route path="/connexion" element={<LoginPage />} />
             </Routes>
           </main>
           <Footer />

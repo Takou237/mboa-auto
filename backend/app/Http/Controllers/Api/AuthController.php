@@ -14,25 +14,29 @@ class AuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
+            'name' => ['nullable', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
-            'phone' => ['required', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30'],
             'whatsapp_number' => ['nullable', 'string', 'max:30'],
-            'city' => ['required', 'string', 'max:80'],
-            'account_type' => ['required', 'in:particulier,concessionnaire'],
+            'city' => ['nullable', 'string', 'max:80'],
+            'account_type' => ['nullable', 'in:particulier,concessionnaire'],
             'company_name' => ['nullable', 'string', 'max:150'],
         ]);
 
+        $name = $validated['name'] ?? strstr($validated['email'], '@', true) ?: $validated['email'];
+        $phone = $validated['phone'] ?? null;
+        $accountType = $validated['account_type'] ?? 'particulier';
+
         $user = User::create([
-            'name' => $validated['name'],
+            'name' => $name,
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'phone' => $validated['phone'],
-            'whatsapp_number' => $validated['whatsapp_number'] ?? preg_replace('/\D+/', '', $validated['phone']),
-            'city' => $validated['city'],
-            'account_type' => $validated['account_type'],
-            'company_name' => $validated['account_type'] === 'concessionnaire' ? ($validated['company_name'] ?? $validated['name']) : null,
+            'phone' => $phone,
+            'whatsapp_number' => $validated['whatsapp_number'] ?? ($phone ? preg_replace('/\D+/', '', $phone) : null),
+            'city' => $validated['city'] ?? 'Douala',
+            'account_type' => $accountType,
+            'company_name' => $accountType === 'concessionnaire' ? ($validated['company_name'] ?? $name) : null,
             'is_verified' => false,
         ]);
 

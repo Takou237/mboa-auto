@@ -89,13 +89,12 @@ export function Header() {
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
+            <Link
+              to="/connexion"
               className="rounded-md bg-[#6D28D9] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#5B21B6]"
             >
               {lang === 'fr' ? 'Connexion' : 'Sign in'}
-            </button>
+            </Link>
           )}
 
           {/* Switch langue FR / EN */}
