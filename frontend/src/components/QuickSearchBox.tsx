@@ -58,8 +58,7 @@ export function QuickSearchBox() {
     setCity('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const buildParams = () => {
     const params = new URLSearchParams();
     params.set('vehicle_type', vehicleType);
     if (bodyType) params.set('body_type', bodyType);
@@ -69,7 +68,12 @@ export function QuickSearchBox() {
     if (mileageMax) params.set('mileage_max', mileageMax);
     if (priceMax) params.set('price_max', priceMax);
     if (city) params.set('city', city);
-    navigate(`/recherche?${params.toString()}`);
+    return params;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigate(`/recherche?${buildParams().toString()}`);
   };
 
   const segments = [
@@ -237,7 +241,7 @@ export function QuickSearchBox() {
             <span>{lang === 'fr' ? 'Réinitialiser' : 'Reset'}</span>
           </button>
 
-          <Link to="/recherche" className="flex items-center gap-1.5 font-medium hover:text-white">
+          <Link to={`/recherche-detaillee?${buildParams().toString()}`} className="flex items-center gap-1.5 font-medium hover:text-white">
             <SlidersHorizontal className="h-3.5 w-3.5" />
             <span>{lang === 'fr' ? 'Plus de filtres' : 'More filters'}</span>
           </Link>

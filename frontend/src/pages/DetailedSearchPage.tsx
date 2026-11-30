@@ -1,0 +1,1227 @@
+import {
+  Car,
+  ChevronRight,
+  Info,
+  MinusCircle,
+  PlusCircle,
+  RotateCcw,
+  Search,
+  Star,
+  X,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { apiRequest } from '../lib/api';
+import { formatFcfa, getConditionLabel, getFuelLabel, getTransmissionLabel } from '../lib/format';
+
+const COLOR_OPTIONS = [
+  { name: 'beige', hex: '#D8C3A5' },
+  { name: 'bleu', hex: '#3B82F6' },
+  { name: 'brun', hex: '#78350F' },
+  { name: 'jaune', hex: '#FACC15' },
+  { name: 'or', hex: '#CA8A04' },
+  { name: 'vert', hex: '#65A30D' },
+  { name: 'gris', hex: '#9CA3AF' },
+  { name: 'orange', hex: '#F97316' },
+  { name: 'rouge', hex: '#EF4444' },
+  { name: 'Noir', hex: '#18181B' },
+  { name: 'argent', hex: '#E5E7EB' },
+  { name: 'violet', hex: '#7C5DFA' },
+  { name: 'blanc', hex: '#FFFFFF' },
+];
+
+const BODY_TYPE_CARDS = [
+  { value: 'cabriolet', fr: 'Cabriolet/Roadster', en: 'Convertible/Roadster' },
+  { value: 'suv', fr: 'Véhicule tout-terrain/Pickup/SUV', en: 'SUV/Off-road/Pickup' },
+  { value: 'citadine', fr: 'Citadine', en: 'Small car' },
+  { value: 'break', fr: 'Break', en: 'Estate car' },
+  { value: 'berline', fr: 'Berline', en: 'Saloon' },
+  { value: 'coupe', fr: 'Sport/Coupé', en: 'Sports/Coupe' },
+  { value: 'monospace', fr: 'Monospace/Minibus', en: 'Van/Minibus' },
+  { value: 'utilitaire', fr: 'Autre type de véhicule', en: 'Other vehicle type' },
+];
+
+const EXTRAS_LIST = [
+  'ABS',
+  'Accès handicapés',
+  'Antidémarrage',
+  "Assistance au freinage d'urgence",
+  'Assistance de démarrage en côte',
+  "Assistant d'angle mort",
+  'Assistant de vision nocturne',
+  'Assistant feux de route',
+  'Avertisseur de franchissement de ligne',
+  'Capteur de lumière',
+  'Capteur de pluie',
+  'Contrôle de la pression des pneus',
+  'Direction assistée',
+  'Éclairage adaptatif',
+  'ESP',
+  'Fermeture centralisée',
+  'Feux de jour LED',
+  'Galerie de toit',
+  'Hayon électrique',
+  'Jantes alliage',
+  'Pack sport',
+  'Phare antibrouillard',
+  'Phares LED',
+  'Phares au xénon',
+  'Roue de secours',
+  'Suspension pneumatique',
+  'Système Stop & Start',
+  'Toit ouvrant',
+  'Toit panoramique',
+  'Verrouillage centralisé sans clé',
+  'Vitres teintées',
+];
+
+const INTERIOR_FEATURES = [
+  'Accoudoir',
+  'Affichage tête haute',
+  'Android Auto',
+  'Apple CarPlay',
+  'Bluetooth',
+  'Chargement par induction pour smartphones',
+  'Cockpit numérique',
+  'Commande vocale',
+  "Éclairage d'ambiance",
+  'Écran tactile',
+  'GPS',
+  'Isofix',
+  'Kit mains libres',
+  'Ordinateur de bord',
+  'Port USB',
+  'Réglage électrique des sièges',
+  'Rétroviseur extérieur électrique',
+  'Rétroviseurs extérieurs rabattables électriquement',
+  'Sièges chauffants',
+  'Sièges sport',
+  "Système d'alarme",
+  'Système de sonorisation',
+  'Vitres électriques',
+  'Volant en cuir',
+  'Volant multifonction',
+];
+
+const INTERIOR_COLORS = [
+  { name: 'beige', hex: '#D8C3A5' },
+  { name: 'Noir', hex: '#18181B' },
+  { name: 'bleu', hex: '#3B82F6' },
+  { name: 'brun', hex: '#78350F' },
+  { name: 'gris', hex: '#9CA3AF' },
+  { name: 'rouge', hex: '#EF4444' },
+];
+
+const SECTION_TABS = [
+  { id: 'donnees-principales', fr: 'Données principales', en: 'Basic data' },
+  { id: 'donnees-techniques', fr: 'Données techniques', en: 'Technical data' },
+  { id: 'exterieur', fr: 'Extérieur', en: 'Exterior' },
+  { id: 'interieur', fr: 'Intérieur', en: 'Interior' },
+  { id: 'details-offre', fr: "Détails de l'offre", en: 'Offer details' },
+];
+
+export function DetailedSearchPage() {
+  const { lang, meta, token, setAuthModalOpen } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const [total, setTotal] = useState<number>(meta?.total_active ?? 0);
+  const [activeTab, setActiveTab] = useState('donnees-principales');
+  const [savedMsg, setSavedMsg] = useState('');
+  const [feedbackSent, setFeedbackSent] = useState(false);
+  const [hideFeedback, setHideFeedback] = useState(false);
+  const [powerUnit, setPowerUnit] = useState<'ch' | 'kw'>('ch');
+
+  const getParam = (k: string) => searchParams.get(k) || '';
+
+  const updateParam = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+    if (key === 'brand_id') next.delete('car_model_id');
+    setSearchParams(next, { replace: true });
+  };
+
+  const resetAll = () => {
+    setSearchParams({}, { replace: true });
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams);
+    params.set('per_page', '1');
+    apiRequest<{ total: number }>(`/vehicles?${params.toString()}`)
+      .then((res) => setTotal(res.total))
+      .catch(() => {});
+  }, [searchParams]);
+
+  const handleSearch = () => {
+    navigate(`/recherche?${searchParams.toString()}`);
+  };
+
+  const handleSaveSearch = async () => {
+    if (!token) {
+      setAuthModalOpen(true);
+      return;
+    }
+    const filtersObj = Object.fromEntries(searchParams.entries());
+    const brandName = meta?.brands.find((b) => String(b.id) === filtersObj.brand_id)?.name;
+    const label =
+      [brandName, filtersObj.city, filtersObj.price_max ? `<= ${filtersObj.price_max} FCFA` : '']
+        .filter(Boolean)
+        .join(' • ') || (lang === 'fr' ? 'Recherche détaillée Cameroun' : 'Detailed search Cameroon');
+
+    await apiRequest('/saved-searches', {
+      method: 'POST',
+      body: JSON.stringify({ name: label, filters_json: filtersObj }),
+    });
+    setSavedMsg(lang === 'fr' ? 'Recherche enregistrée !' : 'Search saved!');
+    setTimeout(() => setSavedMsg(''), 3000);
+  };
+
+  const scrollToSection = (id: string) => {
+    setActiveTab(id);
+    const el = document.getElementById(id);
+    if (el) {
+      const y = el.getBoundingClientRect().top + window.scrollY - 84;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  };
+
+  const selectedBrand = meta?.brands.find((b) => String(b.id) === getParam('brand_id'));
+  const models = selectedBrand?.car_models ?? [];
+  const selectedModel = models.find((m) => String(m.id) === getParam('car_model_id'));
+  const formattedTotal = new Intl.NumberFormat('fr-FR').format(total);
+
+  // Active filter chips for floating bottom bar
+  const activeChips: { key: string; label: string }[] = [];
+  if (selectedBrand) activeChips.push({ key: 'brand_id', label: `${lang === 'fr' ? 'Marque' : 'Make'}: ${selectedBrand.name}` });
+  if (selectedModel) activeChips.push({ key: 'car_model_id', label: `${lang === 'fr' ? 'Modèle' : 'Model'}: ${selectedModel.name}` });
+  if (getParam('body_type')) activeChips.push({ key: 'body_type', label: `${lang === 'fr' ? 'Type' : 'Type'}: ${getParam('body_type')}` });
+  if (getParam('price_max')) activeChips.push({ key: 'price_max', label: `${lang === 'fr' ? 'Prix max' : 'Max price'}: ${formatFcfa(Number(getParam('price_max')))}` });
+  if (getParam('year_min')) activeChips.push({ key: 'year_min', label: `${lang === 'fr' ? 'Année dès' : 'From'}: ${getParam('year_min')}` });
+  if (getParam('mileage_max')) activeChips.push({ key: 'mileage_max', label: `Km max: ${getParam('mileage_max')}` });
+  if (getParam('condition')) activeChips.push({ key: 'condition', label: getConditionLabel(getParam('condition'), lang) });
+  if (getParam('city')) activeChips.push({ key: 'city', label: `${lang === 'fr' ? 'Ville' : 'City'}: ${getParam('city')}` });
+  if (getParam('fuel_type')) activeChips.push({ key: 'fuel_type', label: getFuelLabel(getParam('fuel_type'), lang) });
+  if (getParam('transmission')) activeChips.push({ key: 'transmission', label: getTransmissionLabel(getParam('transmission'), lang) });
+  if (getParam('color')) activeChips.push({ key: 'color', label: `${lang === 'fr' ? 'Couleur' : 'Color'}: ${getParam('color')}` });
+  if (getParam('feature')) activeChips.push({ key: 'feature', label: getParam('feature') });
+  if (getParam('q')) activeChips.push({ key: 'q', label: `"${getParam('q')}"` });
+
+  const inputCls =
+    'w-full rounded-md border border-[#353742] bg-[#131418] px-3 py-2.5 text-xs text-white placeholder-gray-400 focus:border-[#FA3C00] focus:outline-none';
+
+  return (
+    <div className="bg-[#121316] pb-24 text-gray-100">
+      {/* Top Hero Banner */}
+      <section className="relative h-56 w-full overflow-hidden sm:h-64">
+        <img
+          src="https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1600&q=80"
+          alt="MboaAuto"
+          className="h-full w-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#121316]/85 via-[#121316]/45 to-transparent" />
+        <div className="relative mx-auto flex h-full max-w-[1060px] flex-col justify-center px-4 sm:px-6">
+          <h2 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+            {lang === 'fr' ? 'Sois mobile.' : 'Go mobile.'}
+          </h2>
+          <p className="mt-2 max-w-xl text-sm text-gray-100 sm:text-base">
+            {lang === 'fr'
+              ? 'Trouve ce qu’il te faut sur le plus grand marché automobile du Cameroun.'
+              : 'Find what’s best for you on Cameroon’s biggest vehicle marketplace.'}
+          </p>
+        </div>
+      </section>
+
+      {/* Breadcrumb */}
+      <div className="mx-auto max-w-[1060px] px-4 pt-4 text-xs text-gray-400 sm:px-6">
+        <nav className="flex items-center gap-1.5">
+          <Link to="/" className="hover:text-white">
+            {lang === 'fr' ? 'Page de démarrage' : 'Home'}
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <span className="text-gray-200">
+            {lang === 'fr' ? 'Mes critères de recherche' : 'My search criteria'}
+          </span>
+        </nav>
+      </div>
+
+      {/* Main Title + Action Bar */}
+      <div className="mx-auto flex max-w-[1060px] flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
+        <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
+          {lang === 'fr' ? 'Recherche détaillée : voitures' : 'Detailed search: cars'}
+        </h1>
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={handleSaveSearch}
+            className="flex items-center gap-1.5 text-xs font-medium text-gray-200 transition hover:text-white"
+          >
+            <Star className="h-4 w-4" />
+            <span>{savedMsg || (lang === 'fr' ? 'Enregistrer cette recherche' : 'Save this search')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleSearch}
+            className="flex items-center gap-2 rounded-md bg-[#FA3C00] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#D93400]"
+          >
+            <Search className="h-4 w-4" />
+            <span>
+              {formattedTotal} {lang === 'fr' ? 'Offres' : 'Offers'}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Sticky Section Anchor Bar */}
+      <div className="sticky top-0 z-30 border-y border-[#2B2D35] bg-[#16171C]/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-[1060px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2">
+            {SECTION_TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => scrollToSection(tab.id)}
+                  className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${
+                    isActive
+                      ? 'border-[#FA3C00] bg-[#1C1D22] text-[#FA3C00]'
+                      : 'border-[#2B2D35] bg-[#1C1D22] text-gray-200 hover:border-gray-500'
+                  }`}
+                >
+                  {lang === 'fr' ? tab.fr : tab.en}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden items-center gap-4 md:flex">
+            <button
+              type="button"
+              onClick={handleSaveSearch}
+              className="flex items-center gap-1.5 text-xs font-medium text-gray-200 hover:text-white"
+            >
+              <Star className="h-3.5 w-3.5" />
+              <span>{savedMsg || (lang === 'fr' ? 'Enregistrer cette recherche' : 'Save search')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleSearch}
+              className="flex items-center gap-2 rounded-md bg-[#FA3C00] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#D93400]"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>
+                {formattedTotal} {lang === 'fr' ? 'Offres' : 'Offers'}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Form Cards Container */}
+      <div className="mx-auto mt-6 max-w-[1060px] space-y-6 px-4 sm:px-6">
+        {/* SECTION 1: DONNÉES PRINCIPALES */}
+        <section
+          id="donnees-principales"
+          className="space-y-6 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6"
+        >
+          <h2 className="text-lg font-extrabold text-white">
+            {lang === 'fr' ? 'Données principales' : 'Basic data'}
+          </h2>
+
+          {/* Marque / Modèle / Version */}
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-white">
+                {lang === 'fr' ? 'Marque' : 'Make'}
+              </label>
+              <select
+                value={getParam('brand_id')}
+                onChange={(e) => updateParam('brand_id', e.target.value)}
+                className={inputCls}
+              >
+                <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                {meta?.brands.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-white">
+                {lang === 'fr' ? 'Modèle' : 'Model'}
+              </label>
+              <select
+                value={getParam('car_model_id')}
+                onChange={(e) => updateParam('car_model_id', e.target.value)}
+                disabled={!getParam('brand_id')}
+                className={`${inputCls} disabled:opacity-40`}
+              >
+                <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                {models.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-white">Version</label>
+              <input
+                type="text"
+                value={getParam('q')}
+                onChange={(e) => updateParam('q', e.target.value)}
+                placeholder={lang === 'fr' ? 'p. ex. GTI, Limited, Prado...' : 'e.g. GTI, Limited...'}
+                className={`${inputCls} italic`}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5 text-xs text-gray-300">
+            <button
+              type="button"
+              onClick={() => updateParam('brand_id', '')}
+              className="flex items-center gap-1.5 hover:text-white"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span>{lang === 'fr' ? 'Ajouter des véhicules' : 'Add vehicles'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => updateParam('brand_id', '')}
+              className="flex items-center gap-1.5 hover:text-white"
+            >
+              <MinusCircle className="h-3.5 w-3.5" />
+              <span>{lang === 'fr' ? 'Exclure des véhicules' : 'Exclude vehicles'}</span>
+            </button>
+          </div>
+
+          {/* Type de véhicule */}
+          <div className="border-t border-[#2B2D35] pt-5">
+            <p className="mb-3 text-xs font-bold text-white">
+              {lang === 'fr' ? 'Type de véhicule' : 'Body type'}
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {BODY_TYPE_CARDS.map((bt) => {
+                const checked = getParam('body_type') === bt.value;
+                return (
+                  <label
+                    key={bt.value}
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-lg border p-2.5 text-xs transition ${
+                      checked
+                        ? 'border-[#FA3C00] bg-[#25262E] text-white'
+                        : 'border-transparent text-gray-200 hover:bg-[#25262E]/60'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => updateParam('body_type', checked ? '' : bt.value)}
+                      className="rounded border-[#3A3D47] bg-[#131418] accent-[#7C5DFA]"
+                    />
+                    <Car className="h-4 w-4 shrink-0 text-gray-400" />
+                    <span className="leading-tight">{lang === 'fr' ? bt.fr : bt.en}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Nombre de sièges & portes */}
+          <div className="grid gap-4 border-t border-[#2B2D35] pt-5 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-white">
+                {lang === 'fr' ? 'Nombre de sièges' : 'Number of seats'}
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <select className={inputCls}>
+                  <option value="">de</option>
+                  {[2, 4, 5, 7, 9].map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
+                <select className={inputCls}>
+                  <option value="">max.</option>
+                  {[2, 4, 5, 7, 9].map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-white">
+                {lang === 'fr' ? 'Nombre de portes' : 'Number of doors'}
+              </label>
+              <select className={inputCls}>
+                <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                <option value="2/3">2/3</option>
+                <option value="4/5">4/5</option>
+                <option value="6/7">6/7</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Porte coulissante */}
+          <div>
+            <p className="mb-2 text-xs font-bold text-white">
+              {lang === 'fr' ? 'Porte coulissante' : 'Sliding door'}
+            </p>
+            <div className="flex flex-wrap gap-5 text-xs text-gray-200">
+              {[
+                lang === 'fr' ? 'Tous' : 'All',
+                lang === 'fr' ? 'Porte coulissante droite' : 'Right sliding door',
+                lang === 'fr' ? 'Porte coulissante gauche' : 'Left sliding door',
+                lang === 'fr' ? 'Porte coulissante deux côtés' : 'Both sides',
+              ].map((opt, idx) => (
+                <label key={opt} className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    name="sliding-door"
+                    defaultChecked={idx === 0}
+                    className="accent-[#7C5DFA]"
+                  />
+                  <span>{opt}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Prix + Première immatriculation + Kilométrage + Promo Card */}
+          <div className="grid gap-6 border-t border-[#2B2D35] pt-5 lg:grid-cols-[1fr_290px]">
+            <div className="space-y-5">
+              {/* Prix */}
+              <div>
+                <p className="mb-1.5 text-xs font-bold text-white">{lang === 'fr' ? 'Prix' : 'Price'}</p>
+                <div className="grid max-w-md grid-cols-2 gap-3">
+                  <select
+                    value={getParam('price_min')}
+                    onChange={(e) => updateParam('price_min', e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">de FCFA</option>
+                    <option value="2000000">2 000 000 FCFA</option>
+                    <option value="4000000">4 000 000 FCFA</option>
+                    <option value="6000000">6 000 000 FCFA</option>
+                    <option value="10000000">10 000 000 FCFA</option>
+                    <option value="15000000">15 000 000 FCFA</option>
+                  </select>
+                  <select
+                    value={getParam('price_max')}
+                    onChange={(e) => updateParam('price_max', e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">max. FCFA</option>
+                    <option value="5000000">5 000 000 FCFA</option>
+                    <option value="8000000">8 000 000 FCFA</option>
+                    <option value="12000000">12 000 000 FCFA</option>
+                    <option value="20000000">20 000 000 FCFA</option>
+                    <option value="35000000">35 000 000 FCFA</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Première immatriculation */}
+              <div>
+                <p className="mb-1.5 text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Première immatriculation' : 'First registration'}
+                </p>
+                <div className="grid max-w-md grid-cols-2 gap-3">
+                  <select
+                    value={getParam('year_min')}
+                    onChange={(e) => updateParam('year_min', e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">de</option>
+                    {[2025, 2024, 2022, 2020, 2018, 2016, 2014, 2012, 2010].map((y) => (
+                      <option key={y} value={y}>{y}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={getParam('year_max')}
+                    onChange={(e) => updateParam('year_max', e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">max.</option>
+                    {[2026, 2024, 2022, 2020, 2018, 2015].map((y) => (
+                      <option key={y} value={y}>{y}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Kilométrage */}
+              <div>
+                <p className="mb-1.5 text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Kilométrage' : 'Mileage'}
+                </p>
+                <div className="grid max-w-md grid-cols-2 gap-3">
+                  <select
+                    value={getParam('mileage_min')}
+                    onChange={(e) => updateParam('mileage_min', e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">de km</option>
+                    <option value="10000">10 000 km</option>
+                    <option value="50000">50 000 km</option>
+                    <option value="100000">100 000 km</option>
+                  </select>
+                  <select
+                    value={getParam('mileage_max')}
+                    onChange={(e) => updateParam('mileage_max', e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">max. km</option>
+                    <option value="50000">50 000 km</option>
+                    <option value="80000">80 000 km</option>
+                    <option value="120000">120 000 km</option>
+                    <option value="180000">180 000 km</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Promo Card (matching Hyundai | mobile.de card) */}
+            <div className="overflow-hidden rounded-xl border border-[#2B2D35] bg-[#131418]">
+              <img
+                src="https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=600&q=75"
+                alt="MboaAuto Pro"
+                className="h-32 w-full object-cover"
+              />
+              <div className="p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[#FA3C00]">
+                  TOYOTA | MboaAuto.cm
+                </p>
+                <p className="mt-1 text-sm font-extrabold text-white">
+                  {lang === 'fr' ? 'Exclusif sur MboaAuto.cm' : 'Exclusive on MboaAuto.cm'}
+                </p>
+                <p className="mt-1 text-[11px] text-gray-400">
+                  {lang === 'fr'
+                    ? 'Découvrez nos concessionnaires vérifiés à Douala & Yaoundé'
+                    : 'Discover verified dealers in Douala & Yaoundé'}
+                </p>
+                <Link
+                  to="/recherche?account_type=concessionnaire"
+                  className="mt-3 block w-full rounded-md bg-white py-2 text-center text-xs font-bold text-[#121316] transition hover:bg-gray-200"
+                >
+                  {lang === 'fr' ? 'Découvrir maintenant' : 'Discover now'}
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* État */}
+          <div className="border-t border-[#2B2D35] pt-5">
+            <p className="mb-2 text-xs font-bold text-white">{lang === 'fr' ? 'État' : 'Condition'}</p>
+            <div className="flex flex-wrap gap-5 text-xs text-gray-200">
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  name="cond-detail"
+                  checked={getParam('condition') === ''}
+                  onChange={() => updateParam('condition', '')}
+                  className="accent-[#7C5DFA]"
+                />
+                <span>{lang === 'fr' ? 'Tous' : 'All'}</span>
+              </label>
+              {meta?.conditions.map((c) => (
+                <label key={c.value} className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    name="cond-detail"
+                    checked={getParam('condition') === c.value}
+                    onChange={() => updateParam('condition', c.value)}
+                    className="accent-[#7C5DFA]"
+                  />
+                  <span>{lang === 'fr' ? c.label_fr : c.label_en}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Entretien */}
+          <div>
+            <p className="mb-2 text-xs font-bold text-white">{lang === 'fr' ? 'Entretien' : 'Maintenance'}</p>
+            <div className="flex flex-wrap gap-5 text-xs text-gray-200">
+              {[
+                "Carnet d'entretien",
+                'Conforme aux normes de sécurité',
+                'Garantie',
+                'Révision complète',
+                'Véhicule non-fumeur',
+              ].map((item) => (
+                <label key={item} className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={getParam('feature') === item}
+                    onChange={(e) => updateParam('feature', e.target.checked ? item : '')}
+                    className="rounded border-[#3A3D47] bg-[#131418] accent-[#7C5DFA]"
+                  />
+                  <span>{item}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Vendeur */}
+          <div>
+            <p className="mb-2 text-xs font-bold text-white">{lang === 'fr' ? 'Vendeur' : 'Seller'}</p>
+            <div className="flex flex-wrap gap-5 text-xs text-gray-200">
+              {[
+                { val: '', label: lang === 'fr' ? 'Tous' : 'All' },
+                { val: 'concessionnaire', label: lang === 'fr' ? 'Concessionnaire' : 'Dealer' },
+                { val: 'particulier', label: lang === 'fr' ? 'Particulier' : 'Private' },
+              ].map((s) => (
+                <label key={s.label} className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    name="seller-detail"
+                    checked={getParam('account_type') === s.val}
+                    onChange={() => updateParam('account_type', s.val)}
+                    className="accent-[#7C5DFA]"
+                  />
+                  <span>{s.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Pays / Ville / Rayon */}
+          <div className="grid gap-4 border-t border-[#2B2D35] pt-5 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-white">
+                {lang === 'fr' ? 'Pays' : 'Country'}
+              </label>
+              <select className={inputCls}>
+                <option value="CM">Cameroun</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-white">
+                {lang === 'fr' ? 'Ville / Quartier' : 'City'}
+              </label>
+              <select
+                value={getParam('city')}
+                onChange={(e) => updateParam('city', e.target.value)}
+                className={inputCls}
+              >
+                <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                {meta?.cities.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name} ({c.count})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-white">
+                {lang === 'fr' ? 'Rayon' : 'Radius'}
+              </label>
+              <select className={inputCls}>
+                <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                <option value="10">+ 10 km</option>
+                <option value="25">+ 25 km</option>
+                <option value="50">+ 50 km</option>
+                <option value="100">+ 100 km</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        {/* FEEDBACK EMOJI BANNER (Image 5) */}
+        {!hideFeedback && (
+          <div className="relative rounded-xl border border-[#2B2D35] bg-[#1C1D22] px-6 py-6 text-center">
+            <button
+              type="button"
+              onClick={() => setHideFeedback(true)}
+              aria-label="Fermer"
+              className="absolute right-4 top-4 text-gray-400 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <p className="text-sm font-bold text-white">
+              {feedbackSent
+                ? lang === 'fr'
+                  ? 'Merci pour votre avis !'
+                  : 'Thank you for your feedback!'
+                : lang === 'fr'
+                  ? 'Êtes-vous satisfait de la recherche détaillée ?'
+                  : 'Are you satisfied with the detailed search?'}
+            </p>
+            {!feedbackSent && (
+              <div className="mt-4 flex items-center justify-center gap-4">
+                {[
+                  { emoji: '😠', label: lang === 'fr' ? 'Très insatisfait' : 'Very dissatisfied' },
+                  { emoji: '🙁', label: '' },
+                  { emoji: '😐', label: '' },
+                  { emoji: '🙂', label: '' },
+                  { emoji: '😄', label: lang === 'fr' ? 'Très satisfait' : 'Very satisfied' },
+                ].map((f, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setFeedbackSent(true)}
+                    className="flex flex-col items-center gap-1 transition hover:scale-110"
+                  >
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-400 text-2xl">
+                      {f.emoji}
+                    </span>
+                    {f.label && <span className="text-[10px] text-gray-400">{f.label}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SECTION 2: DONNÉES TECHNIQUES */}
+        <section
+          id="donnees-techniques"
+          className="space-y-6 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6"
+        >
+          <h2 className="text-lg font-extrabold text-white">
+            {lang === 'fr' ? 'Données techniques' : 'Technical data'}
+          </h2>
+
+          {/* Carburant */}
+          <div>
+            <p className="mb-3 text-xs font-bold text-white">
+              {lang === 'fr' ? 'Carburant' : 'Fuel'}
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {meta?.fuel_types.map((f) => {
+                const checked = getParam('fuel_type') === f.value;
+                return (
+                  <label key={f.value} className="flex cursor-pointer items-center gap-2 text-xs text-gray-200">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => updateParam('fuel_type', checked ? '' : f.value)}
+                      className="rounded border-[#3A3D47] bg-[#131418] accent-[#7C5DFA]"
+                    />
+                    <span>{lang === 'fr' ? f.label_fr : f.label_en}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Puissance */}
+          <div>
+            <p className="mb-2 text-xs font-bold text-white">{lang === 'fr' ? 'Puissance' : 'Power'}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="grid w-full max-w-md grid-cols-2 gap-3">
+                <select
+                  value={getParam('power_min')}
+                  onChange={(e) => updateParam('power_min', e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="">de {powerUnit === 'ch' ? 'Ch DIN' : 'kW'}</option>
+                  <option value="75">75</option>
+                  <option value="100">100</option>
+                  <option value="150">150</option>
+                  <option value="200">200</option>
+                  <option value="250">250</option>
+                </select>
+                <select className={inputCls}>
+                  <option value="">max. {powerUnit === 'ch' ? 'Ch DIN' : 'kW'}</option>
+                  <option value="150">150</option>
+                  <option value="250">250</option>
+                  <option value="400">400</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-4 text-xs text-gray-200">
+                <label className="flex cursor-pointer items-center gap-1.5">
+                  <input
+                    type="radio"
+                    checked={powerUnit === 'ch'}
+                    onChange={() => setPowerUnit('ch')}
+                    className="accent-[#7C5DFA]"
+                  />
+                  <span>Ch DIN</span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-1.5">
+                  <input
+                    type="radio"
+                    checked={powerUnit === 'kw'}
+                    onChange={() => setPowerUnit('kw')}
+                    className="accent-[#7C5DFA]"
+                  />
+                  <span>kW</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* Motorisation */}
+          <div>
+            <p className="mb-2 text-xs font-bold text-white">
+              {lang === 'fr' ? 'Motorisation' : 'Drive type'}
+            </p>
+            <div className="flex flex-wrap gap-5 text-xs text-gray-200">
+              {['Tous', '4×4', 'Traction avant', 'Propulsion'].map((m, idx) => (
+                <label key={m} className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    name="drive-type"
+                    defaultChecked={idx === 0}
+                    className="accent-[#7C5DFA]"
+                  />
+                  <span>{m}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Transmission */}
+          <div>
+            <p className="mb-2 text-xs font-bold text-white">
+              {lang === 'fr' ? 'Transmission' : 'Transmission'}
+            </p>
+            <div className="flex flex-wrap gap-5 text-xs text-gray-200">
+              {meta?.transmissions.map((t) => {
+                const checked = getParam('transmission') === t.value;
+                return (
+                  <label key={t.value} className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => updateParam('transmission', checked ? '' : t.value)}
+                      className="rounded border-[#3A3D47] bg-[#131418] accent-[#7C5DFA]"
+                    />
+                    <span>{lang === 'fr' ? t.label_fr : t.label_en}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 3: EXTÉRIEUR */}
+        <section
+          id="exterieur"
+          className="space-y-6 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6"
+        >
+          <h2 className="text-lg font-extrabold text-white">
+            {lang === 'fr' ? 'Extérieur' : 'Exterior'}
+          </h2>
+
+          {/* Couleur extérieure */}
+          <div>
+            <p className="mb-3 text-xs font-bold text-white">
+              {lang === 'fr' ? 'Couleur extérieure' : 'Exterior colour'}
+            </p>
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-7">
+              {COLOR_OPTIONS.map((c) => {
+                const active = getParam('color').toLowerCase() === c.name.toLowerCase();
+                return (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => updateParam('color', active ? '' : c.name)}
+                    className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-left text-xs transition ${
+                      active
+                        ? 'border-[#FA3C00] bg-[#25262E] text-white'
+                        : 'border-transparent text-gray-300 hover:bg-[#25262E]/60'
+                    }`}
+                  >
+                    <span
+                      className="h-4 w-4 shrink-0 rounded-sm border border-[#3A3D47]"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                    <span className="truncate">{c.name}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => updateParam('color', getParam('color') === 'Métallisé' ? '' : 'Métallisé')}
+                className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs ${
+                  getParam('color') === 'Métallisé'
+                    ? 'border-[#FA3C00] bg-[#25262E] text-white'
+                    : 'border-transparent text-gray-300 hover:bg-[#25262E]/60'
+                }`}
+              >
+                <span className="h-4 w-4 rounded-sm border border-[#3A3D47] bg-gradient-to-br from-gray-300 to-gray-600" />
+                <span>Métallique</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Radar de recul */}
+          <div className="border-t border-[#2B2D35] pt-5">
+            <p className="mb-2.5 text-xs font-bold text-white">
+              {lang === 'fr' ? 'Radar de recul' : 'Parking sensors'}
+            </p>
+            <div className="flex flex-wrap gap-5 text-xs text-gray-200">
+              {['Caméra de recul', 'Arrière', 'Avant', 'Caméra 360°', 'Radar de recul'].map((item) => (
+                <label key={item} className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={getParam('feature') === item}
+                    onChange={(e) => updateParam('feature', e.target.checked ? item : '')}
+                    className="rounded border-[#3A3D47] bg-[#131418] accent-[#7C5DFA]"
+                  />
+                  <span>{item}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Extras */}
+          <div className="border-t border-[#2B2D35] pt-5">
+            <p className="mb-3 text-xs font-bold text-white">Extras</p>
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {EXTRAS_LIST.map((extra) => (
+                <label key={extra} className="flex cursor-pointer items-center gap-2 text-xs text-gray-200">
+                  <input
+                    type="checkbox"
+                    checked={getParam('feature') === extra}
+                    onChange={(e) => updateParam('feature', e.target.checked ? extra : '')}
+                    className="rounded border-[#3A3D47] bg-[#131418] accent-[#7C5DFA]"
+                  />
+                  <span>{extra}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 4: INTÉRIEUR */}
+        <section
+          id="interieur"
+          className="space-y-6 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6"
+        >
+          <h2 className="text-lg font-extrabold text-white">
+            {lang === 'fr' ? 'Intérieur' : 'Interior'}
+          </h2>
+
+          {/* Couleur de l'intérieur */}
+          <div>
+            <p className="mb-3 text-xs font-bold text-white">
+              {lang === 'fr' ? "Couleur de l'intérieur" : 'Interior colour'}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {INTERIOR_COLORS.map((c) => (
+                <div key={c.name} className="flex items-center gap-2 text-xs text-gray-300">
+                  <span
+                    className="h-4 w-4 rounded-sm border border-[#3A3D47]"
+                    style={{ backgroundColor: c.hex }}
+                  />
+                  <span>{c.name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Matériau de l'intérieur */}
+          <div>
+            <p className="mb-2.5 text-xs font-bold text-white">
+              {lang === 'fr' ? "Matériau de l'intérieur" : 'Interior material'}
+            </p>
+            <div className="flex flex-wrap gap-5 text-xs text-gray-200">
+              {['Alcantara', 'Tissu', 'Imitation cuir', 'Cuir partiel', 'Tout cuir', 'Velours', 'Autres'].map(
+                (mat) => (
+                  <label key={mat} className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={getParam('feature') === mat}
+                      onChange={(e) => updateParam('feature', e.target.checked ? mat : '')}
+                      className="rounded border-[#3A3D47] bg-[#131418] accent-[#7C5DFA]"
+                    />
+                    <span>{mat}</span>
+                  </label>
+                )
+              )}
+            </div>
+          </div>
+
+          {/* Airbags & Climatisation */}
+          <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-white">Airbags</label>
+              <select className={inputCls}>
+                <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                <option value="front">Airbags frontaux</option>
+                <option value="side">Airbags frontaux et latéraux</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-white">
+                {lang === 'fr' ? 'Climatisation' : 'Air conditioning'}
+              </label>
+              <select
+                value={getParam('feature').includes('Climatisation') ? getParam('feature') : ''}
+                onChange={(e) => updateParam('feature', e.target.value)}
+                className={inputCls}
+              >
+                <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                <option value="Climatisation automatique">Climatisation automatique</option>
+                <option value="Climatisation">Climatisation manuelle</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Équipements intérieurs */}
+          <div className="border-t border-[#2B2D35] pt-5">
+            <p className="mb-3 text-xs font-bold text-white">
+              {lang === 'fr' ? 'Équipements intérieurs' : 'Interior features'}
+            </p>
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {INTERIOR_FEATURES.map((feat) => (
+                <label key={feat} className="flex cursor-pointer items-center gap-2 text-xs text-gray-200">
+                  <input
+                    type="checkbox"
+                    checked={getParam('feature') === feat}
+                    onChange={(e) => updateParam('feature', e.target.checked ? feat : '')}
+                    className="rounded border-[#3A3D47] bg-[#131418] accent-[#7C5DFA]"
+                  />
+                  <span>{feat}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 5: DÉTAILS DE L'OFFRE */}
+        <section
+          id="details-offre"
+          className="space-y-6 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6"
+        >
+          <h2 className="text-lg font-extrabold text-white">
+            {lang === 'fr' ? "Détails de l'offre" : 'Offer details'}
+          </h2>
+
+          {/* Estimation du professionnel */}
+          <div>
+            <div className="mb-2 flex items-center gap-1.5">
+              <p className="text-xs font-bold text-white">
+                {lang === 'fr' ? 'Estimation du professionnel' : 'Dealer rating'}
+              </p>
+              <Info className="h-3.5 w-3.5 text-gray-400" />
+            </div>
+            <div className="flex flex-wrap gap-5 text-xs text-gray-200">
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  name="dealer-rating-detail"
+                  checked={getParam('verified') === ''}
+                  onChange={() => updateParam('verified', '')}
+                  className="accent-[#7C5DFA]"
+                />
+                <span>{lang === 'fr' ? 'Tous' : 'All'}</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  name="dealer-rating-detail"
+                  checked={getParam('verified') === '1'}
+                  onChange={() => updateParam('verified', '1')}
+                  className="accent-[#7C5DFA]"
+                />
+                <span>{lang === 'fr' ? 'à partir de' : 'from'}</span>
+                <span className="flex items-center text-amber-400">
+                  {[1, 2, 3, 4].map((i) => (
+                    <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                  ))}
+                  <Star className="h-3.5 w-3.5 text-gray-500" />
+                </span>
+              </label>
+            </div>
+          </div>
+
+          {/* Caractéristiques de l'inscription */}
+          <div>
+            <p className="mb-2 text-xs font-bold text-white">
+              {lang === 'fr' ? "Caractéristiques de l'inscription" : 'Listing features'}
+            </p>
+            <div className="flex flex-wrap gap-5 text-xs text-gray-200">
+              {[
+                'Annonces avec photos',
+                'Annonces avec vidéo',
+                'Garantie',
+                'Offres de remise',
+                'Véhicule non-fumeur',
+              ].map((item) => (
+                <label key={item} className="flex cursor-pointer items-center gap-2">
+                  <input type="checkbox" className="rounded border-[#3A3D47] bg-[#131418] accent-[#7C5DFA]" />
+                  <span>{item}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Rechercher dans la description */}
+          <div className="border-t border-[#2B2D35] pt-5">
+            <label className="mb-2 block text-xs font-bold text-white">
+              {lang === 'fr' ? 'Rechercher dans la description du véhicule' : 'Search in vehicle description'}
+            </label>
+            <input
+              type="text"
+              value={getParam('q')}
+              onChange={(e) => updateParam('q', e.target.value)}
+              placeholder={
+                lang === 'fr'
+                  ? 'p. ex., sélecteur de mode de conduite, dédouané Douala, caméra 360...'
+                  : 'e.g., drive mode selector, cleared in Douala...'
+              }
+              className={`${inputCls} max-w-lg italic`}
+            />
+          </div>
+        </section>
+      </div>
+
+      {/* Floating Bottom Bar (Active chips + Reset + CTA) */}
+      <div className="fixed bottom-4 left-1/2 z-40 w-[94%] max-w-[820px] -translate-x-1/2">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#353742] bg-[#1C1D22]/95 px-4 py-2.5 shadow-2xl backdrop-blur-md">
+          <div className="flex flex-wrap items-center gap-2">
+            {activeChips.length === 0 ? (
+              <span className="text-xs text-gray-400">
+                {lang === 'fr' ? 'Aucun filtre spécifique sélectionné' : 'No specific filters selected'}
+              </span>
+            ) : (
+              activeChips.slice(0, 4).map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={() => updateParam(chip.key, '')}
+                  className="flex items-center gap-1.5 rounded-md border border-[#353742] bg-[#25262E] px-2.5 py-1 text-xs text-gray-200 hover:border-[#FA3C00]"
+                >
+                  <span>{chip.label}</span>
+                  <X className="h-3 w-3 text-gray-400" />
+                </button>
+              ))
+            )}
+            <button
+              type="button"
+              onClick={resetAll}
+              className="flex items-center gap-1 text-xs font-medium text-[#FA3C00] hover:underline"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>{lang === 'fr' ? 'Réinitialiser les filtres' : 'Reset filters'}</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSearch}
+            className="flex items-center gap-1.5 rounded-md bg-[#FA3C00] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[#D93400]"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span>
+              {formattedTotal} {lang === 'fr' ? 'Offres' : 'Offers'}
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

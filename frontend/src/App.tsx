@@ -4,6 +4,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { AppProvider } from './context/AppContext';
 import { AccountPage } from './pages/AccountPage';
+import { DetailedSearchPage } from './pages/DetailedSearchPage';
 import { HomePage } from './pages/HomePage';
 import { SearchResultsPage } from './pages/SearchResultsPage';
 import { SellVehiclePage } from './pages/SellVehiclePage';
@@ -19,6 +20,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/recherche" element={<SearchResultsPage />} />
+              <Route path="/recherche-detaillee" element={<DetailedSearchPage />} />
               <Route path="/vehicule/:id" element={<VehicleDetailPage />} />
               <Route path="/vendre" element={<SellVehiclePage />} />
               <Route path="/compte" element={<AccountPage />} />

@@ -48,8 +48,31 @@ class VehicleController extends Controller
         if ($request->filled('year_max')) {
             $query->where('year', '<=', (int) $request->input('year_max'));
         }
+        if ($request->filled('mileage_min')) {
+            $query->where('mileage_km', '>=', (int) $request->input('mileage_min'));
+        }
         if ($request->filled('mileage_max')) {
             $query->where('mileage_km', '<=', (int) $request->input('mileage_max'));
+        }
+        if ($request->filled('power_min')) {
+            $query->where('power_hp', '>=', (int) $request->input('power_min'));
+        }
+        if ($request->filled('color')) {
+            $color = $request->string('color')->trim()->toString();
+            $query->where('color', 'like', "%{$color}%");
+        }
+        if ($request->boolean('ev')) {
+            $query->whereIn('fuel_type', ['electrique', 'hybride']);
+        }
+        if ($request->filled('feature')) {
+            $feature = $request->string('feature')->trim()->toString();
+            $query->where(function ($q) use ($feature) {
+                $q->where('features', 'like', "%{$feature}%")
+                    ->orWhere('description', 'like', "%{$feature}%");
+            });
+        }
+        if ($request->boolean('verified')) {
+            $query->whereHas('user', fn ($u) => $u->where('is_verified', true));
         }
         if ($request->filled('fuel_type')) {
             $query->where('fuel_type', $request->string('fuel_type'));
