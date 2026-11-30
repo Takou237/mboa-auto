@@ -1,8 +1,28 @@
-import { Bike, Car, RotateCcw, Search, SlidersHorizontal, Sparkles, Truck } from 'lucide-react';
+import {
+  Plug,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
+import {
+  BusSilhouetteIcon,
+  CamperSilhouetteIcon,
+  CarSilhouetteIcon,
+  ExcavatorSilhouetteIcon,
+  ForkliftSilhouetteIcon,
+  MotoSilhouetteIcon,
+  SemiTrailerSilhouetteIcon,
+  SemiTruckSilhouetteIcon,
+  TractorSilhouetteIcon,
+  TrailerSilhouetteIcon,
+  TruckSilhouetteIcon,
+  VanSilhouetteIcon,
+} from './MobileDeIcons';
 
 const PRICE_PRESETS = [
   { value: '3000000', label: '3 000 000 FCFA' },
@@ -14,49 +34,38 @@ const PRICE_PRESETS = [
   { value: '30000000', label: '30 000 000 FCFA' },
 ];
 
+const UTILITY_SUBCATEGORIES = [
+  { id: 'truck_over_75', fr: 'Camions plus de 7,5 t', en: 'Trucks over 7.5 t', icon: TruckSilhouetteIcon },
+  { id: 'trailer', fr: 'Remorques', en: 'Trailers', icon: TrailerSilhouetteIcon },
+  { id: 'van_under_75', fr: "Fourgonnettes jusqu'à 7,5 t", en: 'Vans up to 7.5 t', icon: VanSilhouetteIcon },
+  { id: 'semi_truck', fr: 'Camions semi-remorques', en: 'Semi-trailer trucks', icon: SemiTruckSilhouetteIcon },
+  { id: 'semi_trailer', fr: 'Semi-remorques', en: 'Semi-trailers', icon: SemiTrailerSilhouetteIcon },
+  { id: 'bus', fr: 'Autobus', en: 'Buses', icon: BusSilhouetteIcon },
+  { id: 'agri', fr: 'Véhicules agricoles', en: 'Agricultural vehicles', icon: TractorSilhouetteIcon },
+  { id: 'construction', fr: 'Engins de chantier', en: 'Construction machines', icon: ExcavatorSilhouetteIcon },
+  { id: 'forklift', fr: 'Chariots-élévateurs', en: 'Forklifts', icon: ForkliftSilhouetteIcon },
+];
+
 export function QuickSearchBox() {
   const { lang, meta } = useApp();
   const navigate = useNavigate();
 
-  const [vehicleType, setVehicleType] = useState<'car' | 'pickup' | 'moto' | 'utility'>('car');
+  const [vehicleType, setVehicleType] = useState<'car' | 'moto' | 'pickup' | 'utility'>('car');
   const [bodyType, setBodyType] = useState('');
   const [brandId, setBrandId] = useState('');
   const [carModelId, setCarModelId] = useState('');
   const [yearMin, setYearMin] = useState('');
   const [mileageMax, setMileageMax] = useState('');
   const [priceMax, setPriceMax] = useState('');
+  const [transmission, setTransmission] = useState('');
   const [city, setCity] = useState('');
+  const [evOnly, setEvOnly] = useState(false);
+  const [utilitySubcat, setUtilitySubcat] = useState<string | null>(null);
+  const [priceMode, setPriceMode] = useState<'net' | 'brut'>('net');
   const [matchingCount, setMatchingCount] = useState<number | null>(null);
 
   const selectedBrand = meta?.brands.find((b) => String(b.id) === brandId);
   const models = selectedBrand?.car_models ?? [];
-
-  useEffect(() => {
-    const params = new URLSearchParams();
-    params.set('vehicle_type', vehicleType);
-    if (bodyType) params.set('body_type', bodyType);
-    if (brandId) params.set('brand_id', brandId);
-    if (carModelId) params.set('car_model_id', carModelId);
-    if (yearMin) params.set('year_min', yearMin);
-    if (mileageMax) params.set('mileage_max', mileageMax);
-    if (priceMax) params.set('price_max', priceMax);
-    if (city) params.set('city', city);
-    params.set('per_page', '1');
-
-    apiRequest<{ total: number }>(`/vehicles?${params.toString()}`)
-      .then((res) => setMatchingCount(res.total))
-      .catch(() => {});
-  }, [vehicleType, bodyType, brandId, carModelId, yearMin, mileageMax, priceMax, city]);
-
-  const handleReset = () => {
-    setBodyType('');
-    setBrandId('');
-    setCarModelId('');
-    setYearMin('');
-    setMileageMax('');
-    setPriceMax('');
-    setCity('');
-  };
 
   const buildParams = () => {
     const params = new URLSearchParams();
@@ -67,8 +76,31 @@ export function QuickSearchBox() {
     if (yearMin) params.set('year_min', yearMin);
     if (mileageMax) params.set('mileage_max', mileageMax);
     if (priceMax) params.set('price_max', priceMax);
+    if (transmission) params.set('transmission', transmission);
     if (city) params.set('city', city);
+    if (evOnly) params.set('ev', '1');
     return params;
+  };
+
+  useEffect(() => {
+    const params = buildParams();
+    params.set('per_page', '1');
+
+    apiRequest<{ total: number }>(`/vehicles?${params.toString()}`)
+      .then((res) => setMatchingCount(res.total))
+      .catch(() => {});
+  }, [vehicleType, bodyType, brandId, carModelId, yearMin, mileageMax, priceMax, transmission, city, evOnly]);
+
+  const handleReset = () => {
+    setBodyType('');
+    setBrandId('');
+    setCarModelId('');
+    setYearMin('');
+    setMileageMax('');
+    setPriceMax('');
+    setTransmission('');
+    setCity('');
+    setEvOnly(false);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -76,15 +108,144 @@ export function QuickSearchBox() {
     navigate(`/recherche?${buildParams().toString()}`);
   };
 
+  const selectedUtilityObj = UTILITY_SUBCATEGORIES.find((u) => u.id === utilitySubcat);
+
   const segments = [
-    { id: 'car' as const, label: lang === 'fr' ? 'Voitures' : 'Cars', icon: Car },
-    { id: 'moto' as const, label: lang === 'fr' ? 'Motos' : 'Motorbikes', icon: Bike },
-    { id: 'pickup' as const, label: '4x4 / Pick-up', icon: Truck },
-    { id: 'utility' as const, label: lang === 'fr' ? 'Utilitaires' : 'Trucks', icon: Truck },
+    { id: 'car' as const, label: lang === 'fr' ? 'Voitures' : 'Cars', icon: CarSilhouetteIcon },
+    { id: 'moto' as const, label: lang === 'fr' ? 'Motos' : 'Motorbikes', icon: MotoSilhouetteIcon },
+    { id: 'pickup' as const, label: '4x4 / Pick-up', icon: CamperSilhouetteIcon },
+    {
+      id: 'utility' as const,
+      label: lang === 'fr' ? 'Utilitaires' : 'Trucks',
+      icon: selectedUtilityObj?.icon ?? TruckSilhouetteIcon,
+    },
   ];
 
   const selectClass =
     'w-full rounded-md border border-[#3B3E47] bg-[#1C1D22] px-3 py-2 text-sm text-gray-100 focus:border-[#FA3C00] focus:outline-none';
+
+  const makeSelect = (
+    <div>
+      <label className="mb-1 block text-xs font-medium text-gray-300">
+        {lang === 'fr' ? 'Marque' : 'Make'}
+      </label>
+      <select
+        value={brandId}
+        onChange={(e) => {
+          setBrandId(e.target.value);
+          setCarModelId('');
+        }}
+        className={selectClass}
+      >
+        <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+        {meta?.brands.map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const modelSelect = (
+    <div>
+      <label className="mb-1 block text-xs font-medium text-gray-300">
+        {lang === 'fr' ? 'Modèle' : 'Model'}
+      </label>
+      <select
+        value={carModelId}
+        onChange={(e) => setCarModelId(e.target.value)}
+        disabled={!brandId}
+        className={`${selectClass} disabled:opacity-50`}
+      >
+        <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+        {models.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const yearSelect = (
+    <div>
+      <label className="mb-1 block text-xs font-medium text-gray-300">
+        {lang === 'fr' ? 'Année minimum' : 'Min. year'}
+      </label>
+      <select value={yearMin} onChange={(e) => setYearMin(e.target.value)} className={selectClass}>
+        <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+        {[2024, 2022, 2020, 2018, 2016, 2014, 2010].map((y) => (
+          <option key={y} value={y}>
+            {y}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const mileageSelect = (
+    <div>
+      <label className="mb-1 block text-xs font-medium text-gray-300">
+        {lang === 'fr' ? 'Kilométrage max.' : 'Max mileage'}
+      </label>
+      <select value={mileageMax} onChange={(e) => setMileageMax(e.target.value)} className={selectClass}>
+        <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+        {[20000, 50000, 80000, 100000, 150000, 200000].map((km) => (
+          <option key={km} value={km}>
+            {new Intl.NumberFormat('fr-FR').format(km)} km
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const priceSelect = (
+    <div>
+      <label className="mb-1 block text-xs font-medium text-gray-300">
+        {lang === 'fr' ? 'Prix max.' : 'Max price'}
+      </label>
+      <select value={priceMax} onChange={(e) => setPriceMax(e.target.value)} className={selectClass}>
+        <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+        {PRICE_PRESETS.map((p) => (
+          <option key={p.value} value={p.value}>
+            {p.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const citySelect = (
+    <div>
+      <label className="mb-1 block text-xs font-medium text-gray-300">
+        {lang === 'fr' ? 'Ville' : 'City'}
+      </label>
+      <select value={city} onChange={(e) => setCity(e.target.value)} className={selectClass}>
+        <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+        {meta?.cities.map((c) => (
+          <option key={c.name} value={c.name}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const submitButton = (
+    <div className="flex items-end">
+      <button
+        type="submit"
+        className="flex w-full items-center justify-center gap-2 rounded-md bg-[#FA3C00] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#D93400]"
+      >
+        <Search className="h-4 w-4" />
+        <span>
+          {new Intl.NumberFormat('fr-FR').format(matchingCount ?? meta?.total_active ?? 0)}{' '}
+          {lang === 'fr' ? 'Offres' : 'Offers'}
+        </span>
+      </button>
+    </div>
+  );
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-[#2B2D35] bg-[#1C1D22] shadow-lg md:flex-row">
@@ -103,7 +264,13 @@ export function QuickSearchBox() {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setVehicleType(seg.id)}
+              onClick={() => {
+                if (seg.id === 'utility' && vehicleType === 'utility') {
+                  setUtilitySubcat(null);
+                } else {
+                  setVehicleType(seg.id);
+                }
+              }}
               title={seg.label}
               className={`flex flex-1 items-center justify-center border-b-2 py-3.5 transition md:border-b-0 md:border-l-[3px] md:py-5 ${
                 active
@@ -111,142 +278,183 @@ export function QuickSearchBox() {
                   : 'border-transparent text-gray-400 hover:bg-[#23242A] hover:text-white'
               }`}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-5 w-8" />
             </button>
           );
         })}
       </div>
 
-      {/* Grille 2 lignes x 4 colonnes */}
-      <form onSubmit={handleSubmit} className="flex-1 p-5 sm:p-6">
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-300">
-              {lang === 'fr' ? 'Catégorie' : 'Category'}
-            </label>
-            <select value={bodyType} onChange={(e) => setBodyType(e.target.value)} className={selectClass}>
-              <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-              {meta?.body_types.map((b) => (
-                <option key={b.value} value={b.value}>
-                  {lang === 'fr' ? b.label_fr : b.label_en}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-300">
-              {lang === 'fr' ? 'Marque' : 'Make'}
-            </label>
-            <select
-              value={brandId}
-              onChange={(e) => {
-                setBrandId(e.target.value);
-                setCarModelId('');
-              }}
-              className={selectClass}
-            >
-              <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-              {meta?.brands.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-300">
-              {lang === 'fr' ? 'Modèle' : 'Model'}
-            </label>
-            <select
-              value={carModelId}
-              onChange={(e) => setCarModelId(e.target.value)}
-              disabled={!brandId}
-              className={`${selectClass} disabled:opacity-50`}
-            >
-              <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-300">
-              {lang === 'fr' ? 'Année minimum' : 'Min. year'}
-            </label>
-            <select value={yearMin} onChange={(e) => setYearMin(e.target.value)} className={selectClass}>
-              <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-              {[2024, 2022, 2020, 2018, 2016, 2014, 2010].map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-300">
-              {lang === 'fr' ? 'Kilométrage max.' : 'Max mileage'}
-            </label>
-            <select value={mileageMax} onChange={(e) => setMileageMax(e.target.value)} className={selectClass}>
-              <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-              {[20000, 50000, 80000, 100000, 150000, 200000].map((km) => (
-                <option key={km} value={km}>{new Intl.NumberFormat('fr-FR').format(km)} km</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-300">
-              {lang === 'fr' ? 'Prix max.' : 'Max price'}
-            </label>
-            <select value={priceMax} onChange={(e) => setPriceMax(e.target.value)} className={selectClass}>
-              <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-              {PRICE_PRESETS.map((p) => (
-                <option key={p.value} value={p.value}>{p.label}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-300">
-              {lang === 'fr' ? 'Ville' : 'City'}
-            </label>
-            <select value={city} onChange={(e) => setCity(e.target.value)} className={selectClass}>
-              <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-              {meta?.cities.map((c) => (
-                <option key={c.name} value={c.name}>{c.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-end">
-            <button
-              type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-[#FA3C00] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#D93400]"
-            >
-              <Search className="h-4 w-4" />
-              <span>
-                {matchingCount ?? meta?.total_active ?? 0} {lang === 'fr' ? 'Offres' : 'Offers'}
-              </span>
-            </button>
-          </div>
+      {/* Utilitaires Step 1: Grille 2x5 des 9 catégories d'utilitaires */}
+      {vehicleType === 'utility' && !utilitySubcat ? (
+        <div className="grid flex-1 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+          {UTILITY_SUBCATEGORIES.map((sub, idx) => {
+            const SubIcon = sub.icon;
+            return (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setUtilitySubcat(sub.id)}
+                className={`flex flex-col items-center justify-center gap-2 border-[#2B2D35] px-3 py-6 text-center transition hover:bg-[#25262D] ${
+                  idx < 5 ? 'border-b' : ''
+                } ${idx % 5 !== 4 ? 'lg:border-r' : ''}`}
+              >
+                <SubIcon className="h-7 w-11 text-[#FA3C00]" />
+                <span className="text-xs font-medium text-gray-200">
+                  {lang === 'fr' ? sub.fr : sub.en}
+                </span>
+              </button>
+            );
+          })}
         </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex-1 p-5 sm:p-6">
+          {vehicleType === 'car' && (
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              {makeSelect}
+              {modelSelect}
+              {yearSelect}
+              {mileageSelect}
+              {priceSelect}
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'Transmission' : 'Transmission'}
+                </label>
+                <select
+                  value={transmission}
+                  onChange={(e) => setTransmission(e.target.value)}
+                  className={selectClass}
+                >
+                  <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                  {meta?.transmissions.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {lang === 'fr' ? t.label_fr : t.label_en}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {citySelect}
+              {submitButton}
+            </div>
+          )}
 
-        <div className="mt-4 flex items-center justify-end gap-5 text-xs text-gray-300">
-          <button
-            type="button"
-            onClick={handleReset}
-            className="flex items-center gap-1.5 font-medium hover:text-white"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>{lang === 'fr' ? 'Réinitialiser' : 'Reset'}</span>
-          </button>
+          {(vehicleType === 'moto' || vehicleType === 'pickup') && (
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'Catégorie' : 'Category'}
+                </label>
+                <select
+                  value={bodyType}
+                  onChange={(e) => setBodyType(e.target.value)}
+                  className={selectClass}
+                >
+                  <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                  {meta?.body_types.map((b) => (
+                    <option key={b.value} value={b.value}>
+                      {lang === 'fr' ? b.label_fr : b.label_en}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {makeSelect}
+              {modelSelect}
+              {yearSelect}
+              {mileageSelect}
+              {priceSelect}
+              {citySelect}
+              {submitButton}
+            </div>
+          )}
 
-          <Link to={`/recherche-detaillee?${buildParams().toString()}`} className="flex items-center gap-1.5 font-medium hover:text-white">
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>{lang === 'fr' ? 'Plus de filtres' : 'More filters'}</span>
-          </Link>
-        </div>
-      </form>
+          {vehicleType === 'utility' && utilitySubcat && (
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              {makeSelect}
+              {modelSelect}
+              {yearSelect}
+              {mileageSelect}
+              <div>
+                <label className="mb-2 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'Type de prix' : 'Price type'}
+                </label>
+                <div className="flex items-center gap-5 pt-1 text-xs text-gray-200">
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="radio"
+                      name="price-mode"
+                      checked={priceMode === 'net'}
+                      onChange={() => setPriceMode('net')}
+                      className="accent-[#7C5DFA]"
+                    />
+                    <span>Net</span>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="radio"
+                      name="price-mode"
+                      checked={priceMode === 'brut'}
+                      onChange={() => setPriceMode('brut')}
+                      className="accent-[#7C5DFA]"
+                    />
+                    <span>Brut</span>
+                  </label>
+                </div>
+              </div>
+              {priceSelect}
+              {citySelect}
+              {submitButton}
+            </div>
+          )}
+
+          {/* Bottom bar */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-gray-300">
+            <div>
+              {vehicleType === 'car' && (
+                <label className="flex cursor-pointer items-center gap-2 text-gray-200">
+                  <input
+                    type="checkbox"
+                    checked={evOnly}
+                    onChange={(e) => setEvOnly(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#3A3D47] bg-[#131418] accent-[#7C5DFA]"
+                  />
+                  <span>{lang === 'fr' ? 'Voitures électriques' : 'Electric cars'}</span>
+                  <span className="flex h-5 w-5 items-center justify-center rounded bg-[#7C5DFA] text-white">
+                    <Plug className="h-3 w-3" />
+                  </span>
+                </label>
+              )}
+              {vehicleType === 'utility' && selectedUtilityObj && (
+                <button
+                  type="button"
+                  onClick={() => setUtilitySubcat(null)}
+                  className="text-xs font-medium text-[#FA3C00] hover:underline"
+                >
+                  ← {lang === 'fr' ? 'Changer de catégorie utilitaire' : 'Change utility category'} (
+                  {lang === 'fr' ? selectedUtilityObj.fr : selectedUtilityObj.en})
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-5">
+              <button
+                type="button"
+                onClick={handleReset}
+                className="flex items-center gap-1.5 font-medium hover:text-white"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{lang === 'fr' ? 'Réinitialiser' : 'Reset'}</span>
+              </button>
+
+              <Link
+                to={`/recherche-detaillee?${buildParams().toString()}`}
+                className="flex items-center gap-1.5 font-medium hover:text-white"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>{lang === 'fr' ? 'Plus de filtres' : 'More filters'}</span>
+              </Link>
+            </div>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

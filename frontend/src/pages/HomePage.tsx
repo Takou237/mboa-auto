@@ -1,8 +1,22 @@
-import { ArrowRight, BatteryCharging, ChevronRight, Star, Truck, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  BatteryCharging,
+  Bike,
+  ChevronLeft,
+  ChevronRight,
+  Package,
+  Plug,
+  Star,
+  Truck,
+  Umbrella,
+  Wallet,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HeroAiSearchBar, QuickSearchBox } from '../components/QuickSearchBox';
 import { VehicleCard } from '../components/VehicleCard';
+import { BrandLogo } from '../components/BrandLogo';
+import { StudioBodyVehicle } from '../components/MobileDeIcons';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
 import type { Vehicle } from '../types';
@@ -10,6 +24,9 @@ import type { Vehicle } from '../types';
 export function HomePage() {
   const { lang, meta } = useApp();
   const [featured, setFeatured] = useState<Vehicle[]>([]);
+  const [catPage, setCatPage] = useState(0);
+  const [popPage, setPopPage] = useState(0);
+  const [bodyPage, setBodyPage] = useState(0);
 
   useEffect(() => {
     apiRequest<{ data: Vehicle[] }>('/vehicles?featured=1&per_page=4')
@@ -50,6 +67,38 @@ export function HomePage() {
       tint: 'bg-[#1D2B53]',
       icon: Truck,
     },
+    {
+      title: 'E-Bikes',
+      subtitle: lang === 'fr' ? 'Plus de mouvement' : 'More movement',
+      query: '/recherche?vehicle_type=moto&ev=1',
+      image: 'https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=500&q=75',
+      tint: 'bg-[#1D2B53]',
+      icon: Plug,
+    },
+    {
+      title: lang === 'fr' ? 'Motos' : 'Motorbikes',
+      subtitle: lang === 'fr' ? 'Ressentir la liberté' : 'Feel the freedom',
+      query: '/recherche?vehicle_type=moto',
+      image: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=75',
+      tint: 'bg-[#131418]',
+      icon: Bike,
+    },
+    {
+      title: 'Transporter',
+      subtitle: lang === 'fr' ? 'Utile et efficace' : 'Useful and efficient',
+      query: '/recherche?vehicle_type=utility',
+      image: 'https://images.unsplash.com/photo-1586191582151-f73872dfd183?auto=format&fit=crop&w=500&q=75',
+      tint: 'bg-[#131418]',
+      icon: Package,
+    },
+    {
+      title: lang === 'fr' ? 'Campeur' : 'Camper',
+      subtitle: lang === 'fr' ? 'Prêt pour les vacances' : 'Ready for holidays',
+      query: '/recherche?vehicle_type=pickup',
+      image: 'https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?auto=format&fit=crop&w=500&q=75',
+      tint: 'bg-[#131418]',
+      icon: Umbrella,
+    },
   ];
 
   const popularCategories = [
@@ -71,13 +120,35 @@ export function HomePage() {
       query: '/recherche?price_min=15000000',
       image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=75',
     },
+    {
+      title: lang === 'fr' ? 'Écologiques' : 'Eco-friendly',
+      tags: [lang === 'fr' ? 'Électrique / Hybride' : 'Electric / Hybrid', 'à partir de 2020', 'à 60 000 km', '+1'],
+      query: '/recherche?ev=1',
+      image: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=600&q=75',
+    },
+    {
+      title: lang === 'fr' ? 'Domicile-travail' : 'Commuters',
+      tags: [lang === 'fr' ? 'Berline, Break' : 'Saloon, Estate', 'à partir de 2019', '6M - 15M FCFA', 'à 100 000 km'],
+      query: '/recherche?body_type=berline',
+      image: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=75',
+    },
+    {
+      title: lang === 'fr' ? 'Citadines' : 'City cars',
+      tags: ['<= 10M FCFA', lang === 'fr' ? 'Citadine, Coupé' : 'Small, Coupe', "Carnet d'entretien", '+3'],
+      query: '/recherche?body_type=citadine',
+      image: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=75',
+    },
   ];
 
   const bodyTypes = [
-    { title: 'SUV / Off-road', query: '/recherche?body_type=suv', image: 'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=400&q=75' },
-    { title: 'Berline', query: '/recherche?body_type=berline', image: 'https://images.unsplash.com/photo-1623869675781-80aa31012a5a?auto=format&fit=crop&w=400&q=75' },
-    { title: 'Pick-up 4x4', query: '/recherche?body_type=pickup', image: 'https://images.unsplash.com/photo-1559416523-140ddc3d238c?auto=format&fit=crop&w=400&q=75' },
-    { title: 'Citadine', query: '/recherche?body_type=citadine', image: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=400&q=75' },
+    { key: 'berline', title: 'Berline', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=berline' },
+    { key: 'pickup', title: 'Pick-up 4x4', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=pickup' },
+    { key: 'break', title: 'Break', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=break' },
+    { key: 'cabriolet', title: 'Cabriolet/Roadster', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=cabriolet' },
+    { key: 'suv', title: 'SUV/Off-road', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=suv' },
+    { key: 'coupe', title: lang === 'fr' ? 'Voiture de sport/Coupé' : 'Sports/Coupe', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=coupe' },
+    { key: 'monospace', title: 'Monospace/Ludospace', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=monospace' },
+    { key: 'citadine', title: 'Citadine', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=citadine' },
   ];
 
   const popularBrands = meta?.brands.filter((b) => b.is_popular) ?? [];
@@ -116,101 +187,215 @@ export function HomePage() {
         {/* QuickSearchBox */}
         <QuickSearchBox />
 
-        {/* Catégories sélectionnées */}
-        <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
+        {/* Catégories sélectionnées (Carrousel paginé fluide) */}
+        <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <h2 className="mb-4 text-xl font-bold text-white">
             {lang === 'fr' ? 'Catégories sélectionnées' : 'Selected categories'}
           </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {selectedCategories.map((cat) => {
-              const Icon = cat.icon;
-              return (
-                <Link
-                  key={cat.title}
-                  to={cat.query}
-                  className={`group overflow-hidden rounded-xl border border-[#2B2D35] ${cat.tint} p-4 transition hover:border-[#FA3C00]`}
-                >
-                  <div className="h-28 overflow-hidden rounded-lg bg-black/20">
-                    <img
-                      src={cat.image}
-                      alt={cat.title}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                    />
+
+          <div className="relative">
+            {catPage > 0 && (
+              <button
+                type="button"
+                onClick={() => setCatPage((p) => Math.max(0, p - 1))}
+                aria-label="Précédent"
+                className="absolute -left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+
+            <div className="overflow-hidden">
+              <div
+                className="flex transition-transform duration-500 ease-in-out"
+                style={{ transform: `translateX(-${catPage * 100}%)` }}
+              >
+                {[0, 1].map((pageIdx) => (
+                  <div
+                    key={pageIdx}
+                    className="grid w-full shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                  >
+                    {selectedCategories.slice(pageIdx * 4, pageIdx * 4 + 4).map((cat) => {
+                      const Icon = cat.icon;
+                      return (
+                        <Link
+                          key={cat.title}
+                          to={cat.query}
+                          className={`group overflow-hidden rounded-xl border border-[#2B2D35] ${cat.tint} p-4 transition hover:border-[#FA3C00]`}
+                        >
+                          <div className="h-28 overflow-hidden rounded-lg bg-black/20">
+                            <img
+                              src={cat.image}
+                              alt={cat.title}
+                              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                            />
+                          </div>
+                          <div className="mt-3.5 flex items-center gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-gray-200">
+                              <Icon className="h-4 w-4" />
+                            </span>
+                            <div>
+                              <h3 className="text-sm font-bold text-white group-hover:text-[#FA3C00]">
+                                {cat.title}
+                              </h3>
+                              <p className="text-xs text-gray-400">{cat.subtitle}</p>
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
                   </div>
-                  <div className="mt-3.5 flex items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-gray-200">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-bold text-white group-hover:text-[#FA3C00]">{cat.title}</h3>
-                      <p className="text-xs text-gray-400">{cat.subtitle}</p>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
+                ))}
+              </div>
+            </div>
+
+            {catPage < 1 && (
+              <button
+                type="button"
+                onClick={() => setCatPage((p) => Math.min(1, p + 1))}
+                aria-label="Suivant"
+                className="absolute -right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
           </div>
         </section>
 
-        {/* Catégories populaires */}
-        <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
+        {/* Catégories populaires (Carrousel paginé fluide) */}
+        <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <h2 className="mb-4 text-xl font-bold text-white">
             {lang === 'fr' ? 'Catégories populaires' : 'Popular categories'}
           </h2>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {popularCategories.map((cat) => (
-              <Link
-                key={cat.title}
-                to={cat.query}
-                className="group overflow-hidden rounded-xl border border-[#2B2D35] bg-[#131418] transition hover:border-[#FA3C00]"
+
+          <div className="relative">
+            {popPage > 0 && (
+              <button
+                type="button"
+                onClick={() => setPopPage((p) => Math.max(0, p - 1))}
+                aria-label="Précédent"
+                className="absolute -left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
               >
-                <div className="h-40 overflow-hidden">
-                  <img
-                    src={cat.image}
-                    alt={cat.title}
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                </div>
-                <div className="p-4">
-                  <h3 className="text-base font-bold text-white group-hover:text-[#FA3C00]">{cat.title}</h3>
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {cat.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded bg-[#25262D] px-2 py-0.5 text-[11px] font-medium text-gray-300"
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+
+            <div className="overflow-hidden">
+              <div
+                className="flex transition-transform duration-500 ease-in-out"
+                style={{ transform: `translateX(-${popPage * 100}%)` }}
+              >
+                {[0, 1].map((pageIdx) => (
+                  <div
+                    key={pageIdx}
+                    className="grid w-full shrink-0 grid-cols-1 gap-4 sm:grid-cols-3"
+                  >
+                    {popularCategories.slice(pageIdx * 3, pageIdx * 3 + 3).map((cat) => (
+                      <Link
+                        key={cat.title}
+                        to={cat.query}
+                        className="group overflow-hidden rounded-xl border border-[#2B2D35] bg-[#131418] transition hover:border-[#FA3C00]"
                       >
-                        {tag}
-                      </span>
+                        <div className="h-40 overflow-hidden">
+                          <img
+                            src={cat.image}
+                            alt={cat.title}
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                          />
+                        </div>
+                        <div className="p-4">
+                          <h3 className="text-base font-bold text-white group-hover:text-[#FA3C00]">
+                            {cat.title}
+                          </h3>
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {cat.tags.map((tag) => (
+                              <span
+                                key={tag}
+                                className="rounded bg-[#25262D] px-2 py-0.5 text-[11px] font-medium text-gray-300"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </Link>
                     ))}
                   </div>
-                </div>
-              </Link>
-            ))}
+                ))}
+              </div>
+            </div>
+
+            {popPage < 1 && (
+              <button
+                type="button"
+                onClick={() => setPopPage((p) => Math.min(1, p + 1))}
+                aria-label="Suivant"
+                className="absolute -right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
           </div>
         </section>
 
-        {/* Types de véhicules */}
-        <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
+        {/* Types de véhicules (Carrousel paginé fluide) */}
+        <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <h2 className="mb-4 text-xl font-bold text-white">
             {lang === 'fr' ? 'Types de véhicules' : 'Vehicle types'}
           </h2>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {bodyTypes.map((bt) => (
-              <Link
-                key={bt.title}
-                to={bt.query}
-                className="group overflow-hidden rounded-xl border border-[#2B2D35] bg-[#131418] p-3 text-center transition hover:border-[#FA3C00]"
+
+          <div className="relative">
+            {bodyPage > 0 && (
+              <button
+                type="button"
+                onClick={() => setBodyPage((p) => Math.max(0, p - 1))}
+                aria-label="Précédent"
+                className="absolute -left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
               >
-                <div className="h-24 overflow-hidden rounded-lg">
-                  <img
-                    src={bt.image}
-                    alt={bt.title}
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                </div>
-                <h3 className="mt-3 text-sm font-bold text-white group-hover:text-[#FA3C00]">{bt.title}</h3>
-              </Link>
-            ))}
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+
+            <div className="overflow-hidden">
+              <div
+                className="flex transition-transform duration-500 ease-in-out"
+                style={{ transform: `translateX(-${bodyPage * 100}%)` }}
+              >
+                {[0, 1].map((pageIdx) => (
+                  <div
+                    key={pageIdx}
+                    className="grid w-full shrink-0 grid-cols-2 gap-4 lg:grid-cols-4"
+                  >
+                    {bodyTypes.slice(pageIdx * 4, pageIdx * 4 + 4).map((bt) => (
+                      <Link
+                        key={bt.title}
+                        to={bt.query}
+                        className="group rounded-xl bg-[#111215] px-4 py-6 text-center transition hover:bg-[#17181D]"
+                      >
+                        <div className="transition duration-300 group-hover:scale-105">
+                          <StudioBodyVehicle type={bt.key} />
+                        </div>
+                        <h3 className="mt-3 text-sm font-bold text-white group-hover:text-[#FA3C00]">
+                          {bt.title}
+                        </h3>
+                        <p className="mt-1 text-xs text-gray-400">{bt.subtitle}</p>
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {bodyPage < 1 && (
+              <button
+                type="button"
+                onClick={() => setBodyPage((p) => Math.min(1, p + 1))}
+                aria-label="Suivant"
+                className="absolute -right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
           </div>
         </section>
 
@@ -242,10 +427,13 @@ export function HomePage() {
               <Link
                 key={brand.id}
                 to={`/recherche?brand_id=${brand.id}`}
-                className="flex flex-col items-center justify-center bg-[#18191E] p-4 text-center transition hover:bg-[#23252C]"
+                className="group flex flex-col items-center justify-center gap-2 bg-[#18191E] p-5 text-center text-gray-200 transition hover:bg-[#23252C] hover:text-white"
               >
-                <span className="text-sm font-bold text-white">{brand.name}</span>
-                <span className="mt-0.5 text-[11px] text-gray-400">
+                <BrandLogo slug={brand.slug} name={brand.name} size="md" />
+                <span className="text-sm font-bold text-white group-hover:text-[#FA3C00]">
+                  {brand.name}
+                </span>
+                <span className="text-[11px] text-gray-400">
                   {brand.vehicles_count ?? 0} {lang === 'fr' ? 'offres' : 'offers'}
                 </span>
               </Link>
@@ -262,9 +450,10 @@ export function HomePage() {
                   <Link
                     key={brand.id}
                     to={`/recherche?brand_id=${brand.id}`}
-                    className="flex items-center justify-center bg-[#18191E] p-3 text-xs font-semibold text-gray-200 transition hover:bg-[#23252C] hover:text-white"
+                    className="group flex flex-col items-center justify-center gap-2 bg-[#18191E] p-4 text-xs font-semibold text-gray-200 transition hover:bg-[#23252C] hover:text-white"
                   >
-                    {brand.name}
+                    <BrandLogo slug={brand.slug} name={brand.name} size="sm" />
+                    <span className="group-hover:text-[#FA3C00]">{brand.name}</span>
                   </Link>
                 ))}
               </div>
