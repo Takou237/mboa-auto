@@ -133,10 +133,10 @@ export function GaragesPage() {
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
               geoStatus === 'ready'
                 ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                : 'border-[#2B2D35] bg-[#1C1D22] text-white hover:border-[#FA3C00]'
+                : 'border-[#2B2D35] bg-[#1C1D22] text-gray-200 hover:border-gray-500 hover:text-white'
             }`}
           >
-            <LocateFixed className="h-3.5 w-3.5 text-[#FA3C00]" />
+            <LocateFixed className={`h-3.5 w-3.5 ${geoStatus === 'ready' ? 'text-emerald-400' : 'text-gray-400'}`} />
             {geoStatus === 'loading'
               ? 'Localisation...'
               : geoStatus === 'ready'
@@ -147,9 +147,9 @@ export function GaragesPage() {
             href={googleMapsSearchUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2D35] bg-[#1C1D22] px-4 py-2 text-xs font-bold text-white hover:border-[#FA3C00]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2D35] bg-[#1C1D22] px-4 py-2 text-xs font-bold text-gray-200 transition hover:border-gray-500 hover:text-white"
           >
-            <ExternalLink className="h-3.5 w-3.5 text-[#FA3C00]" />
+            <ExternalLink className="h-3.5 w-3.5 text-gray-400" />
             Explorer sur Google Maps ({city || 'Cameroun'})
           </a>
         </div>
@@ -329,7 +329,7 @@ export function GaragesPage() {
                     )}
                   </div>
                   <p className="mt-1 flex items-center gap-1 text-xs text-[#9CA3AF]">
-                    <MapPin className="h-3.5 w-3.5 text-[#FA3C00]" />
+                    <MapPin className="h-3.5 w-3.5 text-gray-400" />
                     {g.city}
                     {g.garage_address ? ` — ${g.garage_address}` : ''}
                   </p>
@@ -352,24 +352,24 @@ export function GaragesPage() {
                   <div className="flex items-center gap-2">
                     {g.phone && (
                       <a href={`tel:${g.phone}`} className="inline-flex items-center gap-1 text-xs font-semibold text-gray-300 hover:text-white">
-                        <Phone className="h-3.5 w-3.5 text-[#FA3C00]" />
+                        <Phone className="h-3.5 w-3.5 text-gray-400" />
                         {g.phone}
                       </a>
                     )}
                     <button
                       type="button"
                       onClick={() => handleSelectGarageOnMap(g)}
-                      className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-gray-200 hover:text-white"
+                      className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-gray-200 transition hover:bg-[#2F313B] hover:text-white"
                       title="Afficher le trajet sur la carte ci-dessus"
                     >
-                      <MapPin className="h-3 w-3 text-[#FA3C00]" />
+                      <MapPin className="h-3 w-3 text-gray-400" />
                       Trajet
                     </button>
                     <a
                       href={dirUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-emerald-400 hover:bg-[#2F313B]"
+                      className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-emerald-400 transition hover:bg-[#2F313B]"
                       title="Ouvrir l'itinéraire dans Google Maps"
                     >
                       <Navigation className="h-3 w-3" />
@@ -379,7 +379,7 @@ export function GaragesPage() {
                   <button
                     type="button"
                     onClick={() => openBooking(g)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#FA3C00] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#e03600]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B3E4A] bg-[#25262E] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#FA3C00] hover:bg-[#FA3C00]"
                   >
                     <Calendar className="h-3.5 w-3.5" />
                     Prendre RDV
