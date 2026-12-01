@@ -1,4 +1,4 @@
-import { Calendar, CheckCircle2, ExternalLink, MapPin, Navigation, Phone, Search, Wrench } from 'lucide-react';
+import { Calendar, CheckCircle2, ExternalLink, LocateFixed, MapPin, Navigation, Phone, Search, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
@@ -11,7 +11,9 @@ export function GaragesPage() {
   const [city, setCity] = useState('');
   const [specialty, setSpecialty] = useState('');
   const [search, setSearch] = useState('');
-  const [selectedMapQuery, setSelectedMapQuery] = useState<string | null>(null);
+  const [selectedGarage, setSelectedGarage] = useState<User | null>(null);
+  const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [geoStatus, setGeoStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [loading, setLoading] = useState(true);
 
   const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
@@ -76,8 +78,43 @@ export function GaragesPage() {
     setTimeout(() => setBookingGarage(null), 1500);
   };
 
-  const mapQuery = selectedMapQuery || `garage automobile ${city || 'Cameroun'}`;
-  const mapEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+  const requestUserLocation = (onReady?: (pos: { lat: number; lng: number }) => void) => {
+    if (!navigator.geolocation) {
+      setGeoStatus('error');
+      return;
+    }
+    setGeoStatus('loading');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setUserPos(coords);
+        setGeoStatus('ready');
+        onReady?.(coords);
+      },
+      () => {
+        setGeoStatus('error');
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
+  const handleSelectGarageOnMap = (g: User) => {
+    setSelectedGarage(g);
+    if (!userPos && geoStatus !== 'loading') {
+      requestUserLocation();
+    }
+  };
+
+  const selectedDestination = selectedGarage
+    ? `${selectedGarage.garage_address || selectedGarage.company_name || selectedGarage.name}, ${selectedGarage.city}, Cameroun`
+    : null;
+
+  const mapQuery = selectedDestination || `garage automobile ${city || 'Cameroun'}`;
+  const mapEmbedUrl =
+    selectedDestination && userPos
+      ? `https://maps.google.com/maps?saddr=${userPos.lat},${userPos.lng}&daddr=${encodeURIComponent(selectedDestination)}&output=embed`
+      : `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+
   const googleMapsSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`garage automobile ${city || 'Cameroun'}`)}`;
 
   return (
@@ -86,18 +123,36 @@ export function GaragesPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-white">Annuaire des Garages & Spécialistes</h1>
           <p className="mt-1 text-sm text-[#9CA3AF]">
-            Trouvez un garage ou mécanicien vérifié au Cameroun, localisez-le sur Google Maps et prenez rendez-vous.
+            Cliquez sur un garage pour afficher votre position et le trajet sur la carte, ou prenez rendez-vous.
           </p>
         </div>
-        <a
-          href={googleMapsSearchUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2D35] bg-[#1C1D22] px-4 py-2 text-xs font-bold text-white hover:border-[#FA3C00]"
-        >
-          <ExternalLink className="h-3.5 w-3.5 text-[#FA3C00]" />
-          Explorer sur Google Maps ({city || 'Cameroun'})
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => requestUserLocation()}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
+              geoStatus === 'ready'
+                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                : 'border-[#2B2D35] bg-[#1C1D22] text-white hover:border-[#FA3C00]'
+            }`}
+          >
+            <LocateFixed className="h-3.5 w-3.5 text-[#FA3C00]" />
+            {geoStatus === 'loading'
+              ? 'Localisation...'
+              : geoStatus === 'ready'
+                ? 'Position GPS active'
+                : 'Activer ma position'}
+          </button>
+          <a
+            href={googleMapsSearchUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2D35] bg-[#1C1D22] px-4 py-2 text-xs font-bold text-white hover:border-[#FA3C00]"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-[#FA3C00]" />
+            Explorer sur Google Maps ({city || 'Cameroun'})
+          </a>
+        </div>
       </div>
 
       {/* Carte Google Maps */}
@@ -105,12 +160,25 @@ export function GaragesPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2B2D35] px-4 py-2.5 text-xs">
           <span className="flex items-center gap-1.5 font-bold text-white">
             <MapPin className="h-4 w-4 text-[#FA3C00]" />
-            Carte Google Maps : <span className="text-[#9CA3AF]">{mapQuery}</span>
+            {selectedGarage ? (
+              <>
+                Trajet vers <span className="text-[#FA3C00]">{selectedGarage.company_name || selectedGarage.name}</span>
+                {userPos ? (
+                  <span className="text-emerald-400"> (depuis votre position GPS)</span>
+                ) : (
+                  <span className="text-[#9CA3AF]"> (activez votre position pour voir le trajet)</span>
+                )}
+              </>
+            ) : (
+              <>
+                Carte Google Maps : <span className="text-[#9CA3AF]">{mapQuery}</span>
+              </>
+            )}
           </span>
-          {selectedMapQuery && (
+          {selectedGarage && (
             <button
               type="button"
-              onClick={() => setSelectedMapQuery(null)}
+              onClick={() => setSelectedGarage(null)}
               className="font-semibold text-[#FA3C00] hover:underline"
             >
               Afficher toute la zone
@@ -120,7 +188,7 @@ export function GaragesPage() {
         <iframe
           title="Carte des garages sur Google Maps"
           src={mapEmbedUrl}
-          className="h-72 w-full border-0"
+          className="h-80 w-full border-0"
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
         />
@@ -245,73 +313,89 @@ export function GaragesPage() {
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {garages.map((g) => (
-            <div key={g.id} className="flex flex-col justify-between rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-base font-extrabold text-white">{g.company_name || g.name}</h3>
-                  {g.is_verified && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
-                      <CheckCircle2 className="h-3 w-3" /> Vérifié
-                    </span>
+          {garages.map((g) => {
+            const isSelected = selectedGarage?.id === g.id;
+            const dest = `${g.garage_address || g.company_name || g.name}, ${g.city}, Cameroun`;
+            const dirUrl = userPos
+              ? `https://www.google.com/maps/dir/?api=1&origin=${userPos.lat},${userPos.lng}&destination=${encodeURIComponent(dest)}`
+              : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+            return (
+              <div
+                key={g.id}
+                onClick={() => handleSelectGarageOnMap(g)}
+                className={`flex cursor-pointer flex-col justify-between rounded-xl border bg-[#1C1D22] p-5 transition ${
+                  isSelected ? 'border-[#FA3C00] ring-1 ring-[#FA3C00]/40' : 'border-[#2B2D35] hover:border-[#3B3E4A]'
+                }`}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-base font-extrabold text-white">{g.company_name || g.name}</h3>
+                    {g.is_verified && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
+                        <CheckCircle2 className="h-3 w-3" /> Vérifié
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 flex items-center gap-1 text-xs text-[#9CA3AF]">
+                    <MapPin className="h-3.5 w-3.5 text-[#FA3C00]" />
+                    {g.city}
+                    {g.garage_address ? ` — ${g.garage_address}` : ''}
+                  </p>
+                  {g.garage_description && <p className="mt-2 text-xs text-gray-300">{g.garage_description}</p>}
+                  {g.garage_specialties && g.garage_specialties.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {g.garage_specialties.map((sp) => (
+                        <span key={sp} className="rounded bg-[#25262E] px-2 py-0.5 text-[10px] font-semibold text-gray-300">
+                          {getWorkCategoryLabel(sp)}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#9CA3AF]">
-                  <MapPin className="h-3.5 w-3.5 text-[#FA3C00]" />
-                  {g.city}
-                  {g.garage_address ? ` — ${g.garage_address}` : ''}
-                </p>
-                {g.garage_description && <p className="mt-2 text-xs text-gray-300">{g.garage_description}</p>}
-                {g.garage_specialties && g.garage_specialties.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {g.garage_specialties.map((sp) => (
-                      <span key={sp} className="rounded bg-[#25262E] px-2 py-0.5 text-[10px] font-semibold text-gray-300">
-                        {getWorkCategoryLabel(sp)}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#2B2D35] pt-3">
-                <div className="flex items-center gap-2">
-                  {g.phone && (
-                    <a href={`tel:${g.phone}`} className="inline-flex items-center gap-1 text-xs font-semibold text-gray-300 hover:text-white">
-                      <Phone className="h-3.5 w-3.5 text-[#FA3C00]" />
-                      {g.phone}
+                <div
+                  className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#2B2D35] pt-3"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center gap-2">
+                    {g.phone && (
+                      <a href={`tel:${g.phone}`} className="inline-flex items-center gap-1 text-xs font-semibold text-gray-300 hover:text-white">
+                        <Phone className="h-3.5 w-3.5 text-[#FA3C00]" />
+                        {g.phone}
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleSelectGarageOnMap(g)}
+                      className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-gray-200 hover:text-white"
+                      title="Afficher le trajet sur la carte ci-dessus"
+                    >
+                      <MapPin className="h-3 w-3 text-[#FA3C00]" />
+                      Trajet
+                    </button>
+                    <a
+                      href={dirUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-emerald-400 hover:bg-[#2F313B]"
+                      title="Ouvrir l'itinéraire dans Google Maps"
+                    >
+                      <Navigation className="h-3 w-3" />
+                      GPS
                     </a>
-                  )}
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setSelectedMapQuery(`${g.company_name || g.name}, ${g.garage_address || g.city}, Cameroun`)}
-                    className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-gray-200 hover:text-white"
-                    title="Afficher sur la carte ci-dessus"
+                    onClick={() => openBooking(g)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#FA3C00] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#e03600]"
                   >
-                    <MapPin className="h-3 w-3 text-[#FA3C00]" />
-                    Carte
+                    <Calendar className="h-3.5 w-3.5" />
+                    Prendre RDV
                   </button>
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${g.garage_address || g.company_name || g.name}, ${g.city}, Cameroun`)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-emerald-400 hover:bg-[#2F313B]"
-                    title="Itinéraire Google Maps"
-                  >
-                    <Navigation className="h-3 w-3" />
-                    Itinéraire
-                  </a>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openBooking(g)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#FA3C00] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#e03600]"
-                >
-                  <Calendar className="h-3.5 w-3.5" />
-                  Prendre RDV
-                </button>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
