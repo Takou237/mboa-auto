@@ -3,22 +3,33 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Modal,
+  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { CheckCircle2 } from 'lucide-react-native';
+import {
+  Building2,
+  CheckCircle2,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { SelectModal } from '../components/SelectModal';
 import { formatDateFr, formatFcfa } from '../lib/format';
-import { getWorkCategoryLabel } from '../lib/userSpace';
+import { WORK_CATEGORIES, getWorkCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
 import { userSpaceService } from '../services/userSpaceService';
 import { COLORS } from '../theme/colors';
-import type { Quote } from '../types';
+import type { Quote, QuoteItem } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Quotes'>;
 
@@ -29,6 +40,38 @@ export function QuotesScreen({ navigation, route }: Props) {
   );
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Create quote modal
+  const [createOpen, setCreateOpen] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [clientCode, setClientCode] = useState('');
+  const [vehicleCode, setVehicleCode] = useState('');
+  const [lookupResult, setLookupResult] = useState<string | null>(null);
+  const [standaloneClientName, setStandaloneClientName] = useState('');
+  const [standaloneClientPhone, setStandaloneClientPhone] = useState('');
+  const [standaloneVehicleLabel, setStandaloneVehicleLabel] = useState('');
+  const [title, setTitle] = useState('');
+  const [workCategory, setWorkCategory] = useState('mecanique');
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
+  const [items, setItems] = useState<QuoteItem[]>([
+    { designation: '', item_type: 'part', quantity: 1, unit_price_fcfa: 0, is_part_replaced: true },
+  ]);
+  const [saving, setSaving] = useState(false);
+
+  // Header modal
+  const [headerOpen, setHeaderOpen] = useState(false);
+  const [companyName, setCompanyName] = useState('');
+  const [activityLabel, setActivityLabel] = useState('');
+  const [headerPhone, setHeaderPhone] = useState('');
+  const [headerCity, setHeaderCity] = useState('');
+  const [headerTaxId, setHeaderTaxId] = useState('');
+
+  // Validate / Payment modal
+  const [validateQuote, setValidateQuote] = useState<Quote | null>(null);
+  const [validateCat, setValidateCat] = useState('mecanique');
+  const [advanceAmount, setAdvanceAmount] = useState('');
+  const [paymentQuote, setPaymentQuote] = useState<Quote | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -46,32 +89,147 @@ export function QuotesScreen({ navigation, route }: Props) {
     load();
   }, [load]);
 
-  const handleValidate = (quote: Quote) => {
-    Alert.alert(
-      'Valider ce devis',
-      `Confirmer le devis ${quote.quote_number} (${formatFcfa(quote.total_fcfa)}) ?`,
-      [
-        { text: t.common.cancel, style: 'cancel' },
-        {
-          text: 'Valider',
-          onPress: async () => {
-            try {
-              await userSpaceService.validateQuote(quote.id, {
-                work_category: quote.work_category || 'mecanique',
-              });
-              load();
-            } catch (err) {
-              Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
-            }
-          },
-        },
-      ],
-    );
+  const openHeaderModal = async () => {
+    try {
+      const res = await userSpaceService.getQuoteHeader();
+      if (res.header) {
+        setCompanyName(res.header.company_name || '');
+        setActivityLabel(res.header.activity_label || '');
+        setHeaderPhone(res.header.phone || '');
+        setHeaderCity(res.header.city || '');
+        setHeaderTaxId(res.header.tax_id || '');
+      }
+    } catch {
+      // ignore
+    }
+    setHeaderOpen(true);
+  };
+
+  const handleSaveHeader = async () => {
+    if (!companyName.trim()) {
+      Alert.alert(t.common.error, "Nom d'entreprise requis.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await userSpaceService.upsertQuoteHeader({
+        company_name: companyName.trim(),
+        activity_label: activityLabel.trim() || null,
+        phone: headerPhone.trim() || null,
+        city: headerCity.trim() || null,
+        tax_id: headerTaxId.trim() || null,
+      });
+      setHeaderOpen(false);
+      Alert.alert(t.common.success, 'En-tête enregistrée.');
+    } catch (err) {
+      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLookup = async () => {
+    if (!clientCode.trim() || !vehicleCode.trim()) return;
+    try {
+      const res = await userSpaceService.lookupPark(clientCode.trim(), vehicleCode.trim());
+      setLookupResult(`${res.client_name} • ${res.vehicle_label}`);
+    } catch (err) {
+      setLookupResult(null);
+      Alert.alert(t.common.error, err instanceof Error ? err.message : 'Code introuvable');
+    }
+  };
+
+  const draftTotal = items.reduce(
+    (sum, it) => sum + (Number(it.quantity) || 0) * (Number(it.unit_price_fcfa) || 0),
+    0,
+  );
+
+  const handleCreateQuote = async () => {
+    const validItems = items.filter((it) => it.designation.trim().length > 0);
+    if (!title.trim() || validItems.length === 0) {
+      Alert.alert(t.common.error, 'Titre et au moins une ligne sont requis.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await userSpaceService.createQuote({
+        is_standalone: isStandalone,
+        client_code: !isStandalone ? clientCode.trim() : null,
+        vehicle_code: !isStandalone ? vehicleCode.trim() : null,
+        standalone_client_name: isStandalone ? standaloneClientName.trim() : null,
+        standalone_client_phone: isStandalone ? standaloneClientPhone.trim() : null,
+        standalone_vehicle_label: isStandalone ? standaloneVehicleLabel.trim() : null,
+        title: title.trim(),
+        work_category: workCategory,
+        items: validItems.map((it) => ({
+          designation: it.designation.trim(),
+          item_type: it.item_type,
+          quantity: Number(it.quantity) || 1,
+          unit_price_fcfa: Number(it.unit_price_fcfa) || 0,
+          is_part_replaced: it.item_type === 'part',
+        })),
+      });
+      setCreateOpen(false);
+      setTitle('');
+      setItems([{ designation: '', item_type: 'part', quantity: 1, unit_price_fcfa: 0, is_part_replaced: true }]);
+      setScope('created');
+      load();
+    } catch (err) {
+      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmValidate = async () => {
+    if (!validateQuote) return;
+    setSaving(true);
+    try {
+      await userSpaceService.validateQuote(validateQuote.id, {
+        work_category: validateCat,
+        advance_paid_fcfa: advanceAmount ? Number(advanceAmount) : 0,
+      });
+      setValidateQuote(null);
+      setAdvanceAmount('');
+      load();
+    } catch (err) {
+      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAddPayment = async () => {
+    if (!paymentQuote || !paymentAmount) return;
+    setSaving(true);
+    try {
+      await userSpaceService.addQuotePayment(paymentQuote.id, Number(paymentAmount));
+      setPaymentQuote(null);
+      setPaymentAmount('');
+      load();
+    } catch (err) {
+      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t.userSpace.quotes} onBack={() => navigation.goBack()} />
+      <ScreenHeader
+        title={t.userSpace.quotes}
+        onBack={() => navigation.goBack()}
+        rightElement={
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TouchableOpacity style={styles.iconBtn} onPress={openHeaderModal}>
+              <Building2 size={17} color={COLORS.text} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.addBtn} onPress={() => setCreateOpen(true)}>
+              <Plus size={18} color={COLORS.white} />
+            </TouchableOpacity>
+          </View>
+        }
+      />
 
       <View style={styles.tabs}>
         <TouchableOpacity
@@ -103,30 +261,64 @@ export function QuotesScreen({ navigation, route }: Props) {
           contentContainerStyle={{ padding: 14, gap: 10 }}
           onRefresh={load}
           refreshing={loading}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.num}>{item.quote_number}</Text>
-                <Text style={styles.status}>{item.status}</Text>
-              </View>
-              <Text style={styles.title}>{item.title}</Text>
-              <Text style={styles.meta}>
-                {getWorkCategoryLabel(item.work_category)} • {formatDateFr(item.created_at)}
-              </Text>
-              <View style={styles.rowBetween}>
-                <Text style={styles.total}>{formatFcfa(item.total_fcfa)}</Text>
-                {scope === 'received' && item.status === 'pending_validation' && (
-                  <TouchableOpacity
-                    style={styles.validateBtn}
-                    onPress={() => handleValidate(item)}
-                  >
-                    <CheckCircle2 size={14} color={COLORS.white} />
-                    <Text style={styles.validateText}>Valider</Text>
-                  </TouchableOpacity>
+          renderItem={({ item }) => {
+            const remaining = Math.max(0, item.total_fcfa - (item.advance_paid_fcfa || 0));
+            return (
+              <View style={styles.card}>
+                <View style={styles.rowBetween}>
+                  <Text style={styles.num}>{item.quote_number}</Text>
+                  <Text style={styles.status}>{item.status}</Text>
+                </View>
+                <Text style={styles.title}>{item.title}</Text>
+                <Text style={styles.meta}>
+                  {getWorkCategoryLabel(item.work_category)} • {formatDateFr(item.created_at)}
+                </Text>
+
+                {item.advance_paid_fcfa > 0 && (
+                  <Text style={styles.advanceText}>
+                    Avance : {formatFcfa(item.advance_paid_fcfa)} • Reste : {formatFcfa(remaining)}
+                  </Text>
                 )}
+
+                <View style={styles.rowBetween}>
+                  <Text style={styles.total}>{formatFcfa(item.total_fcfa)}</Text>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {scope === 'received' && item.status === 'pending_validation' && (
+                      <TouchableOpacity
+                        style={styles.validateBtn}
+                        onPress={() => {
+                          setValidateQuote(item);
+                          setValidateCat(item.work_category || 'mecanique');
+                        }}
+                      >
+                        <CheckCircle2 size={14} color={COLORS.white} />
+                        <Text style={styles.validateText}>Valider</Text>
+                      </TouchableOpacity>
+                    )}
+                    {item.status === 'validated' && remaining > 0 && (
+                      <TouchableOpacity
+                        style={styles.payBtn}
+                        onPress={() => setPaymentQuote(item)}
+                      >
+                        <Text style={styles.validateText}>+ Paiement</Text>
+                      </TouchableOpacity>
+                    )}
+                    {scope === 'created' && (
+                      <TouchableOpacity
+                        style={styles.delBtn}
+                        onPress={async () => {
+                          await userSpaceService.deleteQuote(item.id);
+                          load();
+                        }}
+                      >
+                        <Trash2 size={15} color={COLORS.red} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
               </View>
-            </View>
-          )}
+            );
+          }}
           ListEmptyComponent={
             <View style={styles.empty}>
               <Text style={styles.emptyText}>{t.common.noResults}</Text>
@@ -134,6 +326,308 @@ export function QuotesScreen({ navigation, route }: Props) {
           }
         />
       )}
+
+      {/* Create Quote Modal */}
+      <Modal visible={createOpen} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <SafeAreaView style={styles.modalSheet} edges={['bottom']}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.modalTitle}>Nouveau devis</Text>
+              <TouchableOpacity onPress={() => setCreateOpen(false)}>
+                <X size={20} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView contentContainerStyle={{ gap: 10, paddingVertical: 8 }}>
+              <View style={styles.tabs}>
+                <TouchableOpacity
+                  style={[styles.tab, !isStandalone && styles.tabActive]}
+                  onPress={() => setIsStandalone(false)}
+                >
+                  <Text style={[styles.tabText, !isStandalone && styles.tabTextActive]}>
+                    Client MboaAuto
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.tab, isStandalone && styles.tabActive]}
+                  onPress={() => setIsStandalone(true)}
+                >
+                  <Text style={[styles.tabText, isStandalone && styles.tabTextActive]}>
+                    Devis autonome
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {!isStandalone ? (
+                <View style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TextInput
+                      value={clientCode}
+                      onChangeText={setClientCode}
+                      placeholder="Code client (CLI-...)"
+                      placeholderTextColor={COLORS.muted}
+                      style={[styles.input, { flex: 1 }]}
+                    />
+                    <TextInput
+                      value={vehicleCode}
+                      onChangeText={setVehicleCode}
+                      placeholder="Code véhicule (VEH-...)"
+                      placeholderTextColor={COLORS.muted}
+                      style={[styles.input, { flex: 1 }]}
+                    />
+                    <TouchableOpacity style={styles.lookupBtn} onPress={handleLookup}>
+                      <Search size={16} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                  {!!lookupResult && <Text style={styles.lookupOk}>{lookupResult}</Text>}
+                </View>
+              ) : (
+                <View style={{ gap: 8 }}>
+                  <TextInput
+                    value={standaloneClientName}
+                    onChangeText={setStandaloneClientName}
+                    placeholder="Nom du client"
+                    placeholderTextColor={COLORS.muted}
+                    style={styles.input}
+                  />
+                  <TextInput
+                    value={standaloneClientPhone}
+                    onChangeText={setStandaloneClientPhone}
+                    placeholder="Téléphone client"
+                    placeholderTextColor={COLORS.muted}
+                    style={styles.input}
+                  />
+                  <TextInput
+                    value={standaloneVehicleLabel}
+                    onChangeText={setStandaloneVehicleLabel}
+                    placeholder="Véhicule (ex: Toyota Prado)"
+                    placeholderTextColor={COLORS.muted}
+                    style={styles.input}
+                  />
+                </View>
+              )}
+
+              <TextInput
+                value={title}
+                onChangeText={setTitle}
+                placeholder="Objet du devis *"
+                placeholderTextColor={COLORS.muted}
+                style={styles.input}
+              />
+
+              <TouchableOpacity
+                style={styles.input}
+                onPress={() => setCategoryPickerOpen(true)}
+              >
+                <Text style={{ color: COLORS.text, lineHeight: 42 }}>
+                  Catégorie : {getWorkCategoryLabel(workCategory)}
+                </Text>
+              </TouchableOpacity>
+
+              <View style={styles.rowBetween}>
+                <Text style={styles.modalTitle}>Lignes ({items.length})</Text>
+                <TouchableOpacity
+                  onPress={() =>
+                    setItems((prev) => [
+                      ...prev,
+                      {
+                        designation: '',
+                        item_type: 'part',
+                        quantity: 1,
+                        unit_price_fcfa: 0,
+                        is_part_replaced: true,
+                      },
+                    ])
+                  }
+                >
+                  <Text style={{ color: COLORS.orange, fontWeight: '700' }}>+ Ajouter ligne</Text>
+                </TouchableOpacity>
+              </View>
+
+              {items.map((it, idx) => (
+                <View key={idx} style={styles.itemBox}>
+                  <TextInput
+                    value={it.designation}
+                    onChangeText={(v) =>
+                      setItems((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, designation: v } : row)),
+                      )
+                    }
+                    placeholder="Désignation pièce / main-d'œuvre"
+                    placeholderTextColor={COLORS.muted}
+                    style={styles.input}
+                  />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TextInput
+                      value={String(it.quantity)}
+                      onChangeText={(v) =>
+                        setItems((prev) =>
+                          prev.map((row, i) =>
+                            i === idx ? { ...row, quantity: Number(v) || 1 } : row,
+                          ),
+                        )
+                      }
+                      keyboardType="numeric"
+                      placeholder="Qté"
+                      placeholderTextColor={COLORS.muted}
+                      style={[styles.input, { width: 70 }]}
+                    />
+                    <TextInput
+                      value={it.unit_price_fcfa ? String(it.unit_price_fcfa) : ''}
+                      onChangeText={(v) =>
+                        setItems((prev) =>
+                          prev.map((row, i) =>
+                            i === idx ? { ...row, unit_price_fcfa: Number(v) || 0 } : row,
+                          ),
+                        )
+                      }
+                      keyboardType="numeric"
+                      placeholder="Prix unitaire FCFA"
+                      placeholderTextColor={COLORS.muted}
+                      style={[styles.input, { flex: 1 }]}
+                    />
+                  </View>
+                </View>
+              ))}
+
+              <Text style={styles.draftTotal}>Total : {formatFcfa(draftTotal)}</Text>
+
+              <TouchableOpacity
+                style={styles.saveBtn}
+                onPress={handleCreateQuote}
+                disabled={saving}
+              >
+                {saving ? (
+                  <ActivityIndicator color={COLORS.white} />
+                ) : (
+                  <Text style={styles.saveBtnText}>Créer le devis</Text>
+                )}
+              </TouchableOpacity>
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>
+
+      {/* Quote Header Modal */}
+      <Modal visible={headerOpen} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.modalTitle}>En-tête des devis</Text>
+              <TouchableOpacity onPress={() => setHeaderOpen(false)}>
+                <X size={20} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              value={companyName}
+              onChangeText={setCompanyName}
+              placeholder="Nom du garage / entreprise *"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TextInput
+              value={activityLabel}
+              onChangeText={setActivityLabel}
+              placeholder="Activité (ex: Mécanique & Électricité)"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TextInput
+              value={headerPhone}
+              onChangeText={setHeaderPhone}
+              placeholder="Téléphone"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TextInput
+              value={headerCity}
+              onChangeText={setHeaderCity}
+              placeholder="Ville"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TextInput
+              value={headerTaxId}
+              onChangeText={setHeaderTaxId}
+              placeholder="NIU / RC"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TouchableOpacity style={styles.saveBtn} onPress={handleSaveHeader} disabled={saving}>
+              {saving ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text style={styles.saveBtnText}>{t.common.save}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Validate Modal */}
+      <Modal visible={validateQuote !== null} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.modalTitle}>Valider {validateQuote?.quote_number}</Text>
+              <TouchableOpacity onPress={() => setValidateQuote(null)}>
+                <X size={20} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              value={advanceAmount}
+              onChangeText={setAdvanceAmount}
+              keyboardType="numeric"
+              placeholder="Avance versée en FCFA (optionnel)"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TouchableOpacity
+              style={styles.saveBtn}
+              onPress={handleConfirmValidate}
+              disabled={saving}
+            >
+              <Text style={styles.saveBtnText}>Confirmer la validation</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Payment Modal */}
+      <Modal visible={paymentQuote !== null} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.modalTitle}>Paiement {paymentQuote?.quote_number}</Text>
+              <TouchableOpacity onPress={() => setPaymentQuote(null)}>
+                <X size={20} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              value={paymentAmount}
+              onChangeText={setPaymentAmount}
+              keyboardType="numeric"
+              placeholder="Montant payé (FCFA)"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TouchableOpacity style={styles.saveBtn} onPress={handleAddPayment} disabled={saving}>
+              <Text style={styles.saveBtnText}>Enregistrer le paiement</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <SelectModal
+        visible={categoryPickerOpen}
+        title="Catégorie de travaux"
+        options={WORK_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))}
+        selectedValue={workCategory}
+        searchable={false}
+        allowClear={false}
+        onSelect={setWorkCategory}
+        onClose={() => setCategoryPickerOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -141,6 +635,24 @@ export function QuotesScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: COLORS.orange,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tabs: {
     flexDirection: 'row',
     margin: 14,
@@ -168,6 +680,7 @@ const styles = StyleSheet.create({
   status: { color: COLORS.muted, fontSize: 11, textTransform: 'uppercase', fontWeight: '700' },
   title: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
   meta: { color: COLORS.muted, fontSize: 12 },
+  advanceText: { color: COLORS.emerald, fontSize: 12, fontWeight: '600' },
   total: { color: COLORS.white, fontSize: 16, fontWeight: '900' },
   validateBtn: {
     flexDirection: 'row',
@@ -178,7 +691,67 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 8,
   },
+  payBtn: {
+    backgroundColor: COLORS.orange,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  delBtn: { padding: 7, borderRadius: 8, backgroundColor: COLORS.redSoft },
   validateText: { color: COLORS.white, fontSize: 12, fontWeight: '700' },
   empty: { padding: 32, alignItems: 'center' },
   emptyText: { color: COLORS.muted, fontSize: 14 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
+  modalSheet: {
+    backgroundColor: COLORS.card,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 16,
+    maxHeight: '88%',
+  },
+  modalCard: {
+    backgroundColor: COLORS.card,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 16,
+    gap: 10,
+  },
+  modalTitle: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
+  input: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 44,
+    color: COLORS.text,
+    fontSize: 14,
+  },
+  lookupBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: COLORS.orange,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lookupOk: { color: COLORS.emerald, fontSize: 12, fontWeight: '600' },
+  itemBox: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 10,
+    padding: 10,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  draftTotal: { color: COLORS.white, fontSize: 16, fontWeight: '800', textAlign: 'right' },
+  saveBtn: {
+    backgroundColor: COLORS.orange,
+    borderRadius: 12,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
 });

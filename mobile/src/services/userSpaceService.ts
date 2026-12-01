@@ -41,9 +41,9 @@ export const userSpaceService = {
     }),
 
   // Devis & En-tête
-  getQuoteHeader: () => httpRequest<{ quote_header: QuoteHeader | null }>('/quote-header'),
+  getQuoteHeader: () => httpRequest<{ header: QuoteHeader | null }>('/quote-header'),
   upsertQuoteHeader: (payload: Record<string, unknown> | FormData) =>
-    httpRequest<{ quote_header: QuoteHeader }>('/quote-header', {
+    httpRequest<{ header: QuoteHeader }>('/quote-header', {
       method: 'POST',
       body: payload instanceof FormData ? payload : JSON.stringify(payload),
     }),
