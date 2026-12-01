@@ -7,11 +7,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable([
+    'client_code',
     'name',
     'email',
     'password',
@@ -27,6 +30,19 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
+
+    protected static function booted(): void
+    {
+        static::creating(function (User $user) {
+            if (empty($user->client_code)) {
+                do {
+                    $code = 'CLI-' . strtoupper(Str::random(6));
+                } while (static::where('client_code', $code)->exists());
+
+                $user->client_code = $code;
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -50,5 +66,40 @@ class User extends Authenticatable
     public function savedSearches(): HasMany
     {
         return $this->hasMany(SavedSearch::class);
+    }
+
+    public function parkVehicles(): HasMany
+    {
+        return $this->hasMany(ParkVehicle::class);
+    }
+
+    public function quoteHeader(): HasOne
+    {
+        return $this->hasOne(QuoteHeader::class);
+    }
+
+    public function createdQuotes(): HasMany
+    {
+        return $this->hasMany(Quote::class, 'author_id');
+    }
+
+    public function receivedQuotes(): HasMany
+    {
+        return $this->hasMany(Quote::class, 'client_id');
+    }
+
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class);
+    }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
+    public function userNotifications(): HasMany
+    {
+        return $this->hasMany(UserNotification::class);
     }
 }

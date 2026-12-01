@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CarModel extends Model
 {
-    protected $fillable = ['brand_id', 'name', 'slug'];
+    protected $fillable = ['brand_id', 'name', 'slug', 'vehicle_type'];
 
     public function brand(): BelongsTo
     {
