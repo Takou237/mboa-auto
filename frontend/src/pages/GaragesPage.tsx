@@ -155,44 +155,36 @@ export function GaragesPage() {
         </div>
       </div>
 
-      {/* Carte Google Maps */}
-      <div className="mb-6 overflow-hidden rounded-xl border border-[#2B2D35] bg-[#1C1D22]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2B2D35] px-4 py-2.5 text-xs">
-          <span className="flex items-center gap-1.5 font-bold text-white">
-            <MapPin className="h-4 w-4 text-[#FA3C00]" />
-            {selectedGarage ? (
-              <>
-                Trajet vers <span className="text-[#FA3C00]">{selectedGarage.company_name || selectedGarage.name}</span>
-                {userPos ? (
-                  <span className="text-emerald-400"> (depuis votre position GPS)</span>
-                ) : (
-                  <span className="text-[#9CA3AF]"> (activez votre position pour voir le trajet)</span>
-                )}
-              </>
-            ) : (
-              <>
-                Carte Google Maps : <span className="text-[#9CA3AF]">{mapQuery}</span>
-              </>
-            )}
-          </span>
-          {selectedGarage && (
+      {/* Carte Google Maps (affichée uniquement lorsqu'un garage est sélectionné) */}
+      {selectedGarage && (
+        <div className="mb-6 overflow-hidden rounded-xl border border-[#2B2D35] bg-[#1C1D22]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2B2D35] px-4 py-2.5 text-xs">
+            <span className="flex items-center gap-1.5 font-bold text-white">
+              <MapPin className="h-4 w-4 text-[#FA3C00]" />
+              Trajet vers <span className="text-[#FA3C00]">{selectedGarage.company_name || selectedGarage.name}</span>
+              {userPos ? (
+                <span className="text-emerald-400"> (depuis votre position GPS)</span>
+              ) : (
+                <span className="text-[#9CA3AF]"> (activez votre position pour voir le trajet)</span>
+              )}
+            </span>
             <button
               type="button"
               onClick={() => setSelectedGarage(null)}
               className="font-semibold text-[#FA3C00] hover:underline"
             >
-              Afficher toute la zone
+              Fermer la carte
             </button>
-          )}
+          </div>
+          <iframe
+            title="Carte des garages sur Google Maps"
+            src={mapEmbedUrl}
+            className="h-80 w-full border-0"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
         </div>
-        <iframe
-          title="Carte des garages sur Google Maps"
-          src={mapEmbedUrl}
-          className="h-80 w-full border-0"
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-        />
-      </div>
+      )}
 
       {/* Filtres */}
       <div className="mb-6 grid gap-3 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 sm:grid-cols-3">
