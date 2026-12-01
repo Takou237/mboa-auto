@@ -179,7 +179,7 @@ export function GaragesPage() {
           <iframe
             title="Carte des garages sur Google Maps"
             src={mapEmbedUrl}
-            className="h-80 w-full border-0"
+            className="h-60 w-full border-0 sm:h-80"
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
           />
@@ -395,7 +395,7 @@ export function GaragesPage() {
                   <button
                     type="button"
                     onClick={() => openBooking(g)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B3E4A] bg-[#25262E] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#FA3C00] hover:bg-[#FA3C00]"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#3B3E4A] bg-[#25262E] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#FA3C00] hover:bg-[#FA3C00] sm:w-auto"
                   >
                     <Calendar className="h-3.5 w-3.5" />
                     Prendre RDV

@@ -199,7 +199,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => setCatPage((p) => Math.max(0, p - 1))}
                 aria-label="Précédent"
-                className="absolute -left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -254,7 +254,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => setCatPage((p) => Math.min(1, p + 1))}
                 aria-label="Suivant"
-                className="absolute -right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -274,7 +274,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => setPopPage((p) => Math.max(0, p - 1))}
                 aria-label="Précédent"
-                className="absolute -left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -330,7 +330,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => setPopPage((p) => Math.min(1, p + 1))}
                 aria-label="Suivant"
-                className="absolute -right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -350,7 +350,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => setBodyPage((p) => Math.max(0, p - 1))}
                 aria-label="Précédent"
-                className="absolute -left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -370,7 +370,7 @@ export function HomePage() {
                       <Link
                         key={bt.title}
                         to={bt.query}
-                        className="group rounded-xl bg-[#111215] px-4 py-6 text-center transition hover:bg-[#17181D]"
+                        className="group rounded-xl bg-[#111215] px-2.5 py-4 text-center transition hover:bg-[#17181D] sm:px-4 sm:py-6"
                       >
                         <div className="transition duration-300 group-hover:scale-105">
                           <StudioBodyVehicle type={bt.key} />
@@ -391,7 +391,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => setBodyPage((p) => Math.min(1, p + 1))}
                 aria-label="Suivant"
-                className="absolute -right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -445,7 +445,7 @@ export function HomePage() {
               <h3 className="mb-3 mt-6 text-base font-bold text-white">
                 {lang === 'fr' ? 'Autres marques populaires' : 'Other popular brands'}
               </h3>
-              <div className="grid grid-cols-2 divide-x divide-y divide-[#2B2D35] border border-[#2B2D35] sm:grid-cols-6">
+              <div className="grid grid-cols-2 divide-x divide-y divide-[#2B2D35] border border-[#2B2D35] sm:grid-cols-3 md:grid-cols-6">
                 {otherBrands.map((brand) => (
                   <Link
                     key={brand.id}

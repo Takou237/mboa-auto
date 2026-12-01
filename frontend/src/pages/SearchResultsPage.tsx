@@ -69,6 +69,7 @@ export function SearchResultsPage() {
   const [aiQuery, setAiQuery] = useState(() => searchParams.get('q') || '');
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   const [showAllFeatures, setShowAllFeatures] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const getParam = (k: string) => searchParams.get(k) || '';
 
@@ -236,8 +237,31 @@ export function SearchResultsPage() {
 
       {/* Main 2-column layout */}
       <div className="mx-auto grid max-w-[1140px] gap-5 px-4 sm:px-6 lg:grid-cols-[270px_1fr]">
+        {/* Mobile filter toggle */}
+        <div className="flex items-center justify-between lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((o) => !o)}
+            className="inline-flex items-center gap-2 rounded-lg border border-[#2B2D35] bg-[#1C1D22] px-4 py-2 text-xs font-bold text-white"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[#FA3C00]" />
+            <span>
+              {mobileFiltersOpen
+                ? lang === 'fr'
+                  ? 'Masquer les filtres'
+                  : 'Hide filters'
+                : lang === 'fr'
+                  ? `Filtres${activeChips.length ? ` (${activeChips.length})` : ''}`
+                  : `Filters${activeChips.length ? ` (${activeChips.length})` : ''}`}
+            </span>
+          </button>
+          <span className="text-xs text-gray-400">
+            {formattedTotal} {lang === 'fr' ? 'résultats' : 'results'}
+          </span>
+        </div>
+
         {/* LEFT SIDEBAR */}
-        <aside className="h-fit space-y-4 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 text-xs">
+        <aside className={`${mobileFiltersOpen ? 'block' : 'hidden'} h-fit space-y-4 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 text-xs lg:block`}>
           <button
             type="button"
             onClick={() => navigate(`/recherche-detaillee?${searchParams.toString()}`)}

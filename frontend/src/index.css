@@ -10,6 +10,11 @@
   --color-mboa-muted: #9CA3AF;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: #121316;
