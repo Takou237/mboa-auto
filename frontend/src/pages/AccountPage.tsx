@@ -9,6 +9,7 @@ import {
   Copy,
   FileText,
   Heart,
+  LogOut,
   Mail,
   Pencil,
   ShieldCheck,
@@ -34,7 +35,7 @@ import { WORK_CATEGORIES } from '../lib/userSpace';
 import type { Inquiry, SavedSearch, User, Vehicle } from '../types';
 
 export function AccountPage() {
-  const { user, setUser, token, meta, setAuthModalOpen, lang, unreadNotificationsCount } = useApp();
+  const { user, setUser, token, meta, setAuthModalOpen, lang, unreadNotificationsCount, logout } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'park';
   const [copiedClientCode, setCopiedClientCode] = useState(false);
@@ -238,28 +239,50 @@ export function AccountPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       {/* Bandeau profil & Code Client */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
-        <div>
-          <h1 className="text-xl font-extrabold text-white">{user.company_name || user.name}</h1>
-          <p className="text-xs text-[#9CA3AF]">
-            {user.email} • {user.city} • {user.account_type === 'concessionnaire' ? 'Concessionnaire Pro' : 'Particulier'}
-          </p>
-        </div>
-        {user.client_code && (
-          <div className="flex items-center gap-2 rounded-lg border border-[#6D28D9]/50 bg-[#6D28D9]/15 px-3.5 py-2">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300">Mon Code Client</p>
-              <p className="text-sm font-black tracking-wide text-white">{user.client_code}</p>
-            </div>
-            <button
-              type="button"
-              onClick={copyClientCode}
-              title="Copier mon code client"
-              className="rounded-md bg-[#6D28D9] p-1.5 text-white hover:bg-[#5B21B6]"
-            >
-              {copiedClientCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            </button>
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#6D28D9] text-sm font-extrabold text-white ring-2 ring-purple-400/30">
+            {(user.company_name || user.name)
+              .trim()
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((p) => p[0])
+              .join('')
+              .toUpperCase() || <UserIcon className="h-5 w-5" />}
           </div>
-        )}
+          <div>
+            <h1 className="text-xl font-extrabold text-white">{user.company_name || user.name}</h1>
+            <p className="text-xs text-[#9CA3AF]">
+              {user.email} • {user.city} • {user.account_type === 'concessionnaire' ? 'Concessionnaire Pro' : 'Particulier'}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {user.client_code && (
+            <div className="flex items-center gap-2 rounded-lg border border-[#6D28D9]/50 bg-[#6D28D9]/15 px-3.5 py-2">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300">Mon Code Client</p>
+                <p className="text-sm font-black tracking-wide text-white">{user.client_code}</p>
+              </div>
+              <button
+                type="button"
+                onClick={copyClientCode}
+                title="Copier mon code client"
+                className="rounded-md bg-[#6D28D9] p-1.5 text-white hover:bg-[#5B21B6]"
+              >
+                {copiedClientCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={logout}
+            className="flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs font-bold text-red-400 transition hover:bg-red-500/20 hover:text-red-300"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>{lang === 'fr' ? 'Déconnexion' : 'Logout'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Navigation mobile horizontale */}
@@ -349,6 +372,14 @@ export function AccountPage() {
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={logout}
+                className="mt-2 flex w-full items-center gap-2.5 rounded-lg border border-red-500/20 px-3 py-2.5 text-left text-xs font-bold text-red-400 transition hover:bg-red-500/15 hover:text-red-300"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>{lang === 'fr' ? 'Déconnexion' : 'Logout'}</span>
+              </button>
             </div>
           </div>
         </aside>

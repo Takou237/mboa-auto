@@ -1,9 +1,16 @@
-import { Bell, Heart, LogOut, PlusCircle, Star, User as UserIcon, Wrench } from 'lucide-react';
+import { Bell, PlusCircle, User as UserIcon, Wrench } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 export function Header() {
-  const { lang, setLang, user, logout, favoriteIds, unreadNotificationsCount } = useApp();
+  const { lang, setLang, user, unreadNotificationsCount } = useApp();
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#2B2D35] bg-[#1C1D22] text-white">
@@ -52,7 +59,7 @@ export function Header() {
           <Link
             to="/compte?tab=notifications"
             title={lang === 'fr' ? 'Alertes & Notifications' : 'Notifications'}
-            className="relative rounded-md p-2 text-gray-300 hover:bg-[#2B2D35] hover:text-white"
+            className="relative rounded-full p-2 text-gray-300 transition hover:bg-[#2B2D35] hover:text-white"
           >
             <Bell className="h-4 w-4" />
             {unreadNotificationsCount > 0 && (
@@ -62,51 +69,23 @@ export function Header() {
             )}
           </Link>
 
-          <Link
-            to="/compte?tab=searches"
-            title={lang === 'fr' ? 'Mes recherches' : 'Saved searches'}
-            className="rounded-md p-2 text-gray-300 hover:bg-[#2B2D35] hover:text-white"
-          >
-            <Star className="h-4 w-4" />
-          </Link>
-
-          <Link
-            to="/compte?tab=favorites"
-            title={lang === 'fr' ? 'Favoris' : 'Favorites'}
-            className="relative rounded-md p-2 text-gray-300 hover:bg-[#2B2D35] hover:text-white"
-          >
-            <Heart className="h-4 w-4" />
-            {favoriteIds.length > 0 && (
-              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FA3C00] px-1 text-[10px] font-bold text-white">
-                {favoriteIds.length}
-              </span>
-            )}
-          </Link>
-
           {user ? (
-            <div className="flex items-center gap-1.5">
-              <Link
-                to="/compte"
-                className="flex items-center gap-1.5 rounded-md bg-[#6D28D9] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#5B21B6]"
-              >
-                <UserIcon className="h-3.5 w-3.5" />
-                <span className="max-w-24 truncate">{user.name.split(' ')[0]}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={logout}
-                title={lang === 'fr' ? 'Déconnexion' : 'Logout'}
-                className="rounded-md p-1.5 text-gray-400 hover:bg-[#2B2D35] hover:text-white"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </div>
+            <Link
+              to="/compte"
+              title={`${user.company_name || user.name} — ${lang === 'fr' ? 'Mon espace' : 'My account'}`}
+              aria-label={lang === 'fr' ? 'Mon profil' : 'My profile'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6D28D9] text-xs font-extrabold tracking-tight text-white ring-2 ring-purple-400/30 transition hover:bg-[#5B21B6] hover:ring-purple-400/60"
+            >
+              {getInitials(user.company_name || user.name) || <UserIcon className="h-4 w-4" />}
+            </Link>
           ) : (
             <Link
               to="/connexion"
-              className="rounded-md bg-[#6D28D9] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#5B21B6]"
+              title={lang === 'fr' ? 'Connexion' : 'Sign in'}
+              aria-label={lang === 'fr' ? 'Connexion' : 'Sign in'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6D28D9] text-white ring-2 ring-purple-400/30 transition hover:bg-[#5B21B6] hover:ring-purple-400/60"
             >
-              {lang === 'fr' ? 'Connexion' : 'Sign in'}
+              <UserIcon className="h-4 w-4" />
             </Link>
           )}
 
