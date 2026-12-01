@@ -92,5 +92,31 @@ class MboaAutoApiTest extends TestCase
             'sender_phone' => '+237677112233',
             'message' => 'Toujours disponible ?',
         ])->assertCreated();
+
+        $this->withToken($token)
+            ->getJson('/api/v1/my-inquiries')
+            ->assertOk()
+            ->assertJsonCount(1, 'inquiries');
+
+        $this->withToken($token)
+            ->putJson("/api/v1/vehicles/{$vehicleId}", [
+                'status' => 'sold',
+                'price_fcfa' => 8000000,
+            ])
+            ->assertOk()
+            ->assertJsonPath('vehicle.status', 'sold')
+            ->assertJsonPath('vehicle.price_fcfa', 8000000);
+
+        $this->withToken($token)
+            ->putJson('/api/v1/auth/profile', [
+                'name' => 'Paul Test Pro',
+                'phone' => '+237699001122',
+                'city' => 'Yaoundé',
+                'account_type' => 'concessionnaire',
+                'company_name' => 'Bastos Auto Test',
+            ])
+            ->assertOk()
+            ->assertJsonPath('user.city', 'Yaoundé')
+            ->assertJsonPath('user.company_name', 'Bastos Auto Test');
     }
 }

@@ -42,13 +42,13 @@ export function VehicleDetailPage() {
   }, [id]);
 
   if (loading) {
-    return <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm text-[#5C626B]">Chargement...</div>;
+    return <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm text-[#9CA3AF]">Chargement...</div>;
   }
 
   if (!vehicle) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-16 text-center">
-        <p className="text-lg font-bold text-[#191919]">Annonce introuvable.</p>
+        <p className="text-lg font-bold text-white">Annonce introuvable.</p>
         <Link to="/recherche" className="mt-4 inline-block text-sm font-semibold text-[#FA3C00]">
           ← Retour aux annonces
         </Link>
@@ -79,7 +79,7 @@ export function VehicleDetailPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <Link to="/recherche" className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C626B] hover:text-[#191919]">
+      <Link to="/recherche" className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#9CA3AF] transition hover:text-white">
         <ArrowLeft className="h-4 w-4" />
         {lang === 'fr' ? 'Retour aux résultats' : 'Back to results'}
       </Link>
@@ -88,8 +88,8 @@ export function VehicleDetailPage() {
         {/* Colonne principale */}
         <div className="space-y-6 lg:col-span-2">
           {/* Galerie */}
-          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-            <div className="relative h-72 w-full bg-gray-100 sm:h-[420px]">
+          <div className="overflow-hidden rounded-xl border border-[#2B2D35] bg-[#1C1D22]">
+            <div className="relative h-72 w-full bg-[#141519] sm:h-[420px]">
               <img
                 src={images[activeImg]?.path}
                 alt={vehicle.title}
@@ -98,21 +98,21 @@ export function VehicleDetailPage() {
               <button
                 type="button"
                 onClick={() => toggleFavorite(vehicle.id)}
-                className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-2 text-xs font-bold text-[#191919] shadow-sm"
+                className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full border border-[#2B2D35] bg-[#1C1D22]/90 px-3.5 py-2 text-xs font-bold text-white shadow-md backdrop-blur-xs transition hover:bg-[#25262E]"
               >
                 <Heart className={`h-4 w-4 ${isFav ? 'fill-[#FA3C00] text-[#FA3C00]' : ''}`} />
                 <span>{isFav ? (lang === 'fr' ? 'Enregistré' : 'Saved') : (lang === 'fr' ? 'Favori' : 'Save')}</span>
               </button>
             </div>
             {images.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto p-3">
+              <div className="flex gap-2 overflow-x-auto border-t border-[#2B2D35] p-3">
                 {images.map((img, idx) => (
                   <button
                     key={img.id || idx}
                     type="button"
                     onClick={() => setActiveImg(idx)}
                     className={`h-16 w-24 shrink-0 overflow-hidden rounded-md border-2 ${
-                      activeImg === idx ? 'border-[#FA3C00]' : 'border-transparent'
+                      activeImg === idx ? 'border-[#FA3C00]' : 'border-transparent opacity-70 hover:opacity-100'
                     }`}
                   >
                     <img src={img.path} alt="" className="h-full w-full object-cover" />
@@ -123,11 +123,11 @@ export function VehicleDetailPage() {
           </div>
 
           {/* En-tête mobile */}
-          <div className="rounded-xl border border-gray-200 bg-white p-5">
+          <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h1 className="text-xl font-extrabold text-[#191919] sm:text-2xl">{vehicle.title}</h1>
-                <p className="mt-1 flex items-center gap-3 text-xs text-[#5C626B]">
+                <h1 className="text-xl font-extrabold text-white sm:text-2xl">{vehicle.title}</h1>
+                <p className="mt-1 flex items-center gap-3 text-xs text-[#9CA3AF]">
                   <span className="flex items-center gap-1">
                     <MapPin className="h-3.5 w-3.5 text-[#FA3C00]" />
                     {vehicle.city}{vehicle.neighborhood ? `, ${vehicle.neighborhood}` : ''}
@@ -139,97 +139,97 @@ export function VehicleDetailPage() {
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-2xl font-extrabold text-[#191919]">{formatFcfa(vehicle.price_fcfa)}</p>
+                <p className="text-2xl font-extrabold text-white">{formatFcfa(vehicle.price_fcfa)}</p>
                 <span className={`mt-1 inline-block rounded px-2.5 py-0.5 text-xs font-semibold ${rating.bg}`}>
                   {rating.label}
                 </span>
               </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-2 gap-4 border-t border-gray-100 pt-5 sm:grid-cols-4">
+            <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#2B2D35] pt-5 sm:grid-cols-4">
               <div className="flex items-center gap-2.5">
                 <Calendar className="h-5 w-5 text-[#FA3C00]" />
                 <div>
-                  <p className="text-[11px] text-[#5C626B]">{lang === 'fr' ? 'Année' : 'Year'}</p>
-                  <p className="text-sm font-bold">{vehicle.year}</p>
+                  <p className="text-[11px] text-[#9CA3AF]">{lang === 'fr' ? 'Année' : 'Year'}</p>
+                  <p className="text-sm font-bold text-white">{vehicle.year}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2.5">
                 <Gauge className="h-5 w-5 text-[#FA3C00]" />
                 <div>
-                  <p className="text-[11px] text-[#5C626B]">{lang === 'fr' ? 'Kilométrage' : 'Mileage'}</p>
-                  <p className="text-sm font-bold">{formatKm(vehicle.mileage_km)}</p>
+                  <p className="text-[11px] text-[#9CA3AF]">{lang === 'fr' ? 'Kilométrage' : 'Mileage'}</p>
+                  <p className="text-sm font-bold text-white">{formatKm(vehicle.mileage_km)}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2.5">
                 <Fuel className="h-5 w-5 text-[#FA3C00]" />
                 <div>
-                  <p className="text-[11px] text-[#5C626B]">{lang === 'fr' ? 'Énergie' : 'Fuel'}</p>
-                  <p className="text-sm font-bold">{getFuelLabel(vehicle.fuel_type, lang)}</p>
+                  <p className="text-[11px] text-[#9CA3AF]">{lang === 'fr' ? 'Énergie' : 'Fuel'}</p>
+                  <p className="text-sm font-bold text-white">{getFuelLabel(vehicle.fuel_type, lang)}</p>
                 </div>
               </div>
               <div>
-                <p className="text-[11px] text-[#5C626B]">{lang === 'fr' ? 'Boîte' : 'Gearbox'}</p>
-                <p className="text-sm font-bold">{getTransmissionLabel(vehicle.transmission, lang)}</p>
+                <p className="text-[11px] text-[#9CA3AF]">{lang === 'fr' ? 'Boîte' : 'Gearbox'}</p>
+                <p className="text-sm font-bold text-white">{getTransmissionLabel(vehicle.transmission, lang)}</p>
               </div>
             </div>
           </div>
 
           {/* Fiche technique & Description */}
-          <div className="rounded-xl border border-gray-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-extrabold text-[#191919]">
+          <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
+            <h2 className="mb-4 text-lg font-extrabold text-white">
               {lang === 'fr' ? 'Caractéristiques techniques' : 'Technical specifications'}
             </h2>
-            <div className="grid grid-cols-2 gap-y-3 text-sm sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-y-3 text-sm text-white sm:grid-cols-3">
               <div>
-                <span className="text-xs text-[#5C626B]">{lang === 'fr' ? 'Marque' : 'Make'}</span>
-                <p className="font-semibold">{vehicle.brand?.name}</p>
+                <span className="text-xs text-[#9CA3AF]">{lang === 'fr' ? 'Marque' : 'Make'}</span>
+                <p className="font-semibold text-white">{vehicle.brand?.name}</p>
               </div>
               <div>
-                <span className="text-xs text-[#5C626B]">{lang === 'fr' ? 'Modèle' : 'Model'}</span>
-                <p className="font-semibold">{vehicle.car_model?.name}</p>
+                <span className="text-xs text-[#9CA3AF]">{lang === 'fr' ? 'Modèle' : 'Model'}</span>
+                <p className="font-semibold text-white">{vehicle.car_model?.name}</p>
               </div>
               <div>
-                <span className="text-xs text-[#5C626B]">{lang === 'fr' ? 'Origine' : 'Condition'}</span>
-                <p className="font-semibold">{getConditionLabel(vehicle.condition, lang)}</p>
+                <span className="text-xs text-[#9CA3AF]">{lang === 'fr' ? 'Origine' : 'Condition'}</span>
+                <p className="font-semibold text-white">{getConditionLabel(vehicle.condition, lang)}</p>
               </div>
               <div>
-                <span className="text-xs text-[#5C626B]">{lang === 'fr' ? 'Couleur' : 'Color'}</span>
-                <p className="font-semibold">{vehicle.color || '—'}</p>
+                <span className="text-xs text-[#9CA3AF]">{lang === 'fr' ? 'Couleur' : 'Color'}</span>
+                <p className="font-semibold text-white">{vehicle.color || '—'}</p>
               </div>
               <div>
-                <span className="text-xs text-[#5C626B]">{lang === 'fr' ? 'Puissance' : 'Power'}</span>
-                <p className="font-semibold">{vehicle.power_hp ? `${vehicle.power_hp} ch` : '—'}</p>
+                <span className="text-xs text-[#9CA3AF]">{lang === 'fr' ? 'Puissance' : 'Power'}</span>
+                <p className="font-semibold text-white">{vehicle.power_hp ? `${vehicle.power_hp} ch` : '—'}</p>
               </div>
               <div>
-                <span className="text-xs text-[#5C626B]">{lang === 'fr' ? 'Carrosserie' : 'Body'}</span>
-                <p className="font-semibold uppercase">{vehicle.body_type}</p>
+                <span className="text-xs text-[#9CA3AF]">{lang === 'fr' ? 'Carrosserie' : 'Body'}</span>
+                <p className="font-semibold uppercase text-white">{vehicle.body_type}</p>
               </div>
             </div>
 
             {vehicle.description && (
-              <div className="mt-6 border-t border-gray-100 pt-5">
-                <h3 className="mb-2 text-sm font-bold text-[#191919]">
+              <div className="mt-6 border-t border-[#2B2D35] pt-5">
+                <h3 className="mb-2 text-sm font-bold text-white">
                   {lang === 'fr' ? 'Description du vendeur' : 'Seller description'}
                 </h3>
-                <p className="whitespace-pre-line text-sm leading-relaxed text-[#5C626B]">
+                <p className="whitespace-pre-line text-sm leading-relaxed text-[#9CA3AF]">
                   {vehicle.description}
                 </p>
               </div>
             )}
 
             {vehicle.features && vehicle.features.length > 0 && (
-              <div className="mt-6 border-t border-gray-100 pt-5">
-                <h3 className="mb-3 text-sm font-bold text-[#191919]">
+              <div className="mt-6 border-t border-[#2B2D35] pt-5">
+                <h3 className="mb-3 text-sm font-bold text-white">
                   {lang === 'fr' ? 'Équipements' : 'Equipment'}
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {vehicle.features.map((f) => (
                     <span
                       key={f}
-                      className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-[#191919]"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#2B2D35] bg-[#25262E] px-3 py-1 text-xs font-medium text-gray-200"
                     >
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
                       {f}
                     </span>
                   ))}
@@ -241,23 +241,23 @@ export function VehicleDetailPage() {
 
         {/* Colonne contact vendeur */}
         <div className="space-y-4">
-          <div className="sticky top-20 rounded-xl border border-gray-200 bg-white p-5 shadow-xs">
-            <div className="flex items-start justify-between border-b border-gray-100 pb-4">
+          <div className="sticky top-20 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5 shadow-lg">
+            <div className="flex items-start justify-between border-b border-[#2B2D35] pb-4">
               <div>
-                <span className="inline-block rounded bg-gray-100 px-2 py-0.5 text-[11px] font-bold uppercase text-[#5C626B]">
+                <span className="inline-block rounded bg-[#25262E] px-2 py-0.5 text-[11px] font-bold uppercase text-[#9CA3AF]">
                   {vehicle.user?.account_type === 'concessionnaire'
                     ? lang === 'fr' ? 'Concessionnaire Pro' : 'Verified Dealer'
                     : lang === 'fr' ? 'Vendeur Particulier' : 'Private Seller'}
                 </span>
-                <h3 className="mt-1.5 text-base font-extrabold text-[#191919]">
+                <h3 className="mt-1.5 text-base font-extrabold text-white">
                   {vehicle.user?.company_name || vehicle.user?.name}
                 </h3>
-                <p className="text-xs text-[#5C626B]">
+                <p className="text-xs text-[#9CA3AF]">
                   {vehicle.city}{vehicle.neighborhood ? ` — ${vehicle.neighborhood}` : ''}
                 </p>
               </div>
               {vehicle.user?.is_verified && (
-                <ShieldCheck className="h-6 w-6 text-emerald-600" />
+                <ShieldCheck className="h-6 w-6 text-emerald-400" />
               )}
             </div>
 
@@ -266,7 +266,7 @@ export function VehicleDetailPage() {
                 href={`https://wa.me/${whatsappNumber}?text=${whatsappText}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700"
+                className="flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-500"
               >
                 <MessageCircle className="h-4 w-4" />
                 <span>{lang === 'fr' ? 'Contacter sur WhatsApp' : 'Chat on WhatsApp'}</span>
@@ -275,7 +275,7 @@ export function VehicleDetailPage() {
               <button
                 type="button"
                 onClick={() => setShowPhone(!showPhone)}
-                className="flex w-full items-center justify-center gap-2 rounded-md border border-gray-300 bg-white py-2.5 text-sm font-bold text-[#191919] hover:bg-gray-50"
+                className="flex w-full items-center justify-center gap-2 rounded-md border border-[#2B2D35] bg-[#25262E] py-2.5 text-sm font-bold text-white transition hover:bg-[#2F313B]"
               >
                 <Phone className="h-4 w-4 text-[#FA3C00]" />
                 <span>
@@ -286,12 +286,12 @@ export function VehicleDetailPage() {
               </button>
             </div>
 
-            <form onSubmit={handleInquiry} className="mt-5 space-y-2.5 border-t border-gray-100 pt-4">
-              <p className="text-xs font-bold text-[#191919]">
+            <form onSubmit={handleInquiry} className="mt-5 space-y-2.5 border-t border-[#2B2D35] pt-4">
+              <p className="text-xs font-bold text-white">
                 {lang === 'fr' ? 'Envoyer un message au vendeur' : 'Send a message to seller'}
               </p>
               {inquirySent ? (
-                <div className="rounded-md bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
+                <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-400">
                   {lang === 'fr' ? 'Message envoyé avec succès !' : 'Message sent successfully!'}
                 </div>
               ) : (
@@ -302,7 +302,7 @@ export function VehicleDetailPage() {
                     placeholder={lang === 'fr' ? 'Votre nom' : 'Your name'}
                     value={inquiry.sender_name}
                     onChange={(e) => setInquiry({ ...inquiry, sender_name: e.target.value })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs"
+                    className="w-full rounded-md border border-[#2B2D35] bg-[#141519] px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-[#FA3C00] focus:outline-none"
                   />
                   <input
                     type="text"
@@ -310,7 +310,7 @@ export function VehicleDetailPage() {
                     placeholder="+237 6XX XX XX XX"
                     value={inquiry.sender_phone}
                     onChange={(e) => setInquiry({ ...inquiry, sender_phone: e.target.value })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs"
+                    className="w-full rounded-md border border-[#2B2D35] bg-[#141519] px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-[#FA3C00] focus:outline-none"
                   />
                   <textarea
                     rows={3}
@@ -318,7 +318,7 @@ export function VehicleDetailPage() {
                     placeholder={lang === 'fr' ? 'Bonjour, ce véhicule est-il toujours disponible ?' : 'Hi, is this vehicle still available?'}
                     value={inquiry.message}
                     onChange={(e) => setInquiry({ ...inquiry, message: e.target.value })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs"
+                    className="w-full rounded-md border border-[#2B2D35] bg-[#141519] px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-[#FA3C00] focus:outline-none"
                   />
                   <button
                     type="submit"
@@ -336,7 +336,7 @@ export function VehicleDetailPage() {
       {/* Véhicules similaires */}
       {similar.length > 0 && (
         <section className="mt-12">
-          <h2 className="mb-4 text-xl font-extrabold text-[#191919]">
+          <h2 className="mb-4 text-xl font-extrabold text-white">
             {lang === 'fr' ? 'Véhicules similaires au Cameroun' : 'Similar vehicles in Cameroon'}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -82,4 +82,33 @@ class AuthController extends Controller
     {
         return response()->json(['user' => $request->user()]);
     }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'whatsapp_number' => ['nullable', 'string', 'max:30'],
+            'city' => ['required', 'string', 'max:80'],
+            'account_type' => ['required', 'in:particulier,concessionnaire'],
+            'company_name' => ['nullable', 'string', 'max:150'],
+        ]);
+
+        $user = $request->user();
+        $phone = $validated['phone'] ?? null;
+        $whatsapp = $validated['whatsapp_number'] ?? ($phone ? preg_replace('/\D+/', '', $phone) : null);
+
+        $user->update([
+            'name' => $validated['name'],
+            'phone' => $phone,
+            'whatsapp_number' => $whatsapp,
+            'city' => $validated['city'],
+            'account_type' => $validated['account_type'],
+            'company_name' => $validated['account_type'] === 'concessionnaire'
+                ? ($validated['company_name'] ?? $validated['name'])
+                : null,
+        ]);
+
+        return response()->json(['user' => $user->fresh()]);
+    }
 }

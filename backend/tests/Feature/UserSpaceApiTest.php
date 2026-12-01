@@ -144,4 +144,68 @@ class UserSpaceApiTest extends TestCase
             ->assertJsonPath('quote.is_standalone', true)
             ->assertJsonPath('quote.total_fcfa', 35000);
     }
+
+    public function test_works_expenses_alerts_and_advice_endpoints(): void
+    {
+        $user = User::factory()->create();
+
+        // Create vehicle with 3 different expiry thresholds: 25 days (1 month), 5 days (1 week), 1 day (1 day)
+        $vehicleRes = $this->actingAs($user)->postJson('/api/v1/park/vehicles', [
+            'brand_name' => 'Hyundai',
+            'model_name' => 'Tucson',
+            'plate_number' => 'CE 456 XY',
+            'insurance_expires_at' => now()->addDays(25)->toDateString(),
+            'technical_visit_expires_at' => now()->addDays(5)->toDateString(),
+            'vignette_expires_at' => now()->addDay()->toDateString(),
+        ]);
+        $vehicleRes->assertCreated();
+        $vehicleId = $vehicleRes->json('vehicle.id');
+
+        // 1. Notifications endpoint generates 3 alerts (1 month, 1 week, 1 day) without duplicates on second call
+        $notifRes = $this->actingAs($user)->getJson('/api/v1/notifications');
+        $notifRes->assertOk()
+            ->assertJsonPath('unread_count', 3)
+            ->assertJsonCount(3, 'notifications');
+
+        $this->actingAs($user)->getJson('/api/v1/notifications')
+            ->assertOk()
+            ->assertJsonCount(3, 'notifications');
+
+        $this->actingAs($user)->postJson('/api/v1/notifications/read-all')->assertOk();
+        $this->actingAs($user)->getJson('/api/v1/notifications')
+            ->assertOk()
+            ->assertJsonPath('unread_count', 0);
+
+        // 2. Works CRUD
+        $workRes = $this->actingAs($user)->postJson('/api/v1/works', [
+            'park_vehicle_id' => $vehicleId,
+            'category' => 'pneus',
+            'title' => 'Changement 4 pneus',
+        ]);
+        $workRes->assertCreated()->assertJsonPath('work.category', 'pneus');
+        $workId = $workRes->json('work.id');
+
+        $this->actingAs($user)->putJson("/api/v1/works/{$workId}", ['progress_status' => 'done'])
+            ->assertOk()
+            ->assertJsonPath('work.progress_status', 'done');
+
+        // 3. Expenses CRUD + summary
+        $expRes = $this->actingAs($user)->postJson('/api/v1/expenses', [
+            'park_vehicle_id' => $vehicleId,
+            'category' => 'carburant',
+            'title' => 'Plein Super',
+            'amount_fcfa' => 45000,
+            'expense_date' => now()->toDateString(),
+        ]);
+        $expRes->assertCreated();
+
+        $this->actingAs($user)->getJson('/api/v1/expenses')
+            ->assertOk()
+            ->assertJsonPath('summary.total_all_fcfa', 45000);
+
+        // 4. Advice & Code de la route
+        $this->actingAs($user)->getJson('/api/v1/advice?category=code_route')
+            ->assertOk()
+            ->assertJsonCount(3, 'articles');
+    }
 }

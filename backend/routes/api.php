@@ -1,15 +1,19 @@
 <?php
 
+use App\Http\Controllers\Api\AdviceController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConstatController;
+use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\InquiryController;
 use App\Http\Controllers\Api\MetaController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ParkVehicleController;
 use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\QuoteHeaderController;
 use App\Http\Controllers\Api\SavedSearchController;
 use App\Http\Controllers\Api\VehicleController;
+use App\Http\Controllers\Api\WorkOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -63,5 +67,21 @@ Route::prefix('v1')->group(function () {
         Route::post('/quotes/{quote}/validate', [QuoteController::class, 'validateQuote']);
         Route::post('/quotes/{quote}/payment', [QuoteController::class, 'addPayment']);
         Route::delete('/quotes/{quote}', [QuoteController::class, 'destroy']);
+
+        // Travaux, Dépenses, Alertes & Notifications, Conseils
+        Route::get('/works', [WorkOrderController::class, 'index']);
+        Route::post('/works', [WorkOrderController::class, 'store']);
+        Route::put('/works/{workOrder}', [WorkOrderController::class, 'update']);
+        Route::delete('/works/{workOrder}', [WorkOrderController::class, 'destroy']);
+
+        Route::get('/expenses', [ExpenseController::class, 'index']);
+        Route::post('/expenses', [ExpenseController::class, 'store']);
+        Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy']);
+
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
+        Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
+
+        Route::get('/advice', [AdviceController::class, 'index']);
     });
 });

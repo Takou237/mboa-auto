@@ -10,6 +10,17 @@ use Illuminate\Http\Request;
 
 class InquiryController extends Controller
 {
+    public function index(Request $request): JsonResponse
+    {
+        $inquiries = Inquiry::query()
+            ->with(['vehicle:id,title,price_fcfa,status'])
+            ->whereHas('vehicle', fn ($q) => $q->where('user_id', $request->user()->id))
+            ->latest()
+            ->get();
+
+        return response()->json(['inquiries' => $inquiries]);
+    }
+
     public function store(Request $request, Vehicle $vehicle): JsonResponse
     {
         $validated = $request->validate([

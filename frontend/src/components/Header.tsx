@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 
 export function Header() {
-  const { lang, setLang, user, logout, favoriteIds, setAuthModalOpen } = useApp();
+  const { lang, setLang, user, logout, favoriteIds } = useApp();
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#2B2D35] bg-[#1C1D22] text-white">

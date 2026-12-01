@@ -32,14 +32,13 @@ const COLOR_OPTIONS = [
 ];
 
 const BODY_TYPE_CARDS = [
-  { value: 'cabriolet', fr: 'Cabriolet/Roadster', en: 'Convertible/Roadster' },
-  { value: 'suv', fr: 'Véhicule tout-terrain/Pickup/SUV', en: 'SUV/Off-road/Pickup' },
-  { value: 'citadine', fr: 'Citadine', en: 'Small car' },
-  { value: 'break', fr: 'Break', en: 'Estate car' },
-  { value: 'berline', fr: 'Berline', en: 'Saloon' },
-  { value: 'coupe', fr: 'Sport/Coupé', en: 'Sports/Coupe' },
-  { value: 'monospace', fr: 'Monospace/Minibus', en: 'Van/Minibus' },
-  { value: 'utilitaire', fr: 'Autre type de véhicule', en: 'Other vehicle type' },
+  { value: 'suv', fr: 'SUV / 4x4', en: 'SUV / 4x4' },
+  { value: 'pickup', fr: 'Pick-up', en: 'Pick-up' },
+  { value: 'berline', fr: 'Berline', en: 'Sedan' },
+  { value: 'citadine', fr: 'Citadine', en: 'City car' },
+  { value: 'coupe', fr: 'Coupé / Sport', en: 'Coupe / Sport' },
+  { value: 'utilitaire', fr: 'Utilitaire', en: 'Utility' },
+  { value: 'moto', fr: 'Moto', en: 'Motorbike' },
 ];
 
 const EXTRAS_LIST = [

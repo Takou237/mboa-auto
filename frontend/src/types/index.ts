@@ -18,6 +18,7 @@ export interface CarModel {
   brand_id: number;
   name: string;
   slug: string;
+  vehicle_type?: 'car' | 'pickup' | 'moto' | 'utility';
 }
 
 export interface Brand {
@@ -84,4 +85,19 @@ export interface SavedSearch {
   name: string;
   filters_json: Record<string, string>;
   created_at: string;
+}
+
+export interface Inquiry {
+  id: number;
+  vehicle_id: number;
+  sender_name: string;
+  sender_phone: string;
+  message: string;
+  created_at: string;
+  vehicle?: {
+    id: number;
+    title: string;
+    price_fcfa: number;
+    status: 'active' | 'sold' | 'draft';
+  };
 }

@@ -1,35 +1,72 @@
-import { Bookmark, Car, Heart, Trash2 } from 'lucide-react';
+import { Bookmark, Car, CheckCircle2, Heart, Mail, Pencil, Trash2, User as UserIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { VehicleCard } from '../components/VehicleCard';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
 import { formatFcfa } from '../lib/format';
-import type { SavedSearch, Vehicle } from '../types';
+import type { Inquiry, SavedSearch, User, Vehicle } from '../types';
 
 export function AccountPage() {
-  const { user, token, setAuthModalOpen, lang } = useApp();
+  const { user, setUser, token, meta, setAuthModalOpen, lang } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'favorites';
 
   const [favorites, setFavorites] = useState<Vehicle[]>([]);
   const [searches, setSearches] = useState<SavedSearch[]>([]);
   const [myVehicles, setMyVehicles] = useState<Vehicle[]>([]);
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+
+  const [editingVehicleId, setEditingVehicleId] = useState<number | null>(null);
+  const [vehicleForm, setVehicleForm] = useState({
+    title: '',
+    price_fcfa: '',
+    city: '',
+    neighborhood: '',
+    description: '',
+    status: 'active' as Vehicle['status'],
+  });
+  const [vehicleSaving, setVehicleSaving] = useState(false);
+
+  const [profileForm, setProfileForm] = useState({
+    name: '',
+    phone: '',
+    whatsapp_number: '',
+    city: 'Douala',
+    account_type: 'particulier' as User['account_type'],
+    company_name: '',
+  });
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMsg, setProfileMsg] = useState('');
+  const [profileErr, setProfileErr] = useState('');
 
   useEffect(() => {
     if (!token) return;
     apiRequest<{ favorites: Vehicle[] }>('/favorites').then((r) => setFavorites(r.favorites)).catch(() => {});
     apiRequest<{ saved_searches: SavedSearch[] }>('/saved-searches').then((r) => setSearches(r.saved_searches)).catch(() => {});
     apiRequest<{ vehicles: Vehicle[] }>('/my-vehicles').then((r) => setMyVehicles(r.vehicles)).catch(() => {});
+    apiRequest<{ inquiries: Inquiry[] }>('/my-inquiries').then((r) => setInquiries(r.inquiries)).catch(() => {});
   }, [token]);
+
+  useEffect(() => {
+    if (!user) return;
+    setProfileForm({
+      name: user.name || '',
+      phone: user.phone || '',
+      whatsapp_number: user.whatsapp_number || '',
+      city: user.city || 'Douala',
+      account_type: user.account_type || 'particulier',
+      company_name: user.company_name || '',
+    });
+  }, [user]);
 
   if (!token || !user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-extrabold text-[#191919]">
+        <h1 className="text-2xl font-extrabold text-white">
           {lang === 'fr' ? 'Accédez à votre espace MboaAuto.cm' : 'Sign in to MboaAuto.cm'}
         </h1>
-        <p className="mt-2 text-sm text-[#5C626B]">
+        <p className="mt-2 text-sm text-[#9CA3AF]">
           {lang === 'fr'
             ? 'Retrouvez vos véhicules favoris, vos recherches sauvegardées et vos annonces.'
             : 'Access your saved favorites, searches and listings.'}
@@ -37,7 +74,7 @@ export function AccountPage() {
         <button
           type="button"
           onClick={() => setAuthModalOpen(true)}
-          className="mt-5 rounded-md bg-[#FA3C00] px-6 py-2.5 text-sm font-bold text-white"
+          className="mt-5 rounded-md bg-[#FA3C00] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#D93400]"
         >
           {lang === 'fr' ? 'Connexion / Inscription' : 'Sign in / Register'}
         </button>
@@ -55,20 +92,102 @@ export function AccountPage() {
     setMyVehicles((prev) => prev.filter((v) => v.id !== id));
   };
 
+  const toggleSoldStatus = async (vehicle: Vehicle) => {
+    const nextStatus: Vehicle['status'] = vehicle.status === 'sold' ? 'active' : 'sold';
+    const res = await apiRequest<{ vehicle: Vehicle }>(`/vehicles/${vehicle.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    setMyVehicles((prev) => prev.map((v) => (v.id === vehicle.id ? res.vehicle : v)));
+  };
+
+  const startEditVehicle = (v: Vehicle) => {
+    setEditingVehicleId(v.id);
+    setVehicleForm({
+      title: v.title,
+      price_fcfa: String(v.price_fcfa),
+      city: v.city,
+      neighborhood: v.neighborhood || '',
+      description: v.description || '',
+      status: v.status,
+    });
+  };
+
+  const saveVehicleEdit = async (e: React.FormEvent, id: number) => {
+    e.preventDefault();
+    setVehicleSaving(true);
+    try {
+      const res = await apiRequest<{ vehicle: Vehicle }>(`/vehicles/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          title: vehicleForm.title,
+          price_fcfa: Number(vehicleForm.price_fcfa),
+          city: vehicleForm.city,
+          neighborhood: vehicleForm.neighborhood || null,
+          description: vehicleForm.description || null,
+          status: vehicleForm.status,
+        }),
+      });
+      setMyVehicles((prev) => prev.map((v) => (v.id === id ? res.vehicle : v)));
+      setEditingVehicleId(null);
+    } finally {
+      setVehicleSaving(false);
+    }
+  };
+
+  const saveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileMsg('');
+    setProfileErr('');
+    setProfileSaving(true);
+    try {
+      const res = await apiRequest<{ user: User }>('/auth/profile', {
+        method: 'PUT',
+        body: JSON.stringify({
+          ...profileForm,
+          phone: profileForm.phone || null,
+          whatsapp_number: profileForm.whatsapp_number || null,
+          company_name: profileForm.account_type === 'concessionnaire' ? profileForm.company_name || null : null,
+        }),
+      });
+      setUser(res.user);
+      setProfileMsg(lang === 'fr' ? 'Profil mis à jour avec succès.' : 'Profile updated successfully.');
+    } catch (err) {
+      setProfileErr(err instanceof Error ? err.message : 'Erreur lors de la mise à jour.');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const statusBadge = (status: Vehicle['status']) => {
+    if (status === 'sold') {
+      return <span className="rounded bg-red-500/20 px-2 py-0.5 text-[11px] font-bold text-red-400">{lang === 'fr' ? 'Vendu' : 'Sold'}</span>;
+    }
+    if (status === 'draft') {
+      return <span className="rounded bg-[#25262E] px-2 py-0.5 text-[11px] font-bold text-gray-400">{lang === 'fr' ? 'Brouillon' : 'Draft'}</span>;
+    }
+    return <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-400">{lang === 'fr' ? 'Active' : 'Active'}</span>;
+  };
+
+  const inputClass =
+    'w-full rounded-md border border-[#2B2D35] bg-[#141519] px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-[#FA3C00] focus:outline-none';
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="mb-6 rounded-xl border border-gray-200 bg-white p-5">
-        <h1 className="text-xl font-extrabold text-[#191919]">{user.company_name || user.name}</h1>
-        <p className="text-xs text-[#5C626B]">
+      <div className="mb-6 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
+        <h1 className="text-xl font-extrabold text-white">{user.company_name || user.name}</h1>
+        <p className="text-xs text-[#9CA3AF]">
           {user.email} • {user.city} • {user.account_type === 'concessionnaire' ? 'Concessionnaire Pro' : 'Particulier'}
         </p>
       </div>
 
-      <div className="mb-6 flex gap-2 border-b border-gray-200">
+      <div className="mb-6 flex flex-wrap gap-2 border-b border-[#2B2D35]">
         {[
           { id: 'favorites', label: lang === 'fr' ? `Favoris (${favorites.length})` : `Favorites (${favorites.length})`, icon: Heart },
           { id: 'searches', label: lang === 'fr' ? `Recherches (${searches.length})` : `Searches (${searches.length})`, icon: Bookmark },
           { id: 'listings', label: lang === 'fr' ? `Mes annonces (${myVehicles.length})` : `My listings (${myVehicles.length})`, icon: Car },
+          { id: 'inquiries', label: lang === 'fr' ? `Messages reçus (${inquiries.length})` : `Inbox (${inquiries.length})`, icon: Mail },
+          { id: 'profile', label: lang === 'fr' ? 'Mon profil' : 'Profile', icon: UserIcon },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -77,8 +196,8 @@ export function AccountPage() {
               key={tab.id}
               type="button"
               onClick={() => setSearchParams({ tab: tab.id })}
-              className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-bold ${
-                active ? 'border-[#FA3C00] text-[#FA3C00]' : 'border-transparent text-[#5C626B]'
+              className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-bold transition ${
+                active ? 'border-[#FA3C00] text-[#FA3C00]' : 'border-transparent text-[#9CA3AF] hover:text-white'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -91,7 +210,7 @@ export function AccountPage() {
       {activeTab === 'favorites' && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {favorites.length === 0 ? (
-            <p className="col-span-full text-sm text-[#5C626B]">Aucun favori pour le moment.</p>
+            <p className="col-span-full text-sm text-[#9CA3AF]">Aucun favori pour le moment.</p>
           ) : (
             favorites.map((v) => <VehicleCard key={v.id} vehicle={v} />)
           )}
@@ -101,20 +220,20 @@ export function AccountPage() {
       {activeTab === 'searches' && (
         <div className="space-y-3">
           {searches.length === 0 ? (
-            <p className="text-sm text-[#5C626B]">Aucune recherche sauvegardée.</p>
+            <p className="text-sm text-[#9CA3AF]">Aucune recherche sauvegardée.</p>
           ) : (
             searches.map((s) => (
-              <div key={s.id} className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-4">
+              <div key={s.id} className="flex items-center justify-between rounded-lg border border-[#2B2D35] bg-[#1C1D22] p-4">
                 <Link
                   to={`/recherche?${new URLSearchParams(s.filters_json).toString()}`}
-                  className="text-sm font-bold text-[#191919] hover:text-[#FA3C00]"
+                  className="text-sm font-bold text-white hover:text-[#FA3C00]"
                 >
                   {s.name}
                 </Link>
                 <button
                   type="button"
                   onClick={() => deleteSearch(s.id)}
-                  className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                  className="rounded p-1.5 text-gray-400 hover:bg-red-500/10 hover:text-red-400"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -127,29 +246,272 @@ export function AccountPage() {
       {activeTab === 'listings' && (
         <div className="space-y-3">
           {myVehicles.length === 0 ? (
-            <div className="rounded-lg border border-gray-200 bg-white p-6 text-center">
-              <p className="text-sm text-[#5C626B]">Vous n'avez pas encore publié d'annonce.</p>
-              <Link to="/vendre" className="mt-3 inline-block rounded-md bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white">
+            <div className="rounded-lg border border-[#2B2D35] bg-[#1C1D22] p-6 text-center">
+              <p className="text-sm text-[#9CA3AF]">Vous n'avez pas encore publié d'annonce.</p>
+              <Link to="/vendre" className="mt-3 inline-block rounded-md bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white hover:bg-[#D93400]">
                 Publier une annonce
               </Link>
             </div>
           ) : (
             myVehicles.map((v) => (
-              <div key={v.id} className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-4">
-                <Link to={`/vehicule/${v.id}`} className="font-bold text-[#191919] hover:text-[#FA3C00]">
-                  {v.title} — <span className="text-[#FA3C00]">{formatFcfa(v.price_fcfa)}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => deleteVehicle(v.id)}
-                  className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+              <div key={v.id} className="rounded-lg border border-[#2B2D35] bg-[#1C1D22] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link to={`/vehicule/${v.id}`} className="font-bold text-white hover:text-[#FA3C00]">
+                      {v.title} — <span className="text-[#FA3C00]">{formatFcfa(v.price_fcfa)}</span>
+                    </Link>
+                    {statusBadge(v.status)}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleSoldStatus(v)}
+                      className="flex items-center gap-1 rounded border border-[#2B2D35] bg-[#25262E] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#2F313B]"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>
+                        {v.status === 'sold'
+                          ? lang === 'fr' ? 'Réactiver' : 'Reactivate'
+                          : lang === 'fr' ? 'Marquer vendu' : 'Mark as sold'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => (editingVehicleId === v.id ? setEditingVehicleId(null) : startEditVehicle(v))}
+                      className="rounded p-1.5 text-gray-400 hover:bg-[#25262E] hover:text-white"
+                      title={lang === 'fr' ? 'Modifier' : 'Edit'}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteVehicle(v.id)}
+                      className="rounded p-1.5 text-gray-400 hover:bg-red-500/10 hover:text-red-400"
+                      title={lang === 'fr' ? 'Supprimer' : 'Delete'}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {editingVehicleId === v.id && (
+                  <form onSubmit={(e) => saveVehicleEdit(e, v.id)} className="mt-4 grid gap-3 border-t border-[#2B2D35] pt-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Titre</label>
+                      <input
+                        type="text"
+                        required
+                        value={vehicleForm.title}
+                        onChange={(e) => setVehicleForm({ ...vehicleForm, title: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Prix (FCFA)</label>
+                      <input
+                        type="number"
+                        required
+                        min={100000}
+                        value={vehicleForm.price_fcfa}
+                        onChange={(e) => setVehicleForm({ ...vehicleForm, price_fcfa: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Ville</label>
+                      <input
+                        type="text"
+                        required
+                        value={vehicleForm.city}
+                        onChange={(e) => setVehicleForm({ ...vehicleForm, city: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Statut</label>
+                      <select
+                        value={vehicleForm.status}
+                        onChange={(e) => setVehicleForm({ ...vehicleForm, status: e.target.value as Vehicle['status'] })}
+                        className={inputClass}
+                      >
+                        <option value="active">Active</option>
+                        <option value="sold">Vendu</option>
+                        <option value="draft">Brouillon</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Description</label>
+                      <textarea
+                        rows={2}
+                        value={vehicleForm.description}
+                        onChange={(e) => setVehicleForm({ ...vehicleForm, description: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div className="flex gap-2 sm:col-span-2">
+                      <button
+                        type="submit"
+                        disabled={vehicleSaving}
+                        className="rounded-md bg-[#FA3C00] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#D93400] disabled:opacity-50"
+                      >
+                        {vehicleSaving ? 'Enregistrement...' : 'Enregistrer'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingVehicleId(null)}
+                        className="rounded-md border border-[#2B2D35] px-4 py-1.5 text-xs font-semibold text-[#9CA3AF] hover:text-white"
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             ))
           )}
         </div>
+      )}
+
+      {activeTab === 'inquiries' && (
+        <div className="space-y-3">
+          {inquiries.length === 0 ? (
+            <p className="text-sm text-[#9CA3AF]">
+              {lang === 'fr' ? 'Aucun message reçu pour vos annonces.' : 'No inquiries received yet.'}
+            </p>
+          ) : (
+            inquiries.map((inq) => {
+              const cleanPhone = inq.sender_phone.replace(/\D+/g, '');
+              return (
+                <div key={inq.id} className="rounded-lg border border-[#2B2D35] bg-[#1C1D22] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="font-bold text-white">{inq.sender_name}</span>
+                      <span className="mx-2 text-gray-600">•</span>
+                      <a href={`tel:${inq.sender_phone}`} className="text-xs font-semibold text-[#FA3C00] hover:underline">
+                        {inq.sender_phone}
+                      </a>
+                    </div>
+                    <span className="text-xs text-[#9CA3AF]">
+                      {new Date(inq.created_at).toLocaleDateString('fr-FR')}
+                    </span>
+                  </div>
+                  {inq.vehicle && (
+                    <Link
+                      to={`/vehicule/${inq.vehicle.id}`}
+                      className="mt-1 inline-block text-xs font-semibold text-[#9CA3AF] hover:text-[#FA3C00]"
+                    >
+                      Annonce : {inq.vehicle.title} ({formatFcfa(inq.vehicle.price_fcfa)})
+                    </Link>
+                  )}
+                  <p className="mt-2 rounded border border-[#2B2D35] bg-[#141519] p-3 text-sm text-gray-200">{inq.message}</p>
+                  {cleanPhone && (
+                    <a
+                      href={`https://wa.me/${cleanPhone}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-block text-xs font-bold text-emerald-400 hover:underline"
+                    >
+                      Répondre sur WhatsApp →
+                    </a>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {activeTab === 'profile' && (
+        <form onSubmit={saveProfile} className="max-w-xl space-y-4 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6">
+          <h2 className="text-lg font-bold text-white">
+            {lang === 'fr' ? 'Modifier mes informations' : 'Edit my profile'}
+          </h2>
+
+          {profileMsg && <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-400">{profileMsg}</div>}
+          {profileErr && <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs font-semibold text-red-400">{profileErr}</div>}
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Nom complet</label>
+            <input
+              type="text"
+              required
+              value={profileForm.name}
+              onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+              className={inputClass}
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Téléphone</label>
+              <input
+                type="text"
+                value={profileForm.phone}
+                onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                placeholder="+237 6XX XX XX XX"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Numéro WhatsApp</label>
+              <input
+                type="text"
+                value={profileForm.whatsapp_number}
+                onChange={(e) => setProfileForm({ ...profileForm, whatsapp_number: e.target.value })}
+                placeholder="2376XXXXXXXX"
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Ville</label>
+              <select
+                value={profileForm.city}
+                onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
+                className={inputClass}
+              >
+                {(meta?.cities.map((c) => c.name) || ['Douala', 'Yaoundé', 'Bafoussam', 'Garoua', 'Bamenda', 'Limbé', 'Kribi']).map((city) => (
+                  <option key={city} value={city}>
+                    {city}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Type de compte</label>
+              <select
+                value={profileForm.account_type}
+                onChange={(e) => setProfileForm({ ...profileForm, account_type: e.target.value as User['account_type'] })}
+                className={inputClass}
+              >
+                <option value="particulier">Particulier</option>
+                <option value="concessionnaire">Concessionnaire</option>
+              </select>
+            </div>
+          </div>
+
+          {profileForm.account_type === 'concessionnaire' && (
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Nom de l'entreprise / garage</label>
+              <input
+                type="text"
+                value={profileForm.company_name}
+                onChange={(e) => setProfileForm({ ...profileForm, company_name: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={profileSaving}
+            className="rounded-md bg-[#FA3C00] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#D93400] disabled:opacity-50"
+          >
+            {profileSaving ? 'Enregistrement...' : 'Enregistrer le profil'}
+          </button>
+        </form>
       )}
     </div>
   );

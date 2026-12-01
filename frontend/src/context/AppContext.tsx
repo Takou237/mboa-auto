@@ -23,13 +23,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useState<Lang>('fr');
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('mboa_token'));
-  const [meta, setMeta] = useState<MetaFilters | null>(null);
+  const [meta, setMeta] = useState<MetaFilters | null>(() => {
+    try {
+      const cached = sessionStorage.getItem('mboa_meta_cache_v2');
+      return cached ? (JSON.parse(cached) as MetaFilters) : null;
+    } catch {
+      return null;
+    }
+  });
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
     apiRequest<MetaFilters>('/meta/filters')
-      .then(setMeta)
+      .then((data) => {
+        setMeta(data);
+        try {
+          sessionStorage.setItem('mboa_meta_cache_v2', JSON.stringify(data));
+        } catch {
+          // ignore storage quota errors
+        }
+      })
       .catch(() => {});
   }, []);
 
