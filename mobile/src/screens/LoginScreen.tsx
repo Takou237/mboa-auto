@@ -1,0 +1,432 @@
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { ChevronDown, Lock, Mail, MapPin, Phone, User as UserIcon, Building2 } from 'lucide-react-native';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { SelectModal } from '../components/SelectModal';
+import { useAuth } from '../providers/AuthProvider';
+import { useLanguage } from '../providers/LanguageProvider';
+import { CAMEROON_NEIGHBORHOODS_BY_CITY } from '../data/cameroonLocations';
+import { authService } from '../services/authService';
+import type { RootStackParamList } from '../navigation/types';
+import { COLORS } from '../theme/colors';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
+
+const CITIES = Object.keys(CAMEROON_NEIGHBORHOODS_BY_CITY);
+
+export function LoginScreen({ navigation, route }: Props) {
+  const { setAuth } = useAuth();
+  const { t } = useLanguage();
+  const [mode, setMode] = useState<'login' | 'register'>(
+    route.params?.initialMode ?? 'login',
+  );
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [city, setCity] = useState('Douala');
+  const [accountType, setAccountType] = useState<'particulier' | 'concessionnaire'>('particulier');
+  const [companyName, setCompanyName] = useState('');
+  const [cityModalOpen, setCityModalOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async () => {
+    setError(null);
+    if (!email.trim() || !password) {
+      setError(t.auth.missingCredentials);
+      return;
+    }
+    if (mode === 'register' && !name.trim()) {
+      setError(t.auth.missingName);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (mode === 'login') {
+        const res = await authService.login({ email: email.trim(), password });
+        await setAuth(res.user, res.token);
+      } else {
+        const res = await authService.register({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          phone: phone.trim() || null,
+          whatsapp_number: whatsapp.trim() || phone.trim() || null,
+          city,
+          account_type: accountType,
+          company_name: accountType === 'concessionnaire' ? companyName.trim() || null : null,
+        });
+        await setAuth(res.user, res.token);
+      }
+      navigation.goBack();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <ScreenHeader
+        title={mode === 'login' ? t.auth.loginTitle : t.auth.registerTitle}
+        subtitle="MboaAuto.cm"
+        onBack={() => navigation.goBack()}
+      />
+
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.tabs}>
+            <TouchableOpacity
+              style={[styles.tab, mode === 'login' && styles.tabActive]}
+              onPress={() => {
+                setMode('login');
+                setError(null);
+              }}
+            >
+              <Text style={[styles.tabText, mode === 'login' && styles.tabTextActive]}>
+                Se connecter
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.tab, mode === 'register' && styles.tabActive]}
+              onPress={() => {
+                setMode('register');
+                setError(null);
+              }}
+            >
+              <Text style={[styles.tabText, mode === 'register' && styles.tabTextActive]}>
+                S'inscrire
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {!!error && (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          )}
+
+          <View style={styles.card}>
+            {mode === 'register' && (
+              <>
+                <Text style={styles.label}>Type de compte</Text>
+                <View style={styles.accountTypeRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.typeBtn,
+                      accountType === 'particulier' && styles.typeBtnActive,
+                    ]}
+                    onPress={() => setAccountType('particulier')}
+                  >
+                    <Text
+                      style={[
+                        styles.typeBtnText,
+                        accountType === 'particulier' && styles.typeBtnTextActive,
+                      ]}
+                    >
+                      Particulier
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.typeBtn,
+                      accountType === 'concessionnaire' && styles.typeBtnActive,
+                    ]}
+                    onPress={() => setAccountType('concessionnaire')}
+                  >
+                    <Text
+                      style={[
+                        styles.typeBtnText,
+                        accountType === 'concessionnaire' && styles.typeBtnTextActive,
+                      ]}
+                    >
+                      Pro / Garage
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={styles.label}>Nom complet *</Text>
+                <View style={styles.inputRow}>
+                  <UserIcon size={16} color={COLORS.muted} />
+                  <TextInput
+                    value={name}
+                    onChangeText={setName}
+                    placeholder="Ex: Jean Kamga"
+                    placeholderTextColor={COLORS.muted}
+                    style={styles.input}
+                  />
+                </View>
+
+                {accountType === 'concessionnaire' && (
+                  <>
+                    <Text style={styles.label}>Nom du garage / entreprise</Text>
+                    <View style={styles.inputRow}>
+                      <Building2 size={16} color={COLORS.muted} />
+                      <TextInput
+                        value={companyName}
+                        onChangeText={setCompanyName}
+                        placeholder="Ex: Mboa Motors Sarl"
+                        placeholderTextColor={COLORS.muted}
+                        style={styles.input}
+                      />
+                    </View>
+                  </>
+                )}
+              </>
+            )}
+
+            <Text style={styles.label}>Adresse email *</Text>
+            <View style={styles.inputRow}>
+              <Mail size={16} color={COLORS.muted} />
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="email@exemple.com"
+                placeholderTextColor={COLORS.muted}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={styles.input}
+              />
+            </View>
+
+            <Text style={styles.label}>Mot de passe *</Text>
+            <View style={styles.inputRow}>
+              <Lock size={16} color={COLORS.muted} />
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                placeholder="••••••••"
+                placeholderTextColor={COLORS.muted}
+                secureTextEntry
+                style={styles.input}
+              />
+            </View>
+
+            {mode === 'register' && (
+              <>
+                <Text style={styles.label}>Téléphone</Text>
+                <View style={styles.inputRow}>
+                  <Phone size={16} color={COLORS.muted} />
+                  <TextInput
+                    value={phone}
+                    onChangeText={setPhone}
+                    placeholder="6XX XX XX XX"
+                    placeholderTextColor={COLORS.muted}
+                    keyboardType="phone-pad"
+                    style={styles.input}
+                  />
+                </View>
+
+                <Text style={styles.label}>Numéro WhatsApp</Text>
+                <View style={styles.inputRow}>
+                  <Phone size={16} color={COLORS.emerald} />
+                  <TextInput
+                    value={whatsapp}
+                    onChangeText={setWhatsapp}
+                    placeholder="2376XXXXXXXX"
+                    placeholderTextColor={COLORS.muted}
+                    keyboardType="phone-pad"
+                    style={styles.input}
+                  />
+                </View>
+
+                <Text style={styles.label}>Ville</Text>
+                <TouchableOpacity
+                  style={styles.selectRow}
+                  onPress={() => setCityModalOpen(true)}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <MapPin size={16} color={COLORS.orange} />
+                    <Text style={styles.selectValue}>{city}</Text>
+                  </View>
+                  <ChevronDown size={18} color={COLORS.muted} />
+                </TouchableOpacity>
+              </>
+            )}
+
+            <TouchableOpacity
+              style={[styles.submitBtn, loading && { opacity: 0.7 }]}
+              onPress={handleSubmit}
+              disabled={loading}
+              activeOpacity={0.85}
+            >
+              {loading ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text style={styles.submitText}>
+                  {mode === 'login' ? 'Se connecter' : 'Créer mon compte'}
+                </Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <SelectModal
+        visible={cityModalOpen}
+        title="Choisir votre ville"
+        options={CITIES.map((c) => ({ value: c, label: c }))}
+        selectedValue={city}
+        allowClear={false}
+        onSelect={(val) => val && setCity(val)}
+        onClose={() => setCityModalOpen(false)}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+  },
+  scroll: {
+    padding: 16,
+    gap: 14,
+  },
+  tabs: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.card,
+    borderRadius: 12,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderRadius: 9,
+  },
+  tabActive: {
+    backgroundColor: COLORS.orange,
+  },
+  tabText: {
+    color: COLORS.muted,
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  tabTextActive: {
+    color: COLORS.white,
+    fontWeight: '700',
+  },
+  errorBox: {
+    backgroundColor: COLORS.redSoft,
+    borderWidth: 1,
+    borderColor: COLORS.red,
+    borderRadius: 10,
+    padding: 12,
+  },
+  errorText: {
+    color: '#FCA5A5',
+    fontSize: 13,
+  },
+  card: {
+    backgroundColor: COLORS.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 16,
+    gap: 10,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+    marginTop: 4,
+  },
+  accountTypeRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  typeBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+  },
+  typeBtnActive: {
+    borderColor: COLORS.orange,
+    backgroundColor: COLORS.orangeSoft,
+  },
+  typeBtnText: {
+    color: COLORS.muted,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  typeBtnTextActive: {
+    color: COLORS.orange,
+    fontWeight: '700',
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 46,
+  },
+  input: {
+    flex: 1,
+    color: COLORS.text,
+    fontSize: 14,
+  },
+  selectRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 46,
+  },
+  selectValue: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  submitBtn: {
+    marginTop: 10,
+    backgroundColor: COLORS.orange,
+    borderRadius: 12,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  submitText: {
+    color: COLORS.white,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+});

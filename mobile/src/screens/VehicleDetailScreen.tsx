@@ -1,0 +1,546 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Dimensions,
+  FlatList,
+  Image,
+  Linking,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import {
+  Calendar,
+  Fuel,
+  Gauge,
+  Heart,
+  MapPin,
+  MessageCircle,
+  MessageSquare,
+  Phone,
+  Settings2,
+  ShieldCheck,
+  X,
+} from 'lucide-react-native';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { resolveMediaUrl } from '../lib/config';
+import {
+  formatFcfa,
+  formatKm,
+  getConditionLabel,
+  getFuelLabel,
+  getPriceRatingInfo,
+  getTransmissionLabel,
+} from '../lib/format';
+import type { RootStackParamList } from '../navigation/types';
+import { useAuth } from '../providers/AuthProvider';
+import { useFavorites } from '../providers/FavoritesProvider';
+import { useLanguage } from '../providers/LanguageProvider';
+import { vehicleService } from '../services/vehicleService';
+import { COLORS } from '../theme/colors';
+import type { Vehicle } from '../types';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'VehicleDetail'>;
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+export function VehicleDetailScreen({ navigation, route }: Props) {
+  const { vehicleId } = route.params;
+  const { lang, t } = useLanguage();
+  const { user } = useAuth();
+  const { favoriteIds, toggleFavorite } = useFavorites();
+
+  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [senderName, setSenderName] = useState(user?.name ?? '');
+  const [senderPhone, setSenderPhone] = useState(user?.phone ?? '');
+  const [message, setMessage] = useState(t.detail.defaultInquiry);
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    vehicleService
+      .getById(vehicleId)
+      .then((res) => {
+        const v = 'vehicle' in res ? res.vehicle : res;
+        setVehicle(v);
+      })
+      .catch(() => {
+        Alert.alert(t.common.error, t.common.noResults);
+      })
+      .finally(() => setLoading(false));
+  }, [vehicleId, t.common.error, t.common.noResults]);
+
+  const isFav = favoriteIds.includes(vehicleId);
+
+  const handleToggleFav = async () => {
+    try {
+      await toggleFavorite(vehicleId);
+    } catch {
+      navigation.navigate('Login');
+    }
+  };
+
+  const handleWhatsApp = () => {
+    const raw = vehicle?.user?.whatsapp_number || vehicle?.user?.phone;
+    if (!raw) {
+      setInquiryOpen(true);
+      return;
+    }
+    const digits = raw.replace(/\D/g, '');
+    const text = encodeURIComponent(
+      `Bonjour, je suis intéressé par votre annonce "${vehicle?.title}" sur MboaAuto.cm (${formatFcfa(vehicle?.price_fcfa ?? 0)}).`,
+    );
+    Linking.openURL(`https://wa.me/${digits}?text=${text}`);
+  };
+
+  const handleCall = () => {
+    const raw = vehicle?.user?.phone || vehicle?.user?.whatsapp_number;
+    if (!raw) return;
+    Linking.openURL(`tel:${raw}`);
+  };
+
+  const handleSendInquiry = async () => {
+    if (!senderName.trim() || !senderPhone.trim() || !message.trim()) {
+      Alert.alert(t.common.error, 'Veuillez remplir tous les champs.');
+      return;
+    }
+    setSending(true);
+    try {
+      await vehicleService.sendInquiry(vehicleId, {
+        sender_name: senderName.trim(),
+        sender_phone: senderPhone.trim(),
+        message: message.trim(),
+      });
+      setInquiryOpen(false);
+      Alert.alert(t.common.success, t.detail.inquirySent);
+    } catch (err) {
+      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (loading || !vehicle) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <ScreenHeader title="" onBack={() => navigation.goBack()} />
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={COLORS.orange} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const images = vehicle.images?.length
+    ? vehicle.images.map((img) => resolveMediaUrl(img.path))
+    : [resolveMediaUrl(null)];
+  const rating = getPriceRatingInfo(vehicle.price_rating, lang);
+  const sellerName =
+    vehicle.user?.account_type === 'concessionnaire'
+      ? vehicle.user.company_name || vehicle.user.name
+      : vehicle.user?.name || t.detail.privateSeller;
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <ScreenHeader
+        title={vehicle.brand?.name || 'MboaAuto'}
+        subtitle={vehicle.city}
+        onBack={() => navigation.goBack()}
+        rightElement={
+          <TouchableOpacity onPress={handleToggleFav} style={styles.favHeaderBtn}>
+            <Heart
+              size={20}
+              color={isFav ? COLORS.orange : COLORS.text}
+              fill={isFav ? COLORS.orange : 'transparent'}
+            />
+          </TouchableOpacity>
+        }
+      />
+
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+        {/* Photo Gallery */}
+        <View style={styles.galleryWrap}>
+          <FlatList
+            data={images}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            keyExtractor={(_, idx) => String(idx)}
+            onMomentumScrollEnd={(e) => {
+              const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+              setActiveImageIdx(idx);
+            }}
+            renderItem={({ item }) => (
+              <Image source={{ uri: item }} style={styles.galleryImg} resizeMode="cover" />
+            )}
+          />
+          <View style={styles.counterBadge}>
+            <Text style={styles.counterText}>
+              {activeImageIdx + 1} / {images.length}
+            </Text>
+          </View>
+        </View>
+
+        {/* Title & Price */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.title}>{vehicle.title}</Text>
+          <View style={styles.priceRow}>
+            <Text style={styles.price}>{formatFcfa(vehicle.price_fcfa)}</Text>
+            <View style={[styles.ratingPill, { backgroundColor: rating.bg }]}>
+              <Text style={[styles.ratingText, { color: rating.color }]}>{rating.label}</Text>
+            </View>
+          </View>
+          <View style={styles.locationRow}>
+            <MapPin size={14} color={COLORS.orange} />
+            <Text style={styles.locationText}>
+              {vehicle.city}
+              {vehicle.neighborhood ? ` • ${vehicle.neighborhood}` : ''}
+            </Text>
+          </View>
+        </View>
+
+        {/* Key Specs */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>{t.detail.specs}</Text>
+          <View style={styles.specsGrid}>
+            <SpecTile icon={Calendar} label={t.detail.year} value={String(vehicle.year)} />
+            <SpecTile icon={Gauge} label={t.detail.mileage} value={formatKm(vehicle.mileage_km)} />
+            <SpecTile
+              icon={Fuel}
+              label={t.detail.fuel}
+              value={getFuelLabel(vehicle.fuel_type, lang)}
+            />
+            <SpecTile
+              icon={Settings2}
+              label={t.detail.transmission}
+              value={getTransmissionLabel(vehicle.transmission, lang)}
+            />
+          </View>
+          <View style={styles.extraRow}>
+            <Text style={styles.extraLabel}>{t.detail.condition}</Text>
+            <Text style={styles.extraValue}>{getConditionLabel(vehicle.condition, lang)}</Text>
+          </View>
+          {vehicle.power_hp ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>{t.detail.power}</Text>
+              <Text style={styles.extraValue}>{vehicle.power_hp} ch</Text>
+            </View>
+          ) : null}
+          {vehicle.color ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>{t.detail.color}</Text>
+              <Text style={styles.extraValue}>{vehicle.color}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Description */}
+        {!!vehicle.description && (
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionTitle}>{t.detail.description}</Text>
+            <Text style={styles.description}>{vehicle.description}</Text>
+          </View>
+        )}
+
+        {/* Features */}
+        {!!vehicle.features?.length && (
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionTitle}>{t.detail.features}</Text>
+            <View style={styles.tagsWrap}>
+              {vehicle.features.map((feat, idx) => (
+                <View key={idx} style={styles.tag}>
+                  <Text style={styles.tagText}>{feat}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Seller Info */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>{t.detail.seller}</Text>
+          <View style={styles.sellerRow}>
+            <View style={styles.sellerAvatar}>
+              <Text style={styles.sellerAvatarText}>
+                {sellerName.slice(0, 1).toUpperCase()}
+              </Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={styles.sellerName}>{sellerName}</Text>
+                {vehicle.user?.is_verified && <ShieldCheck size={15} color={COLORS.emerald} />}
+              </View>
+              <Text style={styles.sellerMeta}>
+                {vehicle.user?.account_type === 'concessionnaire'
+                  ? t.detail.dealer
+                  : t.detail.privateSeller}{' '}
+                • {vehicle.user?.city || vehicle.city}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Sticky mobile.de Bottom Action Bar */}
+      <View style={styles.stickyBar}>
+        <TouchableOpacity style={styles.whatsappBtn} onPress={handleWhatsApp}>
+          <MessageCircle size={18} color={COLORS.white} />
+          <Text style={styles.actionText}>{t.detail.contactWhatsapp}</Text>
+        </TouchableOpacity>
+        {!!(vehicle.user?.phone || vehicle.user?.whatsapp_number) && (
+          <TouchableOpacity style={styles.callBtn} onPress={handleCall}>
+            <Phone size={18} color={COLORS.white} />
+            <Text style={styles.actionText}>{t.detail.callSeller}</Text>
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity style={styles.msgBtn} onPress={() => setInquiryOpen(true)}>
+          <MessageSquare size={18} color={COLORS.text} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Inquiry Modal */}
+      <Modal visible={inquiryOpen} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{t.detail.inquiryTitle}</Text>
+              <TouchableOpacity onPress={() => setInquiryOpen(false)}>
+                <X size={20} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              value={senderName}
+              onChangeText={setSenderName}
+              placeholder={t.detail.yourName}
+              placeholderTextColor={COLORS.muted}
+              style={styles.modalInput}
+            />
+            <TextInput
+              value={senderPhone}
+              onChangeText={setSenderPhone}
+              placeholder={t.detail.yourPhone}
+              placeholderTextColor={COLORS.muted}
+              keyboardType="phone-pad"
+              style={styles.modalInput}
+            />
+            <TextInput
+              value={message}
+              onChangeText={setMessage}
+              placeholder={t.detail.yourMessage}
+              placeholderTextColor={COLORS.muted}
+              multiline
+              numberOfLines={3}
+              style={[styles.modalInput, { height: 84, textAlignVertical: 'top', paddingTop: 10 }]}
+            />
+            <TouchableOpacity
+              style={styles.sendBtn}
+              onPress={handleSendInquiry}
+              disabled={sending}
+            >
+              {sending ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text style={styles.sendBtnText}>{t.detail.send}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+function SpecTile({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ size?: number; color?: string }>;
+  label: string;
+  value: string;
+}) {
+  return (
+    <View style={styles.specTile}>
+      <Icon size={16} color={COLORS.orange} />
+      <Text style={styles.specLabel}>{label}</Text>
+      <Text style={styles.specValue}>{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: COLORS.bg },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  favHeaderBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  galleryWrap: { height: 250, backgroundColor: COLORS.surface, position: 'relative' },
+  galleryImg: { width: SCREEN_WIDTH, height: 250 },
+  counterBadge: {
+    position: 'absolute',
+    bottom: 12,
+    right: 12,
+    backgroundColor: 'rgba(18,19,22,0.78)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  counterText: { color: COLORS.white, fontSize: 12, fontWeight: '700' },
+  sectionCard: {
+    marginHorizontal: 14,
+    marginTop: 12,
+    backgroundColor: COLORS.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 14,
+    gap: 10,
+  },
+  title: { fontSize: 18, fontWeight: '800', color: COLORS.white, lineHeight: 24 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  price: { fontSize: 22, fontWeight: '900', color: COLORS.orange },
+  ratingPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
+  ratingText: { fontSize: 12, fontWeight: '700' },
+  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  locationText: { color: COLORS.muted, fontSize: 13 },
+  sectionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.white },
+  specsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  specTile: {
+    width: '48%',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    padding: 10,
+    gap: 3,
+  },
+  specLabel: { fontSize: 11, color: COLORS.muted },
+  specValue: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+  extraRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  extraLabel: { color: COLORS.muted, fontSize: 13 },
+  extraValue: { color: COLORS.text, fontSize: 13, fontWeight: '600' },
+  description: { color: COLORS.textSecondary, fontSize: 14, lineHeight: 21 },
+  tagsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tag: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  tagText: { color: COLORS.textSecondary, fontSize: 12 },
+  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sellerAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.orangeSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sellerAvatarText: { color: COLORS.orange, fontSize: 18, fontWeight: '800' },
+  sellerName: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  sellerMeta: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
+  stickyBar: {
+    flexDirection: 'row',
+    gap: 10,
+    padding: 12,
+    backgroundColor: COLORS.surface,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  whatsappBtn: {
+    flex: 1,
+    backgroundColor: '#16A34A',
+    height: 46,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  callBtn: {
+    flex: 1,
+    backgroundColor: COLORS.orange,
+    height: 46,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  msgBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionText: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    justifyContent: 'flex-end',
+  },
+  modalCard: {
+    backgroundColor: COLORS.card,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 16,
+    gap: 10,
+    borderTopWidth: 1,
+    borderColor: COLORS.border,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  modalTitle: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
+  modalInput: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 44,
+    color: COLORS.text,
+    fontSize: 14,
+  },
+  sendBtn: {
+    backgroundColor: COLORS.orange,
+    borderRadius: 12,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  sendBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+});

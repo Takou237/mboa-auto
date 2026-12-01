@@ -1,0 +1,258 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { ArrowUpDown, Bookmark, SlidersHorizontal } from 'lucide-react-native';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { SelectModal } from '../components/SelectModal';
+import { VehicleCard } from '../components/VehicleCard';
+import { useAuth } from '../providers/AuthProvider';
+import { useLanguage } from '../providers/LanguageProvider';
+import { favoritesService } from '../services/favoritesService';
+import { vehicleService } from '../services/vehicleService';
+import type { RootStackParamList } from '../navigation/types';
+import { COLORS } from '../theme/colors';
+import type { Vehicle, VehicleSearchFilters } from '../types';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'SearchResults'>;
+
+const SORT_OPTIONS = [
+  { value: 'recent', label: 'Plus récentes' },
+  { value: 'price_asc', label: 'Prix croissant' },
+  { value: 'price_desc', label: 'Prix décroissant' },
+  { value: 'year_desc', label: 'Année la plus récente' },
+  { value: 'mileage_asc', label: 'Kilométrage croissant' },
+];
+
+export function SearchResultsScreen({ navigation, route }: Props) {
+  const { token } = useAuth();
+  const { t } = useLanguage();
+  const [filters, setFilters] = useState<VehicleSearchFilters>(route.params.filters ?? {});
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
+
+  const fetchResults = useCallback(
+    async (pageNum: number, append: boolean) => {
+      if (append) setLoadingMore(true);
+      else setLoading(true);
+      try {
+        const res = await vehicleService.search(filters, pageNum, 12);
+        setVehicles((prev) => (append ? [...prev, ...res.data] : res.data));
+        setPage(res.current_page);
+        setLastPage(res.last_page);
+        setTotal(res.total);
+      } catch {
+        // ignore
+      } finally {
+        setLoading(false);
+        setLoadingMore(false);
+      }
+    },
+    [filters],
+  );
+
+  useEffect(() => {
+    setFilters(route.params.filters ?? {});
+  }, [route.params.filters]);
+
+  useEffect(() => {
+    fetchResults(1, false);
+  }, [fetchResults]);
+
+  const handleSaveSearch = async () => {
+    if (!token) {
+      navigation.navigate('Login');
+      return;
+    }
+    const cleanFilters: Record<string, string> = {};
+    Object.entries(filters).forEach(([k, v]) => {
+      if (v) cleanFilters[k] = String(v);
+    });
+    const label = route.params.title || filters.city || 'MboaAuto';
+    try {
+      await favoritesService.createSavedSearch(label, cleanFilters);
+      Alert.alert(t.search.savedTitle, t.search.savedBody);
+    } catch (err) {
+      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ScreenHeader
+        title={route.params.title || 'Résultats'}
+        subtitle={`${total} véhicule${total > 1 ? 's' : ''} trouvé${total > 1 ? 's' : ''}`}
+        onBack={() => navigation.goBack()}
+        rightElement={
+          <TouchableOpacity style={styles.saveBtn} onPress={handleSaveSearch}>
+            <Bookmark size={16} color={COLORS.orange} />
+          </TouchableOpacity>
+        }
+      />
+
+      {/* Action Bar: Filtres + Tri */}
+      <View style={styles.actionBar}>
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => navigation.navigate('DetailedSearch', { initialFilters: filters })}
+        >
+          <SlidersHorizontal size={15} color={COLORS.orange} />
+          <Text style={styles.actionBtnText}>Filtres</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.actionBtn} onPress={() => setSortOpen(true)}>
+          <ArrowUpDown size={15} color={COLORS.textSecondary} />
+          <Text style={styles.actionBtnText}>
+            {SORT_OPTIONS.find((s) => s.value === (filters.sort || 'recent'))?.label}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={COLORS.orange} />
+        </View>
+      ) : (
+        <FlatList
+          data={vehicles}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => (
+            <VehicleCard
+              vehicle={item}
+              onPress={() => navigation.navigate('VehicleDetail', { vehicleId: item.id })}
+              onAuthRequired={() => navigation.navigate('Login')}
+            />
+          )}
+          onEndReached={() => {
+            if (!loadingMore && page < lastPage) {
+              fetchResults(page + 1, true);
+            }
+          }}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={
+            loadingMore ? (
+              <ActivityIndicator color={COLORS.orange} style={{ marginVertical: 16 }} />
+            ) : undefined
+          }
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>Aucun véhicule trouvé</Text>
+              <Text style={styles.emptySub}>
+                Essayez d'élargir vos critères de prix, de marque ou de ville.
+              </Text>
+              <TouchableOpacity
+                style={styles.resetBtn}
+                onPress={() => setFilters({})}
+              >
+                <Text style={styles.resetBtnText}>Réinitialiser les filtres</Text>
+              </TouchableOpacity>
+            </View>
+          }
+        />
+      )}
+
+      <SelectModal
+        visible={sortOpen}
+        title="Trier par"
+        options={SORT_OPTIONS}
+        selectedValue={filters.sort || 'recent'}
+        searchable={false}
+        allowClear={false}
+        onSelect={(val) => setFilters((prev) => ({ ...prev, sort: val }))}
+        onClose={() => setSortOpen(false)}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+  },
+  saveBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionBar: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: COLORS.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  actionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  actionBtnText: {
+    color: COLORS.text,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  list: {
+    padding: 14,
+  },
+  empty: {
+    alignItems: 'center',
+    padding: 32,
+    gap: 8,
+  },
+  emptyTitle: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  emptySub: {
+    color: COLORS.muted,
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  resetBtn: {
+    marginTop: 8,
+    backgroundColor: COLORS.orange,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  resetBtnText: {
+    color: COLORS.white,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+});
