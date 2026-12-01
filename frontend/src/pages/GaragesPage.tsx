@@ -1,4 +1,4 @@
-import { Calendar, CheckCircle2, MapPin, Phone, Search, Wrench } from 'lucide-react';
+import { Calendar, CheckCircle2, ExternalLink, MapPin, Navigation, Phone, Search, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
@@ -11,6 +11,7 @@ export function GaragesPage() {
   const [city, setCity] = useState('');
   const [specialty, setSpecialty] = useState('');
   const [search, setSearch] = useState('');
+  const [selectedMapQuery, setSelectedMapQuery] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
@@ -75,13 +76,54 @@ export function GaragesPage() {
     setTimeout(() => setBookingGarage(null), 1500);
   };
 
+  const mapQuery = selectedMapQuery || `garage automobile ${city || 'Cameroun'}`;
+  const mapEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+  const googleMapsSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`garage automobile ${city || 'Cameroun'}`)}`;
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-white">Annuaire des Garages & Spécialistes</h1>
-        <p className="mt-1 text-sm text-[#9CA3AF]">
-          Trouvez un garage ou mécanicien vérifié au Cameroun et prenez rendez-vous directement avec votre véhicule du parc.
-        </p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-white">Annuaire des Garages & Spécialistes</h1>
+          <p className="mt-1 text-sm text-[#9CA3AF]">
+            Trouvez un garage ou mécanicien vérifié au Cameroun, localisez-le sur Google Maps et prenez rendez-vous.
+          </p>
+        </div>
+        <a
+          href={googleMapsSearchUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2D35] bg-[#1C1D22] px-4 py-2 text-xs font-bold text-white hover:border-[#FA3C00]"
+        >
+          <ExternalLink className="h-3.5 w-3.5 text-[#FA3C00]" />
+          Explorer sur Google Maps ({city || 'Cameroun'})
+        </a>
+      </div>
+
+      {/* Carte Google Maps */}
+      <div className="mb-6 overflow-hidden rounded-xl border border-[#2B2D35] bg-[#1C1D22]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2B2D35] px-4 py-2.5 text-xs">
+          <span className="flex items-center gap-1.5 font-bold text-white">
+            <MapPin className="h-4 w-4 text-[#FA3C00]" />
+            Carte Google Maps : <span className="text-[#9CA3AF]">{mapQuery}</span>
+          </span>
+          {selectedMapQuery && (
+            <button
+              type="button"
+              onClick={() => setSelectedMapQuery(null)}
+              className="font-semibold text-[#FA3C00] hover:underline"
+            >
+              Afficher toute la zone
+            </button>
+          )}
+        </div>
+        <iframe
+          title="Carte des garages sur Google Maps"
+          src={mapEmbedUrl}
+          className="h-72 w-full border-0"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+        />
       </div>
 
       {/* Filtres */}
@@ -231,15 +273,34 @@ export function GaragesPage() {
                 )}
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#2B2D35] pt-3">
-                {g.phone ? (
-                  <a href={`tel:${g.phone}`} className="inline-flex items-center gap-1 text-xs font-semibold text-gray-300 hover:text-white">
-                    <Phone className="h-3.5 w-3.5 text-[#FA3C00]" />
-                    {g.phone}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#2B2D35] pt-3">
+                <div className="flex items-center gap-2">
+                  {g.phone && (
+                    <a href={`tel:${g.phone}`} className="inline-flex items-center gap-1 text-xs font-semibold text-gray-300 hover:text-white">
+                      <Phone className="h-3.5 w-3.5 text-[#FA3C00]" />
+                      {g.phone}
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMapQuery(`${g.company_name || g.name}, ${g.garage_address || g.city}, Cameroun`)}
+                    className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-gray-200 hover:text-white"
+                    title="Afficher sur la carte ci-dessus"
+                  >
+                    <MapPin className="h-3 w-3 text-[#FA3C00]" />
+                    Carte
+                  </button>
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${g.garage_address || g.company_name || g.name}, ${g.city}, Cameroun`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-emerald-400 hover:bg-[#2F313B]"
+                    title="Itinéraire Google Maps"
+                  >
+                    <Navigation className="h-3 w-3" />
+                    Itinéraire
                   </a>
-                ) : (
-                  <span />
-                )}
+                </div>
                 <button
                   type="button"
                   onClick={() => openBooking(g)}
