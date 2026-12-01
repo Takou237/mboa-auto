@@ -24,14 +24,6 @@ import type { Vehicle, VehicleSearchFilters } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SearchResults'>;
 
-const SORT_OPTIONS = [
-  { value: 'recent', label: 'Plus récentes' },
-  { value: 'price_asc', label: 'Prix croissant' },
-  { value: 'price_desc', label: 'Prix décroissant' },
-  { value: 'year_desc', label: 'Année la plus récente' },
-  { value: 'mileage_asc', label: 'Kilométrage croissant' },
-];
-
 export function SearchResultsScreen({ navigation, route }: Props) {
   const { token } = useAuth();
   const { t } = useLanguage();
@@ -90,11 +82,24 @@ export function SearchResultsScreen({ navigation, route }: Props) {
     }
   };
 
+  const sortOptions = [
+    { value: 'recent', label: t.search.sortRecent },
+    { value: 'price_asc', label: t.search.sortPriceAsc },
+    { value: 'price_desc', label: t.search.sortPriceDesc },
+    { value: 'year_desc', label: t.search.sortYearDesc },
+    { value: 'mileage_asc', label: t.search.sortMileageAsc },
+  ];
+
+  const subtitle = (total === 1 ? t.search.foundSingular : t.search.foundPlural).replace(
+    '{count}',
+    String(total),
+  );
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
-        title={route.params.title || 'Résultats'}
-        subtitle={`${total} véhicule${total > 1 ? 's' : ''} trouvé${total > 1 ? 's' : ''}`}
+        title={route.params.title || t.search.resultsTitle}
+        subtitle={subtitle}
         onBack={() => navigation.goBack()}
         rightElement={
           <TouchableOpacity style={styles.saveBtn} onPress={handleSaveSearch}>
@@ -110,13 +115,13 @@ export function SearchResultsScreen({ navigation, route }: Props) {
           onPress={() => navigation.navigate('DetailedSearch', { initialFilters: filters })}
         >
           <SlidersHorizontal size={15} color={COLORS.orange} />
-          <Text style={styles.actionBtnText}>Filtres</Text>
+          <Text style={styles.actionBtnText}>{t.search.filters}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.actionBtn} onPress={() => setSortOpen(true)}>
           <ArrowUpDown size={15} color={COLORS.textSecondary} />
           <Text style={styles.actionBtnText}>
-            {SORT_OPTIONS.find((s) => s.value === (filters.sort || 'recent'))?.label}
+            {sortOptions.find((s) => s.value === (filters.sort || 'recent'))?.label}
           </Text>
         </TouchableOpacity>
       </View>
@@ -150,15 +155,13 @@ export function SearchResultsScreen({ navigation, route }: Props) {
           }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>Aucun véhicule trouvé</Text>
-              <Text style={styles.emptySub}>
-                Essayez d'élargir vos critères de prix, de marque ou de ville.
-              </Text>
+              <Text style={styles.emptyTitle}>{t.search.emptyTitle}</Text>
+              <Text style={styles.emptySub}>{t.search.emptySub}</Text>
               <TouchableOpacity
                 style={styles.resetBtn}
                 onPress={() => setFilters({})}
               >
-                <Text style={styles.resetBtnText}>Réinitialiser les filtres</Text>
+                <Text style={styles.resetBtnText}>{t.common.resetFilters}</Text>
               </TouchableOpacity>
             </View>
           }
@@ -167,8 +170,8 @@ export function SearchResultsScreen({ navigation, route }: Props) {
 
       <SelectModal
         visible={sortOpen}
-        title="Trier par"
-        options={SORT_OPTIONS}
+        title={t.search.sortTitle}
+        options={sortOptions}
         selectedValue={filters.sort || 'recent'}
         searchable={false}
         allowClear={false}

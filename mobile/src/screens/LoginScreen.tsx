@@ -106,7 +106,7 @@ export function LoginScreen({ navigation, route }: Props) {
               }}
             >
               <Text style={[styles.tabText, mode === 'login' && styles.tabTextActive]}>
-                Se connecter
+                {t.auth.signIn}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -117,7 +117,7 @@ export function LoginScreen({ navigation, route }: Props) {
               }}
             >
               <Text style={[styles.tabText, mode === 'register' && styles.tabTextActive]}>
-                S'inscrire
+                {t.auth.signUp}
               </Text>
             </TouchableOpacity>
           </View>
@@ -131,7 +131,7 @@ export function LoginScreen({ navigation, route }: Props) {
           <View style={styles.card}>
             {mode === 'register' && (
               <>
-                <Text style={styles.label}>Type de compte</Text>
+                <Text style={styles.label}>{t.auth.accountType}</Text>
                 <View style={styles.accountTypeRow}>
                   <TouchableOpacity
                     style={[
@@ -146,7 +146,7 @@ export function LoginScreen({ navigation, route }: Props) {
                         accountType === 'particulier' && styles.typeBtnTextActive,
                       ]}
                     >
-                      Particulier
+                      {t.auth.private}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -162,12 +162,12 @@ export function LoginScreen({ navigation, route }: Props) {
                         accountType === 'concessionnaire' && styles.typeBtnTextActive,
                       ]}
                     >
-                      Pro / Garage
+                      {t.auth.pro}
                     </Text>
                   </TouchableOpacity>
                 </View>
 
-                <Text style={styles.label}>Nom complet *</Text>
+                <Text style={styles.label}>{t.auth.fullName}</Text>
                 <View style={styles.inputRow}>
                   <UserIcon size={16} color={COLORS.muted} />
                   <TextInput
@@ -181,7 +181,7 @@ export function LoginScreen({ navigation, route }: Props) {
 
                 {accountType === 'concessionnaire' && (
                   <>
-                    <Text style={styles.label}>Nom du garage / entreprise</Text>
+                    <Text style={styles.label}>{t.auth.companyName}</Text>
                     <View style={styles.inputRow}>
                       <Building2 size={16} color={COLORS.muted} />
                       <TextInput
@@ -197,7 +197,7 @@ export function LoginScreen({ navigation, route }: Props) {
               </>
             )}
 
-            <Text style={styles.label}>Adresse email *</Text>
+            <Text style={styles.label}>{t.auth.email}</Text>
             <View style={styles.inputRow}>
               <Mail size={16} color={COLORS.muted} />
               <TextInput
@@ -212,7 +212,7 @@ export function LoginScreen({ navigation, route }: Props) {
               />
             </View>
 
-            <Text style={styles.label}>Mot de passe *</Text>
+            <Text style={styles.label}>{t.auth.password}</Text>
             <View style={styles.inputRow}>
               <Lock size={16} color={COLORS.muted} />
               <TextInput
@@ -227,7 +227,7 @@ export function LoginScreen({ navigation, route }: Props) {
 
             {mode === 'register' && (
               <>
-                <Text style={styles.label}>Téléphone</Text>
+                <Text style={styles.label}>{t.auth.phone}</Text>
                 <View style={styles.inputRow}>
                   <Phone size={16} color={COLORS.muted} />
                   <TextInput
@@ -240,7 +240,7 @@ export function LoginScreen({ navigation, route }: Props) {
                   />
                 </View>
 
-                <Text style={styles.label}>Numéro WhatsApp</Text>
+                <Text style={styles.label}>{t.auth.whatsapp}</Text>
                 <View style={styles.inputRow}>
                   <Phone size={16} color={COLORS.emerald} />
                   <TextInput
@@ -253,7 +253,7 @@ export function LoginScreen({ navigation, route }: Props) {
                   />
                 </View>
 
-                <Text style={styles.label}>Ville</Text>
+                <Text style={styles.label}>{t.auth.city}</Text>
                 <TouchableOpacity
                   style={styles.selectRow}
                   onPress={() => setCityModalOpen(true)}
@@ -277,7 +277,7 @@ export function LoginScreen({ navigation, route }: Props) {
                 <ActivityIndicator color={COLORS.white} />
               ) : (
                 <Text style={styles.submitText}>
-                  {mode === 'login' ? 'Se connecter' : 'Créer mon compte'}
+                  {mode === 'login' ? t.auth.signIn : t.auth.createAccount}
                 </Text>
               )}
             </TouchableOpacity>
@@ -287,7 +287,7 @@ export function LoginScreen({ navigation, route }: Props) {
 
       <SelectModal
         visible={cityModalOpen}
-        title="Choisir votre ville"
+        title={t.auth.city}
         options={CITIES.map((c) => ({ value: c, label: c }))}
         selectedValue={city}
         allowClear={false}

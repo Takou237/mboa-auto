@@ -36,28 +36,35 @@ import type { Vehicle, VehicleSearchFilters } from '../types';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
-const VEHICLE_TABS = [
-  { key: 'car', label: 'Voitures', icon: Car },
-  { key: 'pickup', label: '4x4 / Pick-up', icon: Truck },
-  { key: 'moto', label: 'Motos', icon: Bike },
-  { key: 'utility', label: 'Utilitaires', icon: Truck },
-] as const;
-
-const PRICE_OPTIONS = [
-  { value: '3000000', label: "Jusqu'à 3 000 000 FCFA" },
-  { value: '5000000', label: "Jusqu'à 5 000 000 FCFA" },
-  { value: '8000000', label: "Jusqu'à 8 000 000 FCFA" },
-  { value: '12000000', label: "Jusqu'à 12 000 000 FCFA" },
-  { value: '20000000', label: "Jusqu'à 20 000 000 FCFA" },
-  { value: '35000000', label: "Jusqu'à 35 000 000 FCFA" },
-];
-
 export function HomeScreen() {
   const navigation = useNavigation<NavProp>();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { meta, refreshMeta } = useMeta();
   const { unreadCount } = useNotifications();
   const { user } = useAuth();
+
+  const VEHICLE_TABS = useMemo(
+    () =>
+      [
+        { key: 'car', label: t.home.cars, icon: Car },
+        { key: 'pickup', label: t.home.pickups, icon: Truck },
+        { key: 'moto', label: t.home.motos, icon: Bike },
+        { key: 'utility', label: t.home.utilities, icon: Truck },
+      ] as const,
+    [t],
+  );
+
+  const priceOptions = useMemo(
+    () => [
+      { value: '3000000', label: `${lang === 'fr' ? "Jusqu'à" : 'Up to'} 3 000 000 FCFA` },
+      { value: '5000000', label: `${lang === 'fr' ? "Jusqu'à" : 'Up to'} 5 000 000 FCFA` },
+      { value: '8000000', label: `${lang === 'fr' ? "Jusqu'à" : 'Up to'} 8 000 000 FCFA` },
+      { value: '12000000', label: `${lang === 'fr' ? "Jusqu'à" : 'Up to'} 12 000 000 FCFA` },
+      { value: '20000000', label: `${lang === 'fr' ? "Jusqu'à" : 'Up to'} 20 000 000 FCFA` },
+      { value: '35000000', label: `${lang === 'fr' ? "Jusqu'à" : 'Up to'} 35 000 000 FCFA` },
+    ],
+    [lang],
+  );
 
   const [vehicleType, setVehicleType] = useState<'car' | 'pickup' | 'moto' | 'utility'>('car');
   const [brandId, setBrandId] = useState('');
@@ -138,7 +145,7 @@ export function HomeScreen() {
             <Text style={styles.logoTitle}>
               MboaAuto<Text style={{ color: COLORS.orange }}>.cm</Text>
             </Text>
-            <Text style={styles.logoSub}>Cameroun • Auto & Moto</Text>
+            <Text style={styles.logoSub}>{t.home.subtitle}</Text>
           </View>
         </View>
 
@@ -201,10 +208,10 @@ export function HomeScreen() {
                 style={[styles.selectBox, { flex: 1 }]}
                 onPress={() => setModalKind('brand')}
               >
-                <Text style={styles.selectLabel}>Marque</Text>
+                <Text style={styles.selectLabel}>{t.home.brand}</Text>
                 <View style={styles.selectValRow}>
                   <Text style={styles.selectVal} numberOfLines={1}>
-                    {selectedBrand?.name || 'Toutes'}
+                    {selectedBrand?.name || t.common.all}
                   </Text>
                   <ChevronDown size={16} color={COLORS.muted} />
                 </View>
@@ -215,10 +222,10 @@ export function HomeScreen() {
                 disabled={!brandId}
                 onPress={() => setModalKind('model')}
               >
-                <Text style={styles.selectLabel}>Modèle</Text>
+                <Text style={styles.selectLabel}>{t.home.model}</Text>
                 <View style={styles.selectValRow}>
                   <Text style={styles.selectVal} numberOfLines={1}>
-                    {selectedModel?.name || 'Tous'}
+                    {selectedModel?.name || t.common.allModels}
                   </Text>
                   <ChevronDown size={16} color={COLORS.muted} />
                 </View>
@@ -230,11 +237,10 @@ export function HomeScreen() {
                 style={[styles.selectBox, { flex: 1 }]}
                 onPress={() => setModalKind('price')}
               >
-                <Text style={styles.selectLabel}>Prix max</Text>
+                <Text style={styles.selectLabel}>{t.home.maxPrice}</Text>
                 <View style={styles.selectValRow}>
                   <Text style={styles.selectVal} numberOfLines={1}>
-                    {PRICE_OPTIONS.find((p) => p.value === priceMax)?.label.replace("Jusqu'à ", '< ') ||
-                      'Tous prix'}
+                    {priceOptions.find((p) => p.value === priceMax)?.label || t.common.allPrices}
                   </Text>
                   <ChevronDown size={16} color={COLORS.muted} />
                 </View>
@@ -244,10 +250,10 @@ export function HomeScreen() {
                 style={[styles.selectBox, { flex: 1 }]}
                 onPress={() => setModalKind('city')}
               >
-                <Text style={styles.selectLabel}>Ville</Text>
+                <Text style={styles.selectLabel}>{t.home.city}</Text>
                 <View style={styles.selectValRow}>
                   <Text style={styles.selectVal} numberOfLines={1}>
-                    {city || 'Tout le Cameroun'}
+                    {city || t.common.allCameroon}
                   </Text>
                   <ChevronDown size={16} color={COLORS.muted} />
                 </View>
@@ -257,7 +263,9 @@ export function HomeScreen() {
             <TouchableOpacity style={styles.searchBtn} onPress={handleSearch} activeOpacity={0.85}>
               <Search size={18} color={COLORS.white} />
               <Text style={styles.searchBtnText}>
-                Afficher les {meta?.total_active ?? ''} offres
+                {meta?.total_active
+                  ? t.home.showCountOffers.replace('{count}', String(meta.total_active))
+                  : t.home.showOffers}
               </Text>
             </TouchableOpacity>
 
@@ -276,7 +284,7 @@ export function HomeScreen() {
               }
             >
               <SlidersHorizontal size={15} color={COLORS.orange} />
-              <Text style={styles.detailedLinkText}>Recherche détaillée & plus de filtres</Text>
+              <Text style={styles.detailedLinkText}>{t.home.detailedSearch}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -292,12 +300,12 @@ export function HomeScreen() {
             onPress={() =>
               navigation.navigate('SearchResults', {
                 filters: { price_max: '5000000' },
-                title: 'Moins de 5M FCFA',
+                title: t.home.under5m,
               })
             }
           >
             <Sparkles size={14} color={COLORS.orange} />
-            <Text style={styles.quickChipText}>Moins de 5M FCFA</Text>
+            <Text style={styles.quickChipText}>{t.home.under5m}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -305,11 +313,11 @@ export function HomeScreen() {
             onPress={() =>
               navigation.navigate('SearchResults', {
                 filters: { condition: 'import_europe' },
-                title: 'Arrivage Europe',
+                title: t.home.europeImport,
               })
             }
           >
-            <Text style={styles.quickChipText}>Arrivage Europe</Text>
+            <Text style={styles.quickChipText}>{t.home.europeImport}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -317,12 +325,12 @@ export function HomeScreen() {
             onPress={() =>
               navigation.navigate('SearchResults', {
                 filters: { ev: '1' },
-                title: 'Hybride & Électrique',
+                title: t.home.evHybrid,
               })
             }
           >
             <Zap size={14} color={COLORS.emerald} />
-            <Text style={styles.quickChipText}>Hybride / Électrique</Text>
+            <Text style={styles.quickChipText}>{t.home.evHybrid}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -330,11 +338,11 @@ export function HomeScreen() {
             onPress={() =>
               navigation.navigate('SearchResults', {
                 filters: { verified: '1' },
-                title: 'Vendeurs vérifiés',
+                title: t.home.verifiedSellers,
               })
             }
           >
-            <Text style={styles.quickChipText}>Vendeurs vérifiés</Text>
+            <Text style={styles.quickChipText}>{t.home.verifiedSellers}</Text>
           </TouchableOpacity>
         </ScrollView>
 
@@ -342,16 +350,16 @@ export function HomeScreen() {
         {featuredVehicles.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Offres en vedette</Text>
+              <Text style={styles.sectionTitle}>{t.home.featuredTitle}</Text>
               <TouchableOpacity
                 onPress={() =>
                   navigation.navigate('SearchResults', {
                     filters: { featured: '1' },
-                    title: 'Offres en vedette',
+                    title: t.home.featuredTitle,
                   })
                 }
               >
-                <Text style={styles.seeAll}>Tout voir</Text>
+                <Text style={styles.seeAll}>{t.common.seeAll}</Text>
               </TouchableOpacity>
             </View>
             <FlatList
@@ -375,11 +383,11 @@ export function HomeScreen() {
         {/* Recent Vehicles */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Annonces récentes</Text>
+            <Text style={styles.sectionTitle}>{t.home.recentTitle}</Text>
             <TouchableOpacity
               onPress={() => navigation.navigate('SearchResults', { filters: {} })}
             >
-              <Text style={styles.seeAll}>Tout voir</Text>
+              <Text style={styles.seeAll}>{t.common.seeAll}</Text>
             </TouchableOpacity>
           </View>
 
@@ -387,10 +395,7 @@ export function HomeScreen() {
             <ActivityIndicator color={COLORS.orange} style={{ marginVertical: 24 }} />
           ) : recentVehicles.length === 0 ? (
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyText}>
-                Aucune annonce chargée. Vérifie que Laravel tourne sur le port 8080 et que
-                `adb reverse tcp:8080 tcp:8080` est actif.
-              </Text>
+              <Text style={styles.emptyText}>{t.home.emptyHint}</Text>
             </View>
           ) : (
             <View style={{ paddingHorizontal: 14 }}>
@@ -409,14 +414,14 @@ export function HomeScreen() {
 
       <SelectModal
         visible={modalKind === 'brand'}
-        title="Choisir une marque"
+        title={t.home.brand}
         options={(meta?.brands ?? []).map((b) => ({
           value: String(b.id),
           label: b.name,
-          subtitle: b.vehicles_count !== undefined ? `${b.vehicles_count} annonces` : undefined,
+          subtitle: b.vehicles_count !== undefined ? `${b.vehicles_count}` : undefined,
         }))}
         selectedValue={brandId}
-        clearLabel="Toutes les marques"
+        clearLabel={t.common.all}
         onSelect={(val) => {
           setBrandId(val);
           setModelId('');
@@ -426,38 +431,38 @@ export function HomeScreen() {
 
       <SelectModal
         visible={modalKind === 'model'}
-        title="Choisir un modèle"
+        title={t.home.model}
         options={availableModels.map((m) => ({
           value: String(m.id),
           label: m.name,
         }))}
         selectedValue={modelId}
-        clearLabel="Tous les modèles"
+        clearLabel={t.common.allModels}
         onSelect={setModelId}
         onClose={() => setModalKind(null)}
       />
 
       <SelectModal
         visible={modalKind === 'price'}
-        title="Prix maximum"
-        options={PRICE_OPTIONS}
+        title={t.home.maxPrice}
+        options={priceOptions}
         selectedValue={priceMax}
         searchable={false}
-        clearLabel="Tous les prix"
+        clearLabel={t.common.allPrices}
         onSelect={setPriceMax}
         onClose={() => setModalKind(null)}
       />
 
       <SelectModal
         visible={modalKind === 'city'}
-        title="Choisir une ville"
+        title={t.home.city}
         options={(meta?.cities ?? []).map((c) => ({
           value: c.name,
           label: c.name,
-          subtitle: `${c.count} annonces`,
+          subtitle: `${c.count}`,
         }))}
         selectedValue={city}
-        clearLabel="Tout le Cameroun"
+        clearLabel={t.common.allCameroon}
         onSelect={setCity}
         onClose={() => setModalKind(null)}
       />
