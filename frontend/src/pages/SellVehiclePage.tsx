@@ -1,6 +1,6 @@
-import { ArrowLeft, Upload } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, ShieldCheck, Upload } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { useApp } from '../context/AppContext';
 import { getNeighborhoodsForCity } from '../data/cameroonLocations';
@@ -17,17 +17,19 @@ const VEHICLE_TYPE_OPTIONS = [
 export function SellVehiclePage() {
   const { lang, meta, token, setAuthModalOpen } = useApp();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const parkVehicleId = searchParams.get('park_vehicle_id');
 
   const [form, setForm] = useState({
     vehicle_type: 'car',
     brand_id: '',
     car_model_id: '',
-    title: '',
+    title: [searchParams.get('brand_name'), searchParams.get('model_name'), searchParams.get('year')].filter(Boolean).join(' '),
     price_fcfa: '',
-    year: '2019',
-    mileage_km: '',
-    fuel_type: 'essence',
-    transmission: 'automatique',
+    year: searchParams.get('year') || '2019',
+    mileage_km: searchParams.get('mileage_km') || '',
+    fuel_type: searchParams.get('fuel_type') || 'essence',
+    transmission: searchParams.get('transmission') || 'automatique',
     body_type: 'suv',
     power_hp: '',
     color: '',
@@ -39,6 +41,23 @@ export function SellVehiclePage() {
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const brandName = searchParams.get('brand_name')?.toLowerCase();
+    const modelName = searchParams.get('model_name')?.toLowerCase();
+    if (!brandName || !meta?.brands) return;
+    const matchedBrand = meta.brands.find((b) => b.name.toLowerCase() === brandName);
+    if (!matchedBrand) return;
+    const matchedModel = modelName
+      ? matchedBrand.car_models?.find((m) => m.name.toLowerCase() === modelName)
+      : undefined;
+    setForm((prev) => ({
+      ...prev,
+      brand_id: prev.brand_id || String(matchedBrand.id),
+      car_model_id: prev.car_model_id || (matchedModel ? String(matchedModel.id) : ''),
+      vehicle_type: matchedModel?.vehicle_type || prev.vehicle_type,
+    }));
+  }, [meta?.brands, searchParams]);
 
   const selectedBrand = meta?.brands.find((b) => String(b.id) === form.brand_id);
   const models = useMemo(
@@ -161,6 +180,9 @@ export function SellVehiclePage() {
       Object.entries(form).forEach(([k, v]) => {
         if (v !== '') fd.append(k, v);
       });
+      if (parkVehicleId) {
+        fd.append('park_vehicle_id', parkVehicleId);
+      }
       files.forEach((file) => fd.append('images[]', file));
 
       const res = await apiRequest<{ vehicle: Vehicle }>('/vehicles', {
@@ -196,6 +218,15 @@ export function SellVehiclePage() {
             ? 'Vendez votre véhicule rapidement à des acheteurs sérieux partout au Cameroun.'
             : 'Sell your vehicle fast to serious buyers across Cameroon.'}
         </p>
+
+        {parkVehicleId && (
+          <div className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-300">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span>
+              Véhicule issu de votre Mon Parc : le badge « Historique suivi MboaAuto » sera automatiquement affiché sur votre annonce.
+            </span>
+          </div>
+        )}
 
         {error && (
           <div className="mt-4 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs font-semibold text-red-400">{error}</div>

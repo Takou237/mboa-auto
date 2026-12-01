@@ -113,6 +113,34 @@ class CheckVehicleAlertsCommand extends Command
                     $created++;
                 }
             }
+
+            if ($vehicle->next_oil_change_km && $vehicle->mileage_km) {
+                $remainingKm = (int) $vehicle->next_oil_change_km - (int) $vehicle->mileage_km;
+                if ($remainingKm <= 500) {
+                    $uniqueKey = sprintf('mileage_oil_change:%d:%d', $vehicle->id, $vehicle->next_oil_change_km);
+                    if (! UserNotification::where('unique_key', $uniqueKey)->exists()) {
+                        UserNotification::create([
+                            'user_id' => $vehicle->user_id,
+                            'type' => $remainingKm <= 0 ? 'expiry_1_day' : 'expiry_1_week',
+                            'title' => $remainingKm <= 0 ? 'Vidange moteur dépassée !' : 'Vidange moteur bientôt due',
+                            'body' => sprintf(
+                                'Votre %s %s (%s) affiche %s km (vidange prévue à %s km).',
+                                $vehicle->brand_name,
+                                $vehicle->model_name,
+                                $vehicle->plate_number ?: $vehicle->vehicle_code,
+                                number_format($vehicle->mileage_km, 0, ',', ' '),
+                                number_format($vehicle->next_oil_change_km, 0, ',', ' ')
+                            ),
+                            'data_json' => [
+                                'park_vehicle_id' => $vehicle->id,
+                                'remaining_km' => $remainingKm,
+                            ],
+                            'unique_key' => $uniqueKey,
+                        ]);
+                        $created++;
+                    }
+                }
+            }
         }
 
         return $created;

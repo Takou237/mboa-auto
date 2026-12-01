@@ -92,6 +92,11 @@ class AuthController extends Controller
             'city' => ['required', 'string', 'max:80'],
             'account_type' => ['required', 'in:particulier,concessionnaire'],
             'company_name' => ['nullable', 'string', 'max:150'],
+            'is_garage' => ['nullable', 'boolean'],
+            'garage_specialties' => ['nullable', 'array'],
+            'garage_specialties.*' => ['string', 'max:50'],
+            'garage_address' => ['nullable', 'string', 'max:200'],
+            'garage_description' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $user = $request->user();
@@ -107,6 +112,10 @@ class AuthController extends Controller
             'company_name' => $validated['account_type'] === 'concessionnaire'
                 ? ($validated['company_name'] ?? $validated['name'])
                 : null,
+            'is_garage' => $validated['is_garage'] ?? $user->is_garage,
+            'garage_specialties' => $validated['garage_specialties'] ?? $user->garage_specialties,
+            'garage_address' => $validated['garage_address'] ?? $user->garage_address,
+            'garage_description' => $validated['garage_description'] ?? $user->garage_description,
         ]);
 
         return response()->json(['user' => $user->fresh()]);

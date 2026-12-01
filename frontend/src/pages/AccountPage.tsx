@@ -2,6 +2,7 @@ import {
   Bell,
   Bookmark,
   BookOpen,
+  Calendar,
   Car,
   Check,
   CheckCircle2,
@@ -23,11 +24,13 @@ import { ExpensesSection } from '../components/user-space/ExpensesSection';
 import { NotificationsSection } from '../components/user-space/NotificationsSection';
 import { ParkSection } from '../components/user-space/ParkSection';
 import { QuotesSection } from '../components/user-space/QuotesSection';
+import { ServicesSection } from '../components/user-space/ServicesSection';
 import { WorksSection } from '../components/user-space/WorksSection';
 import { VehicleCard } from '../components/VehicleCard';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
 import { formatFcfa } from '../lib/format';
+import { WORK_CATEGORIES } from '../lib/userSpace';
 import type { Inquiry, SavedSearch, User, Vehicle } from '../types';
 
 export function AccountPage() {
@@ -59,6 +62,10 @@ export function AccountPage() {
     city: 'Douala',
     account_type: 'particulier' as User['account_type'],
     company_name: '',
+    is_garage: false,
+    garage_specialties: [] as string[],
+    garage_address: '',
+    garage_description: '',
   });
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState('');
@@ -81,6 +88,10 @@ export function AccountPage() {
       city: user.city || 'Douala',
       account_type: user.account_type || 'particulier',
       company_name: user.company_name || '',
+      is_garage: Boolean(user.is_garage),
+      garage_specialties: user.garage_specialties || [],
+      garage_address: user.garage_address || '',
+      garage_description: user.garage_description || '',
     });
   }, [user]);
 
@@ -208,6 +219,7 @@ export function AccountPage() {
     { id: 'quotes', label: 'Mes Devis', icon: FileText },
     { id: 'works', label: 'Travaux', icon: Wrench },
     { id: 'expenses', label: 'Mes Dépenses', icon: Wallet },
+    { id: 'services', label: 'RDV & Inspections', icon: Calendar },
     { id: 'notifications', label: 'Alertes & Notifs', icon: Bell, badge: unreadNotificationsCount },
     { id: 'advice', label: 'Conseils & Code', icon: BookOpen },
   ];
@@ -347,6 +359,7 @@ export function AccountPage() {
           {activeTab === 'quotes' && <QuotesSection />}
           {activeTab === 'works' && <WorksSection />}
           {activeTab === 'expenses' && <ExpensesSection />}
+          {activeTab === 'services' && <ServicesSection currentUserId={user.id} />}
           {activeTab === 'notifications' && (
             <NotificationsSection onNavigateTab={(tab) => setSearchParams({ tab })} />
           )}
@@ -648,6 +661,63 @@ export function AccountPage() {
               />
             </div>
           )}
+
+          <div className="space-y-3 border-t border-[#2B2D35] pt-4">
+            <label className="flex items-center gap-2 text-xs font-bold text-white">
+              <input
+                type="checkbox"
+                checked={profileForm.is_garage}
+                onChange={(e) => setProfileForm({ ...profileForm, is_garage: e.target.checked })}
+              />
+              Apparaître dans l’annuaire public des Garages & Spécialistes
+            </label>
+            {profileForm.is_garage && (
+              <div className="space-y-3 rounded-lg border border-[#2B2D35] bg-[#141519] p-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Adresse / Quartier du garage</label>
+                  <input
+                    type="text"
+                    value={profileForm.garage_address}
+                    onChange={(e) => setProfileForm({ ...profileForm, garage_address: e.target.value })}
+                    placeholder="Ex: Akwa, Rue Castelnau"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Spécialités</label>
+                  <div className="flex flex-wrap gap-2">
+                    {WORK_CATEGORIES.map((w) => {
+                      const checked = profileForm.garage_specialties.includes(w.value);
+                      return (
+                        <label key={w.value} className="flex items-center gap-1.5 text-xs text-gray-300">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              const next = e.target.checked
+                                ? [...profileForm.garage_specialties, w.value]
+                                : profileForm.garage_specialties.filter((s) => s !== w.value);
+                              setProfileForm({ ...profileForm, garage_specialties: next });
+                            }}
+                          />
+                          {w.label}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Présentation du garage</label>
+                  <textarea
+                    rows={2}
+                    value={profileForm.garage_description}
+                    onChange={(e) => setProfileForm({ ...profileForm, garage_description: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
 
           <button
             type="submit"

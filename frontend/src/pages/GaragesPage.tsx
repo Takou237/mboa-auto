@@ -1,0 +1,258 @@
+import { Calendar, CheckCircle2, MapPin, Phone, Search, Wrench } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { apiRequest } from '../lib/api';
+import { DARK_INPUT_CLS, getWorkCategoryLabel, WORK_CATEGORIES } from '../lib/userSpace';
+import type { ParkVehicle, User } from '../types';
+
+export function GaragesPage() {
+  const { token, meta, setAuthModalOpen } = useApp();
+  const [garages, setGarages] = useState<User[]>([]);
+  const [city, setCity] = useState('');
+  const [specialty, setSpecialty] = useState('');
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
+  const [bookingGarage, setBookingGarage] = useState<User | null>(null);
+  const [rdvForm, setRdvForm] = useState({
+    park_vehicle_id: '',
+    specialty: 'mecanique',
+    preferred_date: '',
+    message: '',
+  });
+  const [bookingSuccess, setBookingSuccess] = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (city) params.set('city', city);
+    if (specialty) params.set('specialty', specialty);
+    if (search.trim()) params.set('q', search.trim());
+
+    apiRequest<{ garages: User[] }>(`/garages?${params.toString()}`)
+      .then((res) => setGarages(res.garages))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [city, specialty, search]);
+
+  useEffect(() => {
+    if (!token) return;
+    apiRequest<{ vehicles: ParkVehicle[] }>('/park/vehicles')
+      .then((res) => setParkVehicles(res.vehicles))
+      .catch(() => {});
+  }, [token]);
+
+  const openBooking = (g: User) => {
+    if (!token) {
+      setAuthModalOpen(true);
+      return;
+    }
+    setBookingGarage(g);
+    setBookingSuccess(false);
+    setRdvForm({
+      park_vehicle_id: parkVehicles[0]?.id ? String(parkVehicles[0].id) : '',
+      specialty: g.garage_specialties?.[0] || 'mecanique',
+      preferred_date: '',
+      message: '',
+    });
+  };
+
+  const submitBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bookingGarage) return;
+    await apiRequest('/appointments', {
+      method: 'POST',
+      body: JSON.stringify({
+        garage_id: bookingGarage.id,
+        park_vehicle_id: rdvForm.park_vehicle_id ? Number(rdvForm.park_vehicle_id) : null,
+        specialty: rdvForm.specialty,
+        preferred_date: rdvForm.preferred_date,
+        message: rdvForm.message || null,
+      }),
+    });
+    setBookingSuccess(true);
+    setTimeout(() => setBookingGarage(null), 1500);
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="mb-6">
+        <h1 className="text-2xl font-extrabold text-white">Annuaire des Garages & Spécialistes</h1>
+        <p className="mt-1 text-sm text-[#9CA3AF]">
+          Trouvez un garage ou mécanicien vérifié au Cameroun et prenez rendez-vous directement avec votre véhicule du parc.
+        </p>
+      </div>
+
+      {/* Filtres */}
+      <div className="mb-6 grid gap-3 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 sm:grid-cols-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-gray-500" />
+          <input
+            type="text"
+            placeholder="Nom du garage, quartier..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className={`${DARK_INPUT_CLS} pl-9`}
+          />
+        </div>
+        <select value={city} onChange={(e) => setCity(e.target.value)} className={DARK_INPUT_CLS}>
+          <option value="">Toutes les villes</option>
+          {(meta?.cities.map((c) => c.name) || ['Douala', 'Yaoundé', 'Bafoussam', 'Garoua', 'Bamenda', 'Limbé', 'Kribi']).map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <select value={specialty} onChange={(e) => setSpecialty(e.target.value)} className={DARK_INPUT_CLS}>
+          <option value="">Toutes spécialités</option>
+          {WORK_CATEGORIES.map((w) => (
+            <option key={w.value} value={w.value}>
+              {w.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Modal RDV */}
+      {bookingGarage && (
+        <div className="mb-6 rounded-xl border border-[#FA3C00]/50 bg-[#1C1D22] p-5">
+          <h2 className="text-base font-extrabold text-white">
+            Prendre rendez-vous chez {bookingGarage.company_name || bookingGarage.name}
+          </h2>
+          {bookingSuccess ? (
+            <div className="mt-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-bold text-emerald-400">
+              Demande de rendez-vous envoyée ! Suivez son statut dans votre Espace Utilisateur → RDV & Inspections.
+            </div>
+          ) : (
+            <form onSubmit={submitBooking} className="mt-4 space-y-3">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Véhicule (Mon Parc)</label>
+                  <select
+                    value={rdvForm.park_vehicle_id}
+                    onChange={(e) => setRdvForm({ ...rdvForm, park_vehicle_id: e.target.value })}
+                    className={DARK_INPUT_CLS}
+                  >
+                    <option value="">Non précisé</option>
+                    {parkVehicles.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.brand_name} {v.model_name} ({v.vehicle_code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Spécialité *</label>
+                  <select
+                    value={rdvForm.specialty}
+                    onChange={(e) => setRdvForm({ ...rdvForm, specialty: e.target.value })}
+                    className={DARK_INPUT_CLS}
+                  >
+                    {WORK_CATEGORIES.map((w) => (
+                      <option key={w.value} value={w.value}>
+                        {w.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Date & heure souhaitées *</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={rdvForm.preferred_date}
+                    onChange={(e) => setRdvForm({ ...rdvForm, preferred_date: e.target.value })}
+                    className={DARK_INPUT_CLS}
+                  />
+                </div>
+              </div>
+              <textarea
+                rows={2}
+                placeholder="Décrivez brièvement le besoin..."
+                value={rdvForm.message}
+                onChange={(e) => setRdvForm({ ...rdvForm, message: e.target.value })}
+                className={DARK_INPUT_CLS}
+              />
+              <div className="flex gap-2">
+                <button type="submit" className="rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white hover:bg-[#e03600]">
+                  Confirmer le RDV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBookingGarage(null)}
+                  className="rounded-lg border border-[#2B2D35] bg-[#25262E] px-4 py-2 text-xs font-semibold text-gray-300"
+                >
+                  Annuler
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
+      {loading ? (
+        <p className="py-12 text-center text-sm text-[#9CA3AF]">Chargement des garages...</p>
+      ) : garages.length === 0 ? (
+        <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-10 text-center">
+          <Wrench className="mx-auto h-10 w-10 text-gray-600" />
+          <p className="mt-3 text-sm font-bold text-white">Aucun garage trouvé pour ces critères</p>
+          <p className="mt-1 text-xs text-[#9CA3AF]">
+            Vous êtes garagiste ou mécanicien ? Activez votre profil Garage dans Mon Compte → Mon Profil.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {garages.map((g) => (
+            <div key={g.id} className="flex flex-col justify-between rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-base font-extrabold text-white">{g.company_name || g.name}</h3>
+                  {g.is_verified && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
+                      <CheckCircle2 className="h-3 w-3" /> Vérifié
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 flex items-center gap-1 text-xs text-[#9CA3AF]">
+                  <MapPin className="h-3.5 w-3.5 text-[#FA3C00]" />
+                  {g.city}
+                  {g.garage_address ? ` — ${g.garage_address}` : ''}
+                </p>
+                {g.garage_description && <p className="mt-2 text-xs text-gray-300">{g.garage_description}</p>}
+                {g.garage_specialties && g.garage_specialties.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {g.garage_specialties.map((sp) => (
+                      <span key={sp} className="rounded bg-[#25262E] px-2 py-0.5 text-[10px] font-semibold text-gray-300">
+                        {getWorkCategoryLabel(sp)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#2B2D35] pt-3">
+                {g.phone ? (
+                  <a href={`tel:${g.phone}`} className="inline-flex items-center gap-1 text-xs font-semibold text-gray-300 hover:text-white">
+                    <Phone className="h-3.5 w-3.5 text-[#FA3C00]" />
+                    {g.phone}
+                  </a>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  onClick={() => openBooking(g)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#FA3C00] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#e03600]"
+                >
+                  <Calendar className="h-3.5 w-3.5" />
+                  Prendre RDV
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

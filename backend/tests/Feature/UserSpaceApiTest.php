@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Brand;
+use App\Models\CarModel;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -207,5 +209,109 @@ class UserSpaceApiTest extends TestCase
         $this->actingAs($user)->getJson('/api/v1/advice?category=code_route')
             ->assertOk()
             ->assertJsonCount(3, 'articles');
+    }
+
+    public function test_mileage_fuel_garage_and_inspection_features(): void
+    {
+        $owner = User::factory()->create(['city' => 'Douala']);
+        $garage = User::factory()->create([
+            'city' => 'Douala',
+            'is_garage' => true,
+            'company_name' => 'Garage Pro Akwa',
+            'garage_specialties' => ['mecanique', 'climatisation'],
+        ]);
+        $buyer = User::factory()->create(['city' => 'Yaoundé']);
+
+        // 1. Mileage oil-change alert
+        $pvRes = $this->actingAs($owner)->postJson('/api/v1/park/vehicles', [
+            'brand_name' => 'Toyota',
+            'model_name' => 'Corolla',
+            'mileage_km' => 98000,
+            'next_oil_change_km' => 100000,
+        ]);
+        $pvRes->assertCreated();
+        $pvId = $pvRes->json('vehicle.id');
+
+        $this->actingAs($owner)->patchJson("/api/v1/park/vehicles/{$pvId}/mileage", [
+            'mileage_km' => 99700,
+        ])->assertOk()->assertJsonPath('alerts_created', 1);
+
+        // 2. Fuel L/100km calculator
+        $this->actingAs($owner)->postJson('/api/v1/expenses', [
+            'park_vehicle_id' => $pvId,
+            'category' => 'carburant',
+            'title' => 'Plein 1',
+            'amount_fcfa' => 30000,
+            'liters' => 40,
+            'odometer_km' => 100000,
+            'expense_date' => now()->toDateString(),
+        ])->assertCreated();
+
+        $this->actingAs($owner)->postJson('/api/v1/expenses', [
+            'park_vehicle_id' => $pvId,
+            'category' => 'carburant',
+            'title' => 'Plein 2',
+            'amount_fcfa' => 35000,
+            'liters' => 45,
+            'odometer_km' => 100500,
+            'expense_date' => now()->toDateString(),
+        ])->assertCreated();
+
+        $this->actingAs($owner)->getJson("/api/v1/expenses?park_vehicle_id={$pvId}")
+            ->assertOk()
+            ->assertJsonPath('fuel_stats.avg_l_per_100km', 9);
+
+        // 3. Garage directory + RDV
+        $this->getJson('/api/v1/garages?city=Douala&specialty=mecanique')
+            ->assertOk()
+            ->assertJsonCount(1, 'garages');
+
+        $rdvRes = $this->actingAs($owner)->postJson('/api/v1/appointments', [
+            'garage_id' => $garage->id,
+            'park_vehicle_id' => $pvId,
+            'specialty' => 'mecanique',
+            'preferred_date' => now()->addDays(2)->toDateTimeString(),
+        ]);
+        $rdvRes->assertCreated();
+        $rdvId = $rdvRes->json('appointment.id');
+
+        $this->actingAs($garage)->patchJson("/api/v1/appointments/{$rdvId}", [
+            'status' => 'confirmed',
+        ])->assertOk()->assertJsonPath('appointment.status', 'confirmed');
+
+        // 4. Sell from Mon Parc + Pre-purchase inspection
+        $brand = Brand::create(['name' => 'Toyota', 'slug' => 'toyota']);
+        $model = CarModel::create(['brand_id' => $brand->id, 'name' => 'Corolla', 'slug' => 'corolla', 'vehicle_type' => 'car']);
+
+        $listingRes = $this->actingAs($owner)->postJson('/api/v1/vehicles', [
+            'brand_id' => $brand->id,
+            'car_model_id' => $model->id,
+            'park_vehicle_id' => $pvId,
+            'vehicle_type' => 'car',
+            'title' => 'Toyota Corolla 2018',
+            'price_fcfa' => 6500000,
+            'year' => 2018,
+            'mileage_km' => 100500,
+            'fuel_type' => 'essence',
+            'transmission' => 'automatique',
+            'body_type' => 'berline',
+            'condition' => 'occasion_cameroun',
+            'city' => 'Douala',
+        ]);
+        $listingRes->assertCreated()->assertJsonPath('vehicle.has_verified_history', true);
+        $listingId = $listingRes->json('vehicle.id');
+
+        $inspRes = $this->actingAs($buyer)->postJson("/api/v1/vehicles/{$listingId}/inspections", [
+            'inspector_id' => $garage->id,
+            'buyer_notes' => 'Vérifier moteur et clim',
+        ]);
+        $inspRes->assertCreated();
+        $inspId = $inspRes->json('inspection.id');
+
+        $this->actingAs($garage)->postJson("/api/v1/inspections/{$inspId}/complete", [
+            'title' => 'Rapport inspection Corolla',
+            'description' => 'Moteur sain, clim OK.',
+            'inspector_recommendation' => 'recommended',
+        ])->assertOk()->assertJsonPath('inspection.status', 'completed');
     }
 }

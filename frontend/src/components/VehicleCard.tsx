@@ -157,6 +157,11 @@ export function VehicleCard({ vehicle, layout = 'grid' }: VehicleCardProps) {
                 {' • '}
                 {getTransmissionLabel(vehicle.transmission, lang)}
               </p>
+              {vehicle.has_verified_history && (
+                <span className="mt-2 inline-block rounded border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  Historique suivi MboaAuto
+                </span>
+              )}
             </div>
           </div>
         </div>

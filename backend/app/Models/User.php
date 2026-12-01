@@ -24,6 +24,10 @@ use Laravel\Sanctum\HasApiTokens;
     'account_type',
     'company_name',
     'is_verified',
+    'is_garage',
+    'garage_specialties',
+    'garage_address',
+    'garage_description',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -50,6 +54,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_verified' => 'boolean',
+            'is_garage' => 'boolean',
+            'garage_specialties' => 'array',
         ];
     }
 

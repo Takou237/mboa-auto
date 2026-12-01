@@ -10,6 +10,7 @@ class Vehicle extends Model
 {
     protected $fillable = [
         'user_id',
+        'park_vehicle_id',
         'brand_id',
         'car_model_id',
         'vehicle_type',
@@ -30,6 +31,7 @@ class Vehicle extends Model
         'features',
         'status',
         'is_featured',
+        'has_verified_history',
         'views_count',
     ];
 
@@ -42,8 +44,14 @@ class Vehicle extends Model
             'power_hp' => 'integer',
             'features' => 'array',
             'is_featured' => 'boolean',
+            'has_verified_history' => 'boolean',
             'views_count' => 'integer',
         ];
+    }
+
+    public function parkVehicle(): BelongsTo
+    {
+        return $this->belongsTo(ParkVehicle::class);
     }
 
     public function user(): BelongsTo

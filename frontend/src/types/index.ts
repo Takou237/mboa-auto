@@ -11,6 +11,10 @@ export interface User {
   account_type: 'particulier' | 'concessionnaire';
   company_name: string | null;
   is_verified: boolean;
+  is_garage?: boolean;
+  garage_specialties?: string[] | null;
+  garage_address?: string | null;
+  garage_description?: string | null;
   created_at?: string;
 }
 
@@ -63,6 +67,8 @@ export interface Vehicle {
   features: string[] | null;
   status: 'active' | 'sold' | 'draft';
   is_featured: boolean;
+  has_verified_history?: boolean;
+  park_vehicle_id?: number | null;
   views_count: number;
   created_at: string;
   brand?: Brand;
@@ -243,6 +249,8 @@ export interface Expense {
   category: string;
   title: string;
   amount_fcfa: number;
+  liters?: number | null;
+  odometer_km?: number | null;
   expense_date: string;
   notes: string | null;
   created_at: string;

@@ -5,7 +5,9 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConstatController;
 use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\FavoriteController;
+use App\Http\Controllers\Api\GarageController;
 use App\Http\Controllers\Api\InquiryController;
+use App\Http\Controllers\Api\InspectionController;
 use App\Http\Controllers\Api\MetaController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ParkVehicleController;
@@ -24,6 +26,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/vehicles', [VehicleController::class, 'index']);
     Route::get('/vehicles/{vehicle}', [VehicleController::class, 'show']);
     Route::post('/vehicles/{vehicle}/inquiries', [InquiryController::class, 'store']);
+    Route::get('/garages', [GarageController::class, 'index']);
 
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
@@ -52,6 +55,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/park/vehicles', [ParkVehicleController::class, 'store']);
         Route::get('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'show']);
         Route::put('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'update']);
+        Route::patch('/park/vehicles/{parkVehicle}/mileage', [ParkVehicleController::class, 'updateMileage']);
         Route::delete('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'destroy']);
         Route::get('/park/vehicles/{parkVehicle}/constats', [ConstatController::class, 'indexForVehicle']);
         Route::post('/constats', [ConstatController::class, 'store']);
@@ -83,5 +87,15 @@ Route::prefix('v1')->group(function () {
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
 
         Route::get('/advice', [AdviceController::class, 'index']);
+
+        // Rendez-vous garages
+        Route::get('/appointments', [GarageController::class, 'appointments']);
+        Route::post('/appointments', [GarageController::class, 'storeAppointment']);
+        Route::patch('/appointments/{appointment}', [GarageController::class, 'updateAppointment']);
+
+        // Inspections pré-achat
+        Route::get('/inspections', [InspectionController::class, 'index']);
+        Route::post('/vehicles/{vehicle}/inspections', [InspectionController::class, 'store']);
+        Route::post('/inspections/{inspection}/complete', [InspectionController::class, 'complete']);
     });
 });

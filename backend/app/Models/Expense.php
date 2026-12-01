@@ -14,6 +14,8 @@ class Expense extends Model
         'category',
         'title',
         'amount_fcfa',
+        'liters',
+        'odometer_km',
         'expense_date',
         'notes',
     ];
@@ -22,6 +24,8 @@ class Expense extends Model
     {
         return [
             'amount_fcfa' => 'integer',
+            'liters' => 'float',
+            'odometer_km' => 'integer',
             'expense_date' => 'date:Y-m-d',
         ];
     }

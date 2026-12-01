@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ParkVehicle;
 use App\Models\Vehicle;
 use App\Models\VehicleImage;
 use Illuminate\Http\JsonResponse;
@@ -161,10 +162,25 @@ class VehicleController extends Controller
             'images.*' => ['image', 'max:5120'],
             'image_urls' => ['nullable', 'array', 'max:8'],
             'image_urls.*' => ['url'],
+            'park_vehicle_id' => ['nullable', 'exists:park_vehicles,id'],
         ]);
+
+        $parkVehicleId = null;
+        $hasVerifiedHistory = false;
+        if (! empty($validated['park_vehicle_id'])) {
+            $pv = ParkVehicle::where('id', $validated['park_vehicle_id'])
+                ->where('user_id', $request->user()->id)
+                ->first();
+            if ($pv) {
+                $parkVehicleId = $pv->id;
+                $hasVerifiedHistory = true;
+            }
+        }
 
         $vehicle = Vehicle::create([
             'user_id' => $request->user()->id,
+            'park_vehicle_id' => $parkVehicleId,
+            'has_verified_history' => $hasVerifiedHistory,
             'brand_id' => $validated['brand_id'],
             'car_model_id' => $validated['car_model_id'],
             'vehicle_type' => $validated['vehicle_type'],

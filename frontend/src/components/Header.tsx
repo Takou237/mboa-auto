@@ -1,4 +1,4 @@
-import { Bell, Heart, LogOut, PlusCircle, Star, User as UserIcon } from 'lucide-react';
+import { Bell, Heart, LogOut, PlusCircle, Star, User as UserIcon, Wrench } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 
@@ -33,6 +33,14 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4">
+          <Link
+            to="/garages"
+            className="hidden items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-[#2B2D35] hover:text-white md:flex"
+          >
+            <Wrench className="h-4 w-4 text-[#FA3C00]" />
+            <span>Garages</span>
+          </Link>
+
           <Link
             to="/vendre"
             className="hidden items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-[#2B2D35] hover:text-white md:flex"
