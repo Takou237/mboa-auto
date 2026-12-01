@@ -27,6 +27,7 @@ class GarageController extends Controller
                 'garage_specialties',
                 'garage_address',
                 'garage_description',
+                'garage_photo_path',
             ]);
 
         if ($request->filled('city')) {

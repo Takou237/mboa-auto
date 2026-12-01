@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -97,11 +98,21 @@ class AuthController extends Controller
             'garage_specialties.*' => ['string', 'max:50'],
             'garage_address' => ['nullable', 'string', 'max:200'],
             'garage_description' => ['nullable', 'string', 'max:2000'],
+            'garage_photo_url' => ['nullable', 'string', 'max:500'],
+            'garage_photo' => ['nullable', 'image', 'max:5120'],
         ]);
 
         $user = $request->user();
         $phone = $validated['phone'] ?? null;
         $whatsapp = $validated['whatsapp_number'] ?? ($phone ? preg_replace('/\D+/', '', $phone) : null);
+
+        $garagePhotoPath = $user->garage_photo_path;
+        if ($request->hasFile('garage_photo')) {
+            $stored = $request->file('garage_photo')->store('garages', 'public');
+            $garagePhotoPath = Storage::url($stored);
+        } elseif (array_key_exists('garage_photo_url', $validated)) {
+            $garagePhotoPath = $validated['garage_photo_url'] ?: null;
+        }
 
         $user->update([
             'name' => $validated['name'],
@@ -116,6 +127,7 @@ class AuthController extends Controller
             'garage_specialties' => $validated['garage_specialties'] ?? $user->garage_specialties,
             'garage_address' => $validated['garage_address'] ?? $user->garage_address,
             'garage_description' => $validated['garage_description'] ?? $user->garage_description,
+            'garage_photo_path' => $garagePhotoPath,
         ]);
 
         return response()->json(['user' => $user->fresh()]);

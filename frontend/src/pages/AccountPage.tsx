@@ -67,6 +67,7 @@ export function AccountPage() {
     garage_specialties: [] as string[],
     garage_address: '',
     garage_description: '',
+    garage_photo_url: '',
   });
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState('');
@@ -93,6 +94,7 @@ export function AccountPage() {
       garage_specialties: user.garage_specialties || [],
       garage_address: user.garage_address || '',
       garage_description: user.garage_description || '',
+      garage_photo_url: user.garage_photo_path || '',
     });
   }, [user]);
 
@@ -711,6 +713,16 @@ export function AccountPage() {
                     value={profileForm.garage_address}
                     onChange={(e) => setProfileForm({ ...profileForm, garage_address: e.target.value })}
                     placeholder="Ex: Akwa, Rue Castelnau"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Photo du garage (URL)</label>
+                  <input
+                    type="text"
+                    value={profileForm.garage_photo_url}
+                    onChange={(e) => setProfileForm({ ...profileForm, garage_photo_url: e.target.value })}
+                    placeholder="https://... (photo de votre atelier)"
                     className={inputClass}
                   />
                 </div>

@@ -28,6 +28,7 @@ use Laravel\Sanctum\HasApiTokens;
     'garage_specialties',
     'garage_address',
     'garage_description',
+    'garage_photo_path',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable

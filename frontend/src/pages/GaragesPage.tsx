@@ -315,38 +315,54 @@ export function GaragesPage() {
               <div
                 key={g.id}
                 onClick={() => handleSelectGarageOnMap(g)}
-                className={`flex cursor-pointer flex-col justify-between rounded-xl border bg-[#1C1D22] p-5 transition ${
+                className={`flex cursor-pointer flex-col justify-between overflow-hidden rounded-xl border bg-[#1C1D22] transition ${
                   isSelected ? 'border-[#FA3C00] ring-1 ring-[#FA3C00]/40' : 'border-[#2B2D35] hover:border-[#3B3E4A]'
                 }`}
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-base font-extrabold text-white">{g.company_name || g.name}</h3>
+                  <div className="relative h-40 w-full overflow-hidden bg-[#141519]">
+                    {g.garage_photo_path ? (
+                      <img
+                        src={g.garage_photo_path}
+                        alt={g.company_name || g.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-gray-600">
+                        <Wrench className="h-10 w-10" />
+                      </div>
+                    )}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1D22] via-transparent to-transparent" />
                     {g.is_verified && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
+                      <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded bg-emerald-500/90 px-2 py-0.5 text-[10px] font-bold text-white shadow">
                         <CheckCircle2 className="h-3 w-3" /> Vérifié
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-[#9CA3AF]">
-                    <MapPin className="h-3.5 w-3.5 text-gray-400" />
-                    {g.city}
-                    {g.garage_address ? ` — ${g.garage_address}` : ''}
-                  </p>
-                  {g.garage_description && <p className="mt-2 text-xs text-gray-300">{g.garage_description}</p>}
-                  {g.garage_specialties && g.garage_specialties.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {g.garage_specialties.map((sp) => (
-                        <span key={sp} className="rounded bg-[#25262E] px-2 py-0.5 text-[10px] font-semibold text-gray-300">
-                          {getWorkCategoryLabel(sp)}
-                        </span>
-                      ))}
-                    </div>
-                  )}
+
+                  <div className="p-5 pb-0">
+                    <h3 className="text-base font-extrabold text-white">{g.company_name || g.name}</h3>
+                    <p className="mt-1 flex items-center gap-1 text-xs text-[#9CA3AF]">
+                      <MapPin className="h-3.5 w-3.5 text-gray-400" />
+                      {g.city}
+                      {g.garage_address ? ` — ${g.garage_address}` : ''}
+                    </p>
+                    {g.garage_description && <p className="mt-2 text-xs text-gray-300">{g.garage_description}</p>}
+                    {g.garage_specialties && g.garage_specialties.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {g.garage_specialties.map((sp) => (
+                          <span key={sp} className="rounded bg-[#25262E] px-2 py-0.5 text-[10px] font-semibold text-gray-300">
+                            {getWorkCategoryLabel(sp)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div
-                  className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#2B2D35] pt-3"
+                  className="mx-5 mb-5 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#2B2D35] pt-3"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex items-center gap-2">

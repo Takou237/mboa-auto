@@ -15,6 +15,7 @@ export interface User {
   garage_specialties?: string[] | null;
   garage_address?: string | null;
   garage_description?: string | null;
+  garage_photo_path?: string | null;
   created_at?: string;
 }
 

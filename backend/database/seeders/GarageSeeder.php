@@ -109,7 +109,7 @@ class GarageSeeder extends Seeder
             ],
         ];
 
-        foreach ($garages as $g) {
+        foreach ($garages as $idx => $g) {
             User::updateOrCreate(
                 ['email' => $g['email']],
                 [
@@ -125,6 +125,7 @@ class GarageSeeder extends Seeder
                     'garage_specialties' => $g['garage_specialties'],
                     'garage_address' => $g['garage_address'],
                     'garage_description' => $g['garage_description'],
+                    'garage_photo_path' => '/garages/garage-' . (($idx % 6) + 1) . '.jpg',
                 ]
             );
         }
