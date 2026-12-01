@@ -13,6 +13,8 @@ interface AppContextValue {
   meta: MetaFilters | null;
   favoriteIds: number[];
   toggleFavorite: (vehicleId: number) => Promise<boolean>;
+  unreadNotificationsCount: number;
+  refreshNotifications: () => Promise<void>;
   authModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
 }
@@ -32,7 +34,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   });
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  const refreshNotifications = async () => {
+    if (!token) {
+      setUnreadNotificationsCount(0);
+      return;
+    }
+    try {
+      const res = await apiRequest<{ unread_count: number }>('/notifications');
+      setUnreadNotificationsCount(res.unread_count ?? 0);
+    } catch {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     apiRequest<MetaFilters>('/meta/filters')
@@ -51,6 +67,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!token) {
       setUser(null);
       setFavoriteIds([]);
+      setUnreadNotificationsCount(0);
       return;
     }
 
@@ -64,6 +81,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     apiRequest<{ favorites: Vehicle[] }>('/favorites')
       .then((res) => setFavoriteIds(res.favorites.map((v) => v.id)))
+      .catch(() => {});
+
+    apiRequest<{ unread_count: number }>('/notifications')
+      .then((res) => setUnreadNotificationsCount(res.unread_count ?? 0))
       .catch(() => {});
   }, [token]);
 
@@ -84,6 +105,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToken(null);
     setUser(null);
     setFavoriteIds([]);
+    setUnreadNotificationsCount(0);
   };
 
   const toggleFavorite = async (vehicleId: number) => {
@@ -113,6 +135,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         meta,
         favoriteIds,
         toggleFavorite,
+        unreadNotificationsCount,
+        refreshNotifications,
         authModalOpen,
         setAuthModalOpen,
       }}

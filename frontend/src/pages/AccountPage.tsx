@@ -1,6 +1,29 @@
-import { Bookmark, Car, CheckCircle2, Heart, Mail, Pencil, Trash2, User as UserIcon } from 'lucide-react';
+import {
+  Bell,
+  Bookmark,
+  BookOpen,
+  Car,
+  Check,
+  CheckCircle2,
+  Copy,
+  FileText,
+  Heart,
+  Mail,
+  Pencil,
+  ShieldCheck,
+  Trash2,
+  User as UserIcon,
+  Wallet,
+  Wrench,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { AdviceSection } from '../components/user-space/AdviceSection';
+import { ExpensesSection } from '../components/user-space/ExpensesSection';
+import { NotificationsSection } from '../components/user-space/NotificationsSection';
+import { ParkSection } from '../components/user-space/ParkSection';
+import { QuotesSection } from '../components/user-space/QuotesSection';
+import { WorksSection } from '../components/user-space/WorksSection';
 import { VehicleCard } from '../components/VehicleCard';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
@@ -8,9 +31,10 @@ import { formatFcfa } from '../lib/format';
 import type { Inquiry, SavedSearch, User, Vehicle } from '../types';
 
 export function AccountPage() {
-  const { user, setUser, token, meta, setAuthModalOpen, lang } = useApp();
+  const { user, setUser, token, meta, setAuthModalOpen, lang, unreadNotificationsCount } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'favorites';
+  const activeTab = searchParams.get('tab') || 'park';
+  const [copiedClientCode, setCopiedClientCode] = useState(false);
 
   const [favorites, setFavorites] = useState<Vehicle[]>([]);
   const [searches, setSearches] = useState<SavedSearch[]>([]);
@@ -172,23 +196,63 @@ export function AccountPage() {
   const inputClass =
     'w-full rounded-md border border-[#2B2D35] bg-[#141519] px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-[#FA3C00] focus:outline-none';
 
+  const copyClientCode = () => {
+    if (!user?.client_code) return;
+    navigator.clipboard?.writeText(user.client_code);
+    setCopiedClientCode(true);
+    setTimeout(() => setCopiedClientCode(false), 1800);
+  };
+
+  const userSpaceTabs: Array<{ id: string; label: string; icon: typeof ShieldCheck; badge?: number }> = [
+    { id: 'park', label: 'Mon Parc', icon: ShieldCheck },
+    { id: 'quotes', label: 'Mes Devis', icon: FileText },
+    { id: 'works', label: 'Travaux', icon: Wrench },
+    { id: 'expenses', label: 'Mes Dépenses', icon: Wallet },
+    { id: 'notifications', label: 'Alertes & Notifs', icon: Bell, badge: unreadNotificationsCount },
+    { id: 'advice', label: 'Conseils & Code', icon: BookOpen },
+  ];
+
+  const marketplaceTabs: Array<{ id: string; label: string; icon: typeof ShieldCheck; badge?: number }> = [
+    { id: 'favorites', label: lang === 'fr' ? `Favoris (${favorites.length})` : `Favorites (${favorites.length})`, icon: Heart },
+    { id: 'searches', label: lang === 'fr' ? `Recherches (${searches.length})` : `Searches (${searches.length})`, icon: Bookmark },
+    { id: 'listings', label: lang === 'fr' ? `Mes annonces (${myVehicles.length})` : `My listings (${myVehicles.length})`, icon: Car },
+    { id: 'inquiries', label: lang === 'fr' ? `Messages reçus (${inquiries.length})` : `Inbox (${inquiries.length})`, icon: Mail },
+    { id: 'profile', label: lang === 'fr' ? 'Mon profil' : 'Profile', icon: UserIcon },
+  ];
+
+  const allTabs = [...userSpaceTabs, ...marketplaceTabs];
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="mb-6 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
-        <h1 className="text-xl font-extrabold text-white">{user.company_name || user.name}</h1>
-        <p className="text-xs text-[#9CA3AF]">
-          {user.email} • {user.city} • {user.account_type === 'concessionnaire' ? 'Concessionnaire Pro' : 'Particulier'}
-        </p>
+      {/* Bandeau profil & Code Client */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
+        <div>
+          <h1 className="text-xl font-extrabold text-white">{user.company_name || user.name}</h1>
+          <p className="text-xs text-[#9CA3AF]">
+            {user.email} • {user.city} • {user.account_type === 'concessionnaire' ? 'Concessionnaire Pro' : 'Particulier'}
+          </p>
+        </div>
+        {user.client_code && (
+          <div className="flex items-center gap-2 rounded-lg border border-[#6D28D9]/50 bg-[#6D28D9]/15 px-3.5 py-2">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300">Mon Code Client</p>
+              <p className="text-sm font-black tracking-wide text-white">{user.client_code}</p>
+            </div>
+            <button
+              type="button"
+              onClick={copyClientCode}
+              title="Copier mon code client"
+              className="rounded-md bg-[#6D28D9] p-1.5 text-white hover:bg-[#5B21B6]"
+            >
+              {copiedClientCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-2 border-b border-[#2B2D35]">
-        {[
-          { id: 'favorites', label: lang === 'fr' ? `Favoris (${favorites.length})` : `Favorites (${favorites.length})`, icon: Heart },
-          { id: 'searches', label: lang === 'fr' ? `Recherches (${searches.length})` : `Searches (${searches.length})`, icon: Bookmark },
-          { id: 'listings', label: lang === 'fr' ? `Mes annonces (${myVehicles.length})` : `My listings (${myVehicles.length})`, icon: Car },
-          { id: 'inquiries', label: lang === 'fr' ? `Messages reçus (${inquiries.length})` : `Inbox (${inquiries.length})`, icon: Mail },
-          { id: 'profile', label: lang === 'fr' ? 'Mon profil' : 'Profile', icon: UserIcon },
-        ].map((tab) => {
+      {/* Navigation mobile horizontale */}
+      <div className="mb-5 flex gap-2 overflow-x-auto pb-2 lg:hidden">
+        {allTabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
           return (
@@ -196,16 +260,97 @@ export function AccountPage() {
               key={tab.id}
               type="button"
               onClick={() => setSearchParams({ tab: tab.id })}
-              className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-bold transition ${
-                active ? 'border-[#FA3C00] text-[#FA3C00]' : 'border-transparent text-[#9CA3AF] hover:text-white'
+              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition ${
+                active ? 'bg-[#FA3C00] text-white' : 'border border-[#2B2D35] bg-[#1C1D22] text-[#9CA3AF]'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-3.5 w-3.5" />
               <span>{tab.label}</span>
+              {'badge' in tab && tab.badge ? (
+                <span className="rounded-full bg-white/20 px-1.5 py-0.2 text-[10px] text-white">{tab.badge}</span>
+              ) : null}
             </button>
           );
         })}
       </div>
+
+      <div className="grid gap-6 lg:grid-cols-[250px_1fr]">
+        {/* Sidebar desktop */}
+        <aside className="hidden space-y-5 lg:block">
+          <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-3">
+            <p className="px-3 pb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#9CA3AF]">
+              Gestion Automobile
+            </p>
+            <div className="space-y-1">
+              {userSpaceTabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSearchParams({ tab: tab.id })}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-xs font-bold transition ${
+                      active
+                        ? 'bg-[#FA3C00] text-white'
+                        : 'text-gray-300 hover:bg-[#25262E] hover:text-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="h-4 w-4" />
+                      {tab.label}
+                    </span>
+                    {'badge' in tab && tab.badge ? (
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                          active ? 'bg-white text-[#FA3C00]' : 'bg-[#FA3C00] text-white'
+                        }`}
+                      >
+                        {tab.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="mt-5 px-3 pb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#9CA3AF]">
+              Marketplace
+            </p>
+            <div className="space-y-1">
+              {marketplaceTabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSearchParams({ tab: tab.id })}
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-bold transition ${
+                      active
+                        ? 'bg-[#6D28D9] text-white'
+                        : 'text-gray-300 hover:bg-[#25262E] hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+
+        {/* Contenu principal */}
+        <main className="min-w-0">
+          {activeTab === 'park' && <ParkSection clientCode={user.client_code} />}
+          {activeTab === 'quotes' && <QuotesSection />}
+          {activeTab === 'works' && <WorksSection />}
+          {activeTab === 'expenses' && <ExpensesSection />}
+          {activeTab === 'notifications' && (
+            <NotificationsSection onNavigateTab={(tab) => setSearchParams({ tab })} />
+          )}
+          {activeTab === 'advice' && <AdviceSection />}
 
       {activeTab === 'favorites' && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -513,6 +658,8 @@ export function AccountPage() {
           </button>
         </form>
       )}
+        </main>
+      </div>
     </div>
   );
 }

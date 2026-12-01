@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 
 export function Header() {
-  const { lang, setLang, user, logout, favoriteIds } = useApp();
+  const { lang, setLang, user, logout, favoriteIds, unreadNotificationsCount } = useApp();
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#2B2D35] bg-[#1C1D22] text-white">
@@ -42,11 +42,16 @@ export function Header() {
           </Link>
 
           <Link
-            to="/compte?tab=searches"
-            title={lang === 'fr' ? 'Notifications' : 'Notifications'}
-            className="rounded-md p-2 text-gray-300 hover:bg-[#2B2D35] hover:text-white"
+            to="/compte?tab=notifications"
+            title={lang === 'fr' ? 'Alertes & Notifications' : 'Notifications'}
+            className="relative rounded-md p-2 text-gray-300 hover:bg-[#2B2D35] hover:text-white"
           >
             <Bell className="h-4 w-4" />
+            {unreadNotificationsCount > 0 && (
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FA3C00] px-1 text-[10px] font-bold text-white">
+                {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
+              </span>
+            )}
           </Link>
 
           <Link

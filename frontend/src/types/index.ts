@@ -2,6 +2,7 @@ export type Lang = 'fr' | 'en';
 
 export interface User {
   id: number;
+  client_code?: string;
   name: string;
   email: string;
   phone: string | null;
@@ -100,4 +101,170 @@ export interface Inquiry {
     price_fcfa: number;
     status: 'active' | 'sold' | 'draft';
   };
+}
+
+export interface ParkVehicle {
+  id: number;
+  user_id: number;
+  vehicle_code: string;
+  brand_name: string;
+  model_name: string;
+  plate_number: string | null;
+  year: number | null;
+  mileage_km: number;
+  fuel_type: string;
+  transmission: string;
+  color: string | null;
+  vin: string | null;
+  photo_path: string | null;
+  insurance_expires_at: string | null;
+  technical_visit_expires_at: string | null;
+  vignette_expires_at: string | null;
+  next_oil_change_date: string | null;
+  next_oil_change_km: number | null;
+  notes: string | null;
+  created_at: string;
+  validated_quotes_count?: number;
+  pending_quotes_count?: number;
+  constats_count?: number;
+  expenses_count?: number;
+}
+
+export interface VehicleConstat {
+  id: number;
+  park_vehicle_id: number | null;
+  author_id: number;
+  type: 'written' | 'audio' | 'mixed';
+  title: string;
+  description: string | null;
+  audio_path: string | null;
+  audio_duration_sec: number | null;
+  mileage_at_constat: number | null;
+  constat_date: string | null;
+  created_at: string;
+  author?: {
+    id: number;
+    name: string;
+    company_name?: string | null;
+  };
+}
+
+export interface QuoteHeader {
+  id?: number;
+  user_id?: number;
+  company_name: string;
+  activity_label: string | null;
+  logo_path: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  city: string | null;
+  tax_id: string | null;
+  footer_note: string | null;
+}
+
+export interface QuoteItem {
+  id?: number;
+  quote_id?: number;
+  designation: string;
+  item_type: 'part' | 'labor';
+  work_category?: string | null;
+  quantity: number;
+  unit_price_fcfa: number;
+  total_price_fcfa?: number;
+  is_part_replaced: boolean;
+  quote?: {
+    id: number;
+    quote_number: string;
+    title: string;
+    validated_at: string | null;
+    work_category: string;
+  };
+}
+
+export interface Quote {
+  id: number;
+  quote_number: string;
+  author_id: number;
+  client_id: number | null;
+  park_vehicle_id: number | null;
+  constat_id: number | null;
+  is_standalone: boolean;
+  standalone_client_name: string | null;
+  standalone_client_phone: string | null;
+  standalone_vehicle_label: string | null;
+  title: string;
+  work_category: string;
+  status: 'draft' | 'pending_validation' | 'validated' | 'rejected' | 'completed';
+  total_fcfa: number;
+  advance_paid_fcfa: number;
+  payment_status: 'unpaid' | 'partial' | 'paid';
+  notes: string | null;
+  validated_at: string | null;
+  updated_count: number;
+  created_at: string;
+  updated_at: string;
+  items: QuoteItem[];
+  author?: User & { quote_header?: QuoteHeader | null; quoteHeader?: QuoteHeader | null };
+  client?: User | null;
+  park_vehicle?: ParkVehicle | null;
+  parkVehicle?: ParkVehicle | null;
+  constat?: VehicleConstat | null;
+}
+
+export interface WorkOrder {
+  id: number;
+  user_id: number;
+  park_vehicle_id: number | null;
+  quote_id: number | null;
+  category: string;
+  title: string;
+  description: string | null;
+  progress_status: 'planned' | 'in_progress' | 'done';
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  park_vehicle?: ParkVehicle | null;
+  parkVehicle?: ParkVehicle | null;
+  quote?: {
+    id: number;
+    quote_number: string;
+    total_fcfa: number;
+    advance_paid_fcfa: number;
+    payment_status: string;
+  } | null;
+}
+
+export interface Expense {
+  id: number;
+  user_id: number;
+  park_vehicle_id: number | null;
+  quote_id: number | null;
+  category: string;
+  title: string;
+  amount_fcfa: number;
+  expense_date: string;
+  notes: string | null;
+  created_at: string;
+  park_vehicle?: ParkVehicle | null;
+  parkVehicle?: ParkVehicle | null;
+}
+
+export interface UserNotification {
+  id: number;
+  user_id: number;
+  type: string;
+  title: string;
+  body: string;
+  data_json: Record<string, number | string> | null;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface AdviceArticle {
+  id: number;
+  category: string;
+  title: string;
+  summary: string;
+  content: string;
 }
