@@ -1,9 +1,13 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ConstatController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\InquiryController;
 use App\Http\Controllers\Api\MetaController;
+use App\Http\Controllers\Api\ParkVehicleController;
+use App\Http\Controllers\Api\QuoteController;
+use App\Http\Controllers\Api\QuoteHeaderController;
 use App\Http\Controllers\Api\SavedSearchController;
 use App\Http\Controllers\Api\VehicleController;
 use Illuminate\Support\Facades\Route;
@@ -23,8 +27,10 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/auth/me', [AuthController::class, 'me']);
+        Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
 
         Route::get('/my-vehicles', [VehicleController::class, 'myVehicles']);
+        Route::get('/my-inquiries', [InquiryController::class, 'index']);
         Route::post('/vehicles', [VehicleController::class, 'store']);
         Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update']);
         Route::delete('/vehicles/{vehicle}', [VehicleController::class, 'destroy']);
@@ -35,5 +41,27 @@ Route::prefix('v1')->group(function () {
         Route::get('/saved-searches', [SavedSearchController::class, 'index']);
         Route::post('/saved-searches', [SavedSearchController::class, 'store']);
         Route::delete('/saved-searches/{savedSearch}', [SavedSearchController::class, 'destroy']);
+
+        // Mon Parc & Constats
+        Route::get('/park/lookup', [ParkVehicleController::class, 'lookup']);
+        Route::get('/park/vehicles', [ParkVehicleController::class, 'index']);
+        Route::post('/park/vehicles', [ParkVehicleController::class, 'store']);
+        Route::get('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'show']);
+        Route::put('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'update']);
+        Route::delete('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'destroy']);
+        Route::get('/park/vehicles/{parkVehicle}/constats', [ConstatController::class, 'indexForVehicle']);
+        Route::post('/constats', [ConstatController::class, 'store']);
+        Route::delete('/constats/{constat}', [ConstatController::class, 'destroy']);
+
+        // En-tête & Mes Devis
+        Route::get('/quote-header', [QuoteHeaderController::class, 'show']);
+        Route::post('/quote-header', [QuoteHeaderController::class, 'upsert']);
+        Route::get('/quotes', [QuoteController::class, 'index']);
+        Route::post('/quotes', [QuoteController::class, 'store']);
+        Route::get('/quotes/{quote}', [QuoteController::class, 'show']);
+        Route::put('/quotes/{quote}', [QuoteController::class, 'update']);
+        Route::post('/quotes/{quote}/validate', [QuoteController::class, 'validateQuote']);
+        Route::post('/quotes/{quote}/payment', [QuoteController::class, 'addPayment']);
+        Route::delete('/quotes/{quote}', [QuoteController::class, 'destroy']);
     });
 });

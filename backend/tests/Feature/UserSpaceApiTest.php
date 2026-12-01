@@ -1,0 +1,147 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class UserSpaceApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_park_constat_quote_validation_update_and_standalone_flow(): void
+    {
+        Storage::fake('public');
+
+        $owner = User::factory()->create(['name' => 'Owner Client']);
+        $mechanic = User::factory()->create(['name' => 'Mechanic Pro']);
+
+        $this->assertNotEmpty($owner->client_code);
+        $this->assertNotEmpty($mechanic->client_code);
+
+        // 1. Owner adds a vehicle to Mon Parc
+        $parkRes = $this->actingAs($owner)->postJson('/api/v1/park/vehicles', [
+            'brand_name' => 'Toyota',
+            'model_name' => 'Corolla',
+            'plate_number' => 'LT 123 AB',
+            'year' => 2018,
+            'mileage_km' => 92000,
+            'insurance_expires_at' => now()->addDays(7)->toDateString(),
+        ]);
+        $parkRes->assertCreated();
+        $vehicleId = $parkRes->json('vehicle.id');
+        $vehicleCode = $parkRes->json('vehicle.vehicle_code');
+        $this->assertStringStartsWith('VEH-', $vehicleCode);
+
+        // 2. Mechanic looks up client_code + vehicle_code
+        $lookupRes = $this->actingAs($mechanic)->getJson("/api/v1/park/lookup?client_code={$owner->client_code}&vehicle_code={$vehicleCode}");
+        $lookupRes->assertOk()
+            ->assertJsonPath('client.id', $owner->id)
+            ->assertJsonPath('vehicle.id', $vehicleId);
+
+        // 3. Mechanic configures custom quote header with logo
+        $headerRes = $this->actingAs($mechanic)->post('/api/v1/quote-header', [
+            'company_name' => 'Garage Excellence Douala',
+            'activity_label' => 'Mécanique & Carrosserie',
+            'phone' => '+237 699 00 00 00',
+            'logo' => UploadedFile::fake()->image('logo.png'),
+        ]);
+        $headerRes->assertOk()->assertJsonPath('header.company_name', 'Garage Excellence Douala');
+
+        // 4. Mechanic creates a quote linked to owner's vehicle WITH an inline written+audio constat
+        $quoteRes = $this->actingAs($mechanic)->post('/api/v1/quotes', [
+            'client_code' => $owner->client_code,
+            'vehicle_code' => $vehicleCode,
+            'title' => 'Réparation pare-choc et freins',
+            'work_category' => 'carrosserie',
+            'constat_title' => 'Choc avant droit constaté',
+            'constat_description' => 'Pare-choc fissuré et plaquettes usées.',
+            'constat_audio' => UploadedFile::fake()->create('constat.webm', 200, 'audio/webm'),
+            'items' => json_encode([
+                [
+                    'designation' => 'Pare-choc avant Toyota',
+                    'item_type' => 'part',
+                    'quantity' => 1,
+                    'unit_price_fcfa' => 120000,
+                    'is_part_replaced' => true,
+                ],
+                [
+                    'designation' => 'Peinture et pose',
+                    'item_type' => 'labor',
+                    'quantity' => 1,
+                    'unit_price_fcfa' => 50000,
+                    'is_part_replaced' => false,
+                ],
+            ]),
+        ]);
+        $quoteRes->assertCreated()
+            ->assertJsonPath('quote.total_fcfa', 170000)
+            ->assertJsonPath('quote.constat.type', 'mixed');
+        $quoteId = $quoteRes->json('quote.id');
+
+        // 5. Owner validates the quote with advance & work category
+        $valRes = $this->actingAs($owner)->postJson("/api/v1/quotes/{$quoteId}/validate", [
+            'action' => 'validate',
+            'work_category' => 'carrosserie',
+            'advance_paid_fcfa' => 70000,
+        ]);
+        $valRes->assertOk()
+            ->assertJsonPath('quote.status', 'validated')
+            ->assertJsonPath('quote.payment_status', 'partial')
+            ->assertJsonPath('quote.advance_paid_fcfa', 70000);
+
+        // 6. Owner checks vehicle detail: sees validated quote, replaced parts, constat, and expense
+        $detailRes = $this->actingAs($owner)->getJson("/api/v1/park/vehicles/{$vehicleId}");
+        $detailRes->assertOk()
+            ->assertJsonCount(1, 'validated_quotes')
+            ->assertJsonCount(1, 'replaced_parts')
+            ->assertJsonCount(1, 'constats')
+            ->assertJsonCount(1, 'expenses');
+
+        // 7. Mechanic updates the quote -> owner receives quote_updated notification
+        $updateRes = $this->actingAs($mechanic)->putJson("/api/v1/quotes/{$quoteId}", [
+            'title' => 'Réparation pare-choc et freins (révisé)',
+            'items' => [
+                [
+                    'designation' => 'Pare-choc avant Toyota',
+                    'item_type' => 'part',
+                    'quantity' => 1,
+                    'unit_price_fcfa' => 130000,
+                    'is_part_replaced' => true,
+                ],
+            ],
+        ]);
+        $updateRes->assertOk()
+            ->assertJsonPath('quote.total_fcfa', 130000)
+            ->assertJsonPath('quote.updated_count', 1);
+
+        $this->assertDatabaseHas('user_notifications', [
+            'user_id' => $owner->id,
+            'type' => 'quote_updated',
+        ]);
+
+        // 8. Mechanic creates a standalone quote (no client_code or vehicle_code)
+        $standaloneRes = $this->actingAs($mechanic)->postJson('/api/v1/quotes', [
+            'is_standalone' => true,
+            'standalone_client_name' => 'Client Passage',
+            'standalone_client_phone' => '+237 677 11 22 33',
+            'standalone_vehicle_label' => 'Hyundai Tucson 2020',
+            'title' => 'Vidange complète',
+            'work_category' => 'vidange',
+            'items' => [
+                [
+                    'designation' => 'Huile moteur 5W30',
+                    'item_type' => 'part',
+                    'quantity' => 1,
+                    'unit_price_fcfa' => 35000,
+                ],
+            ],
+        ]);
+        $standaloneRes->assertCreated()
+            ->assertJsonPath('quote.is_standalone', true)
+            ->assertJsonPath('quote.total_fcfa', 35000);
+    }
+}
