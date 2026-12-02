@@ -1,4 +1,6 @@
 export type Lang = 'fr' | 'en';
+export type ThemeMode = 'system' | 'dark' | 'light';
+export type ResolvedTheme = 'dark' | 'light';
 
 export interface User {
   id: number;

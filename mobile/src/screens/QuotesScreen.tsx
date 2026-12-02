@@ -6,7 +6,6 @@ import {
   Image,
   Modal,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -31,14 +30,18 @@ import { appendPhotoToFormData, pickPhotos, type PickedPhoto } from '../lib/medi
 import { getWorkCategories, getWorkCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Quote, QuoteItem } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Quotes'>;
 
 export function QuotesScreen({ navigation, route }: Props) {
   const { lang, t } = useLanguage();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [scope, setScope] = useState<'created' | 'received'>(
     route.params?.initialScope ?? 'received',
   );
@@ -248,10 +251,10 @@ export function QuotesScreen({ navigation, route }: Props) {
         rightElement={
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TouchableOpacity style={styles.iconBtn} onPress={openHeaderModal}>
-              <Building2 size={17} color={COLORS.text} />
+              <Building2 size={17} color={colors.text} />
             </TouchableOpacity>
             <TouchableOpacity style={styles.addBtn} onPress={() => setCreateOpen(true)}>
-              <Plus size={18} color={COLORS.white} />
+              <Plus size={18} color={colors.white} />
             </TouchableOpacity>
           </View>
         }
@@ -278,7 +281,7 @@ export function QuotesScreen({ navigation, route }: Props) {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.orange} size="large" />
+          <ActivityIndicator color={colors.orange} size="large" />
         </View>
       ) : (
         <FlatList
@@ -328,7 +331,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                           setValidateCat(item.work_category || 'mecanique');
                         }}
                       >
-                        <CheckCircle2 size={14} color={COLORS.white} />
+                        <CheckCircle2 size={14} color={colors.white} />
                         <Text style={styles.validateText}>{t.quotes.validate}</Text>
                       </TouchableOpacity>
                     )}
@@ -348,7 +351,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                           load();
                         }}
                       >
-                        <Trash2 size={15} color={COLORS.red} />
+                        <Trash2 size={15} color={colors.red} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -371,7 +374,7 @@ export function QuotesScreen({ navigation, route }: Props) {
             <View style={styles.rowBetween}>
               <Text style={styles.modalTitle}>{t.quotes.newQuote}</Text>
               <TouchableOpacity onPress={() => setCreateOpen(false)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
 
@@ -402,18 +405,18 @@ export function QuotesScreen({ navigation, route }: Props) {
                       value={clientCode}
                       onChangeText={setClientCode}
                       placeholder={t.quotes.clientCodePh}
-                      placeholderTextColor={COLORS.muted}
+                      placeholderTextColor={colors.muted}
                       style={[styles.input, { flex: 1 }]}
                     />
                     <TextInput
                       value={vehicleCode}
                       onChangeText={setVehicleCode}
                       placeholder={t.quotes.vehicleCodePh}
-                      placeholderTextColor={COLORS.muted}
+                      placeholderTextColor={colors.muted}
                       style={[styles.input, { flex: 1 }]}
                     />
                     <TouchableOpacity style={styles.lookupBtn} onPress={handleLookup}>
-                      <Search size={16} color={COLORS.white} />
+                      <Search size={16} color={colors.white} />
                     </TouchableOpacity>
                   </View>
                   {!!lookupResult && <Text style={styles.lookupOk}>{lookupResult}</Text>}
@@ -424,21 +427,21 @@ export function QuotesScreen({ navigation, route }: Props) {
                     value={standaloneClientName}
                     onChangeText={setStandaloneClientName}
                     placeholder={t.quotes.clientNamePh}
-                    placeholderTextColor={COLORS.muted}
+                    placeholderTextColor={colors.muted}
                     style={styles.input}
                   />
                   <TextInput
                     value={standaloneClientPhone}
                     onChangeText={setStandaloneClientPhone}
                     placeholder={t.quotes.clientPhonePh}
-                    placeholderTextColor={COLORS.muted}
+                    placeholderTextColor={colors.muted}
                     style={styles.input}
                   />
                   <TextInput
                     value={standaloneVehicleLabel}
                     onChangeText={setStandaloneVehicleLabel}
                     placeholder={t.quotes.vehicleLabelPh}
-                    placeholderTextColor={COLORS.muted}
+                    placeholderTextColor={colors.muted}
                     style={styles.input}
                   />
                 </View>
@@ -448,7 +451,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                 value={title}
                 onChangeText={setTitle}
                 placeholder={t.quotes.quoteTitlePh}
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.input}
               />
 
@@ -456,7 +459,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                 style={styles.input}
                 onPress={() => setCategoryPickerOpen(true)}
               >
-                <Text style={{ color: COLORS.text, lineHeight: 42 }}>
+                <Text style={{ color: colors.text, lineHeight: 42 }}>
                   {t.quotes.category}: {getWorkCategoryLabel(workCategory, lang)}
                 </Text>
               </TouchableOpacity>
@@ -479,7 +482,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                     ])
                   }
                 >
-                  <Text style={{ color: COLORS.orange, fontWeight: '700' }}>
+                  <Text style={{ color: colors.orange, fontWeight: '700' }}>
                     {t.quotes.addLine}
                   </Text>
                 </TouchableOpacity>
@@ -530,7 +533,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                       )
                     }
                     placeholder={t.quotes.designationPh}
-                    placeholderTextColor={COLORS.muted}
+                    placeholderTextColor={colors.muted}
                     style={styles.input}
                   />
                   <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -545,7 +548,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                       }
                       keyboardType="numeric"
                       placeholder={t.quotes.qtyPh}
-                      placeholderTextColor={COLORS.muted}
+                      placeholderTextColor={colors.muted}
                       style={[styles.input, { width: 70 }]}
                     />
                     <TextInput
@@ -559,7 +562,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                       }
                       keyboardType="numeric"
                       placeholder={t.quotes.unitPricePh}
-                      placeholderTextColor={COLORS.muted}
+                      placeholderTextColor={colors.muted}
                       style={[styles.input, { flex: 1 }]}
                     />
                   </View>
@@ -576,7 +579,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                 disabled={saving}
               >
                 {saving ? (
-                  <ActivityIndicator color={COLORS.white} />
+                  <ActivityIndicator color={colors.white} />
                 ) : (
                   <Text style={styles.saveBtnText}>{t.quotes.createQuote}</Text>
                 )}
@@ -593,42 +596,42 @@ export function QuotesScreen({ navigation, route }: Props) {
             <View style={styles.rowBetween}>
               <Text style={styles.modalTitle}>{t.quotes.headerTitle}</Text>
               <TouchableOpacity onPress={() => setHeaderOpen(false)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
             <TextInput
               value={companyName}
               onChangeText={setCompanyName}
               placeholder={t.quotes.companyPh}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TextInput
               value={activityLabel}
               onChangeText={setActivityLabel}
               placeholder={t.quotes.activityPh}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TextInput
               value={headerPhone}
               onChangeText={setHeaderPhone}
               placeholder={t.quotes.phonePh}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TextInput
               value={headerCity}
               onChangeText={setHeaderCity}
               placeholder={t.quotes.cityPh}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TextInput
               value={headerTaxId}
               onChangeText={setHeaderTaxId}
               placeholder={t.quotes.taxIdPh}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <View style={styles.logoPickerRow}>
@@ -639,7 +642,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                 />
               ) : null}
               <TouchableOpacity style={styles.logoPickerBtn} onPress={handlePickHeaderLogo}>
-                <Camera size={16} color={COLORS.orange} />
+                <Camera size={16} color={colors.orange} />
                 <Text style={styles.logoPickerText}>
                   {headerLogo || existingLogoPath
                     ? lang === 'fr'
@@ -653,7 +656,7 @@ export function QuotesScreen({ navigation, route }: Props) {
             </View>
             <TouchableOpacity style={styles.saveBtn} onPress={handleSaveHeader} disabled={saving}>
               {saving ? (
-                <ActivityIndicator color={COLORS.white} />
+                <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
@@ -671,7 +674,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                 {t.quotes.validateTitle} {validateQuote?.quote_number}
               </Text>
               <TouchableOpacity onPress={() => setValidateQuote(null)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
             <TextInput
@@ -679,7 +682,7 @@ export function QuotesScreen({ navigation, route }: Props) {
               onChangeText={setAdvanceAmount}
               keyboardType="numeric"
               placeholder={t.quotes.advancePh}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TouchableOpacity
@@ -702,7 +705,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                 {t.quotes.paymentTitle} {paymentQuote?.quote_number}
               </Text>
               <TouchableOpacity onPress={() => setPaymentQuote(null)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
             <TextInput
@@ -710,7 +713,7 @@ export function QuotesScreen({ navigation, route }: Props) {
               onChangeText={setPaymentAmount}
               keyboardType="numeric"
               placeholder={t.quotes.amountPaidPh}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TouchableOpacity style={styles.saveBtn} onPress={handleAddPayment} disabled={saving}>
@@ -734,9 +737,9 @@ export function QuotesScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
   iconBtn: {
     width: 36,
     height: 36,
@@ -744,19 +747,19 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   addBtn: {
     width: 36,
     height: 36,
     borderRadius: 10,
     backgroundColor: COLORS.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   tabs: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     margin: 14,
     marginBottom: 4,
     backgroundColor: COLORS.card,
@@ -765,10 +768,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  tab: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 9 },
+  tab: { flex: 1, paddingVertical: 10, alignItems: 'center' as const, borderRadius: 9 },
   tabActive: { backgroundColor: COLORS.orange },
-  tabText: { color: COLORS.muted, fontWeight: '600', fontSize: 13 },
-  tabTextActive: { color: COLORS.white, fontWeight: '700' },
+  tabText: { color: COLORS.muted, fontWeight: '600' as const, fontSize: 13 },
+  tabTextActive: { color: COLORS.white, fontWeight: '700' as const },
   card: {
     backgroundColor: COLORS.card,
     borderRadius: 12,
@@ -777,16 +780,16 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 6,
   },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  num: { color: COLORS.orange, fontSize: 12, fontWeight: '800' },
-  status: { color: COLORS.muted, fontSize: 11, textTransform: 'uppercase', fontWeight: '700' },
-  title: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  rowBetween: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const },
+  num: { color: COLORS.orange, fontSize: 12, fontWeight: '800' as const },
+  status: { color: COLORS.muted, fontSize: 11, textTransform: 'uppercase' as const, fontWeight: '700' as const },
+  title: { color: COLORS.heading, fontSize: 15, fontWeight: '700' as const },
   meta: { color: COLORS.muted, fontSize: 12 },
-  advanceText: { color: COLORS.emerald, fontSize: 12, fontWeight: '600' },
-  total: { color: COLORS.white, fontSize: 16, fontWeight: '900' },
+  advanceText: { color: COLORS.emerald, fontSize: 12, fontWeight: '600' as const },
+  total: { color: COLORS.heading, fontSize: 16, fontWeight: '900' as const },
   validateBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 5,
     backgroundColor: COLORS.emerald,
     paddingHorizontal: 12,
@@ -800,16 +803,16 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   delBtn: { padding: 7, borderRadius: 8, backgroundColor: COLORS.redSoft },
-  validateText: { color: COLORS.white, fontSize: 12, fontWeight: '700' },
-  empty: { padding: 32, alignItems: 'center' },
+  validateText: { color: COLORS.white, fontSize: 12, fontWeight: '700' as const },
+  empty: { padding: 32, alignItems: 'center' as const },
   emptyText: { color: COLORS.muted, fontSize: 14 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' as const },
   modalSheet: {
     backgroundColor: COLORS.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 16,
-    maxHeight: '88%',
+    maxHeight: '88%' as const,
   },
   modalCard: {
     backgroundColor: COLORS.card,
@@ -818,9 +821,9 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10,
   },
-  modalTitle: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
+  modalTitle: { color: COLORS.heading, fontSize: 16, fontWeight: '700' as const },
   input: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -834,43 +837,43 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 10,
     backgroundColor: COLORS.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  lookupOk: { color: COLORS.emerald, fontSize: 12, fontWeight: '600' },
+  lookupOk: { color: COLORS.emerald, fontSize: 12, fontWeight: '600' as const },
   itemBox: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderRadius: 10,
     padding: 10,
     gap: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  draftTotal: { color: COLORS.white, fontSize: 16, fontWeight: '800', textAlign: 'right' },
-  logoPickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logoPreview: { width: 48, height: 48, borderRadius: 8, backgroundColor: COLORS.surface },
+  draftTotal: { color: COLORS.heading, fontSize: 16, fontWeight: '800' as const, textAlign: 'right' as const },
+  logoPickerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
+  logoPreview: { width: 48, height: 48, borderRadius: 8, backgroundColor: COLORS.inputBg },
   logoPickerBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 8,
     height: 44,
     borderRadius: 10,
     borderWidth: 1,
-    borderStyle: 'dashed',
+    borderStyle: 'dashed' as const,
     borderColor: COLORS.orange,
     backgroundColor: COLORS.orangeSoft,
     paddingHorizontal: 10,
   },
-  logoPickerText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' },
+  logoPickerText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' as const },
   saveBtn: {
     backgroundColor: COLORS.orange,
     borderRadius: 12,
     height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     marginTop: 4,
   },
-  saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' as const },
 });

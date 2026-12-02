@@ -6,7 +6,6 @@ import {
   Modal,
   ScrollView,
   Share,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -45,8 +44,10 @@ import {
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type {
   Expense,
   ParkVehicle,
@@ -62,6 +63,8 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
   const { parkVehicleId } = route.params;
   const { user } = useAuth();
   const { lang, t } = useLanguage();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [vehicle, setVehicle] = useState<ParkVehicle | null>(null);
   const [quotes, setQuotes] = useState<Quote[]>([]);
@@ -231,15 +234,15 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
       <SafeAreaView style={styles.safe} edges={['top']}>
         <ScreenHeader title="" onBack={() => navigation.goBack()} />
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.orange} size="large" />
+          <ActivityIndicator color={colors.orange} size="large" />
         </View>
       </SafeAreaView>
     );
   }
 
-  const ins = getExpiryBadge(vehicle.insurance_expires_at, lang);
-  const tv = getExpiryBadge(vehicle.technical_visit_expires_at, lang);
-  const vig = getExpiryBadge(vehicle.vignette_expires_at, lang);
+  const ins = getExpiryBadge(vehicle.insurance_expires_at, lang, colors);
+  const tv = getExpiryBadge(vehicle.technical_visit_expires_at, lang, colors);
+  const vig = getExpiryBadge(vehicle.vignette_expires_at, lang, colors);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -250,10 +253,10 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
         rightElement={
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TouchableOpacity style={styles.iconBtn} onPress={handleShareCode}>
-              <Share2 size={15} color="#C4B5FD" />
+              <Share2 size={15} color={colors.purple} />
             </TouchableOpacity>
             <TouchableOpacity style={styles.smallBtn} onPress={() => setEditModal(true)}>
-              <Edit3 size={14} color={COLORS.white} />
+              <Edit3 size={14} color={colors.white} />
             </TouchableOpacity>
           </View>
         }
@@ -270,7 +273,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
               />
             ) : (
               <View style={[styles.vehiclePhoto, styles.photoPlaceholder]}>
-                <Car size={28} color={COLORS.muted} />
+                <Car size={28} color={colors.muted} />
               </View>
             )}
             <View style={{ flex: 1, gap: 4 }}>
@@ -375,7 +378,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                 style={[styles.tabPill, active && styles.tabPillActive]}
                 onPress={() => setActiveTab(tab.id)}
               >
-                <Icon size={14} color={active ? COLORS.white : COLORS.muted} />
+                <Icon size={14} color={active ? colors.white : colors.muted} />
                 <Text style={[styles.tabText, active && styles.tabTextActive]}>
                   {tab.label}
                 </Text>
@@ -451,7 +454,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                             setPaymentAmount(String(remaining));
                           }}
                         >
-                          <Wallet size={13} color={COLORS.white} />
+                          <Wallet size={13} color={colors.white} />
                           <Text style={styles.smallBtnText}>
                             {lang === 'fr' ? '+ Versement' : '+ Payment'}
                           </Text>
@@ -511,7 +514,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                 style={styles.smallBtn}
                 onPress={() => setConstatModal(true)}
               >
-                <Plus size={14} color={COLORS.white} />
+                <Plus size={14} color={colors.white} />
                 <Text style={styles.smallBtnText}>
                   {lang === 'fr' ? 'Ajouter' : 'Add'}
                 </Text>
@@ -530,7 +533,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                     <Text style={[styles.subTitle, { flex: 1 }]}>{c.title}</Text>
                     {c.author_id === user?.id && (
                       <TouchableOpacity onPress={() => handleDeleteConstat(c.id)}>
-                        <Trash2 size={14} color={COLORS.red} />
+                        <Trash2 size={14} color={colors.red} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -583,27 +586,27 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                 {lang === 'fr' ? 'Nouveau constat écrit' : 'New written report'}
               </Text>
               <TouchableOpacity onPress={() => setConstatModal(false)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
             <TextInput
               value={constatTitle}
               onChangeText={setConstatTitle}
               placeholder={lang === 'fr' ? 'Titre du constat *' : 'Report title *'}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TextInput
               value={constatDesc}
               onChangeText={setConstatDesc}
               placeholder={lang === 'fr' ? 'Observations détaillées' : 'Detailed observations'}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               multiline
               style={[styles.input, { height: 84, textAlignVertical: 'top', paddingTop: 10 }]}
             />
             <TouchableOpacity style={styles.saveBtn} onPress={handleAddConstat} disabled={saving}>
               {saving ? (
-                <ActivityIndicator color={COLORS.white} />
+                <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
@@ -621,14 +624,14 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                 {lang === 'fr' ? 'Échéances & Kilométrage' : 'Expiries & Mileage'}
               </Text>
               <TouchableOpacity onPress={() => setEditModal(false)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
             <TextInput
               value={plateInput}
               onChangeText={setPlateInput}
               placeholder={lang === 'fr' ? 'Immatriculation' : 'Plate number'}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TextInput
@@ -636,35 +639,35 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
               onChangeText={setMileageInput}
               placeholder={lang === 'fr' ? 'Kilométrage (km)' : 'Mileage (km)'}
               keyboardType="numeric"
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TextInput
               value={insInput}
               onChangeText={setInsInput}
               placeholder={lang === 'fr' ? 'Expiration assurance (YYYY-MM-DD)' : 'Insurance expiry (YYYY-MM-DD)'}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TextInput
               value={tvInput}
               onChangeText={setTvInput}
               placeholder={lang === 'fr' ? 'Expiration visite technique (YYYY-MM-DD)' : 'Inspection expiry (YYYY-MM-DD)'}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TextInput
               value={vigInput}
               onChangeText={setVigInput}
               placeholder={lang === 'fr' ? 'Expiration vignette (YYYY-MM-DD)' : 'Road tax expiry (YYYY-MM-DD)'}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TextInput
               value={notesInput}
               onChangeText={setNotesInput}
               placeholder={lang === 'fr' ? 'Notes' : 'Notes'}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <View style={styles.photoPickerRow}>
@@ -675,7 +678,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                 />
               ) : null}
               <TouchableOpacity style={styles.photoPickerBtn} onPress={handlePickPhoto}>
-                <Camera size={16} color={COLORS.orange} />
+                <Camera size={16} color={colors.orange} />
                 <Text style={styles.photoPickerText}>
                   {photoInput || vehicle.photo_path
                     ? lang === 'fr'
@@ -689,7 +692,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
             </View>
             <TouchableOpacity style={styles.saveBtn} onPress={handleUpdateVehicle} disabled={saving}>
               {saving ? (
-                <ActivityIndicator color={COLORS.white} />
+                <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
@@ -707,7 +710,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                 {lang === 'fr' ? 'Ajouter un versement' : 'Record a payment'}
               </Text>
               <TouchableOpacity onPress={() => setPayingQuote(null)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
             <TextInput
@@ -715,12 +718,12 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
               onChangeText={setPaymentAmount}
               placeholder={lang === 'fr' ? 'Montant en FCFA' : 'Amount in FCFA'}
               keyboardType="numeric"
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TouchableOpacity style={styles.saveBtn} onPress={handleAddPayment} disabled={saving}>
               {saving ? (
-                <ActivityIndicator color={COLORS.white} />
+                <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
@@ -732,9 +735,9 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
   scroll: { padding: 14, gap: 12, paddingBottom: 32 },
   card: {
     backgroundColor: COLORS.card,
@@ -744,31 +747,31 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 8,
   },
-  headerRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  headerRow: { flexDirection: 'row' as const, gap: 12, alignItems: 'center' as const },
   vehiclePhoto: { width: 82, height: 66, borderRadius: 10 },
   photoPlaceholder: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  sectionTitle: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
+  sectionTitle: { color: COLORS.heading, fontSize: 15, fontWeight: '800' as const },
   meta: { color: COLORS.textSecondary, fontSize: 12 },
   codeHint: {
     backgroundColor: COLORS.purpleSoft,
     borderRadius: 8,
     padding: 9,
   },
-  codeHintText: { color: '#DDD6FE', fontSize: 11, lineHeight: 16 },
-  notesText: { color: COLORS.textSecondary, fontSize: 12, fontStyle: 'italic' },
-  badgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  codeHintText: { color: COLORS.purple, fontSize: 11, lineHeight: 16, fontWeight: '600' as const },
+  notesText: { color: COLORS.textSecondary, fontSize: 12, fontStyle: 'italic' as const },
+  badgesRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  badgeText: { fontSize: 11, fontWeight: '700' },
+  badgeText: { fontSize: 11, fontWeight: '700' as const },
   tabsRow: { gap: 8, paddingVertical: 2 },
   tabPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 6,
     backgroundColor: COLORS.card,
     borderWidth: 1,
@@ -778,21 +781,21 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   tabPillActive: { backgroundColor: COLORS.orange, borderColor: COLORS.orange },
-  tabText: { color: COLORS.muted, fontSize: 12, fontWeight: '700' },
+  tabText: { color: COLORS.muted, fontSize: 12, fontWeight: '700' as const },
   tabTextActive: { color: COLORS.white },
   tabBody: { gap: 10 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  rowBetween: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: 8 },
   iconBtn: {
     width: 34,
     height: 34,
     borderRadius: 8,
     backgroundColor: COLORS.purpleSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   smallBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 4,
     backgroundColor: COLORS.orange,
     paddingHorizontal: 10,
@@ -800,17 +803,17 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   payBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 4,
     backgroundColor: COLORS.emerald,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,
   },
-  smallBtnText: { color: COLORS.white, fontSize: 12, fontWeight: '700' },
-  quoteNum: { color: COLORS.orange, fontSize: 12, fontWeight: '800' },
-  payBadge: { fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
+  smallBtnText: { color: COLORS.white, fontSize: 12, fontWeight: '700' as const },
+  quoteNum: { color: COLORS.orange, fontSize: 12, fontWeight: '800' as const },
+  payBadge: { fontSize: 11, fontWeight: '700' as const, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' as const },
   payPaid: { backgroundColor: COLORS.emeraldSoft, color: COLORS.emerald },
   payPartial: { backgroundColor: COLORS.orangeSoft, color: COLORS.orange },
   payUnpaid: { backgroundColor: COLORS.redSoft, color: COLORS.red },
@@ -820,11 +823,11 @@ const styles = StyleSheet.create({
     borderTopColor: COLORS.border,
     gap: 3,
   },
-  subTitle: { color: COLORS.text, fontSize: 13, fontWeight: '700' },
+  subTitle: { color: COLORS.text, fontSize: 13, fontWeight: '700' as const },
   muted: { color: COLORS.muted, fontSize: 12 },
   date: { color: COLORS.muted, fontSize: 11 },
-  orangeText: { color: COLORS.orange, fontSize: 13, fontWeight: '800' },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
+  orangeText: { color: COLORS.orange, fontSize: 13, fontWeight: '800' as const },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' as const },
   modalCard: {
     backgroundColor: COLORS.card,
     borderTopLeftRadius: 20,
@@ -833,7 +836,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   input: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -846,25 +849,25 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.orange,
     borderRadius: 12,
     height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  photoPickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  photoPreview: { width: 64, height: 48, borderRadius: 8, backgroundColor: COLORS.surface },
+  photoPickerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
+  photoPreview: { width: 64, height: 48, borderRadius: 8, backgroundColor: COLORS.inputBg },
   photoPickerBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 8,
     height: 44,
     borderRadius: 10,
     borderWidth: 1,
-    borderStyle: 'dashed',
+    borderStyle: 'dashed' as const,
     borderColor: COLORS.orange,
     backgroundColor: COLORS.orangeSoft,
     paddingHorizontal: 10,
   },
-  photoPickerText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' },
-  saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  photoPickerText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' as const },
+  saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' as const },
 });

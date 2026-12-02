@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   FlatList,
   Linking,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -15,14 +14,18 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { formatDate, formatFcfa } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { vehicleService } from '../services/vehicleService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Inquiry } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Inquiries'>;
 
 export function InquiriesScreen({ navigation }: Props) {
   const { lang, t } = useLanguage();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -63,7 +66,7 @@ export function InquiriesScreen({ navigation }: Props) {
       <ScreenHeader title={t.account.myInquiries} onBack={() => navigation.goBack()} />
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.orange} size="large" />
+          <ActivityIndicator color={colors.orange} size="large" />
         </View>
       ) : (
         <FlatList
@@ -106,8 +109,8 @@ export function InquiriesScreen({ navigation }: Props) {
                       style={styles.callBtn}
                       onPress={() => handleCall(item.sender_phone)}
                     >
-                      <Phone size={14} color={COLORS.white} />
-                      <Text style={styles.actionText}>{t.inquiries.call}</Text>
+                      <Phone size={14} color={colors.text} />
+                      <Text style={styles.callActionText}>{t.inquiries.call}</Text>
                     </TouchableOpacity>
                   )}
                   {!!cleanDigits && (
@@ -115,7 +118,7 @@ export function InquiriesScreen({ navigation }: Props) {
                       style={styles.waBtn}
                       onPress={() => handleWhatsApp(item)}
                     >
-                      <MessageCircle size={14} color={COLORS.white} />
+                      <MessageCircle size={14} color={colors.white} />
                       <Text style={styles.actionText}>{t.inquiries.replyWhatsapp}</Text>
                     </TouchableOpacity>
                   )}
@@ -134,9 +137,9 @@ export function InquiriesScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
   card: {
     backgroundColor: COLORS.card,
     borderRadius: 12,
@@ -146,46 +149,47 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: 8,
   },
-  sender: { flex: 1, color: COLORS.white, fontSize: 14, fontWeight: '700' },
+  sender: { flex: 1, color: COLORS.heading, fontSize: 14, fontWeight: '700' as const },
   date: { color: COLORS.muted, fontSize: 11 },
-  vehicle: { color: COLORS.orange, fontSize: 12, fontWeight: '600' },
+  vehicle: { color: COLORS.orange, fontSize: 12, fontWeight: '600' as const },
   msgBox: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 10,
   },
   message: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 19 },
-  actionsRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
+  actionsRow: { flexDirection: 'row' as const, gap: 8, marginTop: 2 },
   callBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 6,
     height: 36,
     borderRadius: 8,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
+  callActionText: { color: COLORS.text, fontSize: 12, fontWeight: '700' as const },
   waBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 6,
     height: 36,
     borderRadius: 8,
     backgroundColor: '#16A34A',
   },
-  actionText: { color: COLORS.white, fontSize: 12, fontWeight: '700' },
-  empty: { padding: 32, alignItems: 'center' },
+  actionText: { color: COLORS.white, fontSize: 12, fontWeight: '700' as const },
+  empty: { padding: 32, alignItems: 'center' as const },
   emptyText: { color: COLORS.muted, fontSize: 14 },
 });

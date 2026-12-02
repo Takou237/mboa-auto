@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -14,8 +13,10 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import type { RootStackParamList } from '../navigation/types';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { VehicleSearchFilters } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DetailedSearch'>;
@@ -35,6 +36,8 @@ type PickerKind =
 export function DetailedSearchScreen({ navigation, route }: Props) {
   const { lang, t } = useLanguage();
   const { meta } = useMeta();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [filters, setFilters] = useState<VehicleSearchFilters>(
     route.params?.initialFilters ?? {},
   );
@@ -168,7 +171,7 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
         <Text style={styles.selectValue} numberOfLines={1}>
           {displayValue || t.common.all}
         </Text>
-        <ChevronDown size={16} color={COLORS.muted} />
+        <ChevronDown size={16} color={colors.muted} />
       </View>
     </TouchableOpacity>
   );
@@ -180,7 +183,7 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
         onBack={() => navigation.goBack()}
         rightElement={
           <TouchableOpacity onPress={() => setFilters({})} style={styles.resetBtn}>
-            <RotateCcw size={16} color={COLORS.orange} />
+            <RotateCcw size={16} color={colors.orange} />
           </TouchableOpacity>
         }
       />
@@ -192,7 +195,7 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
             value={filters.q ?? ''}
             onChangeText={(val) => updateField('q', val)}
             placeholder={t.search.keywordPlaceholder}
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={colors.muted}
             style={styles.textInput}
           />
         </View>
@@ -221,7 +224,7 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
                 onChangeText={(v) => updateField('price_min', v)}
                 keyboardType="numeric"
                 placeholder="0"
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.textInput}
               />
             </View>
@@ -232,7 +235,7 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
                 onChangeText={(v) => updateField('price_max', v)}
                 keyboardType="numeric"
                 placeholder="50 000 000"
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.textInput}
               />
             </View>
@@ -246,7 +249,7 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
                 onChangeText={(v) => updateField('year_min', v)}
                 keyboardType="numeric"
                 placeholder="2005"
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.textInput}
               />
             </View>
@@ -257,7 +260,7 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
                 onChangeText={(v) => updateField('year_max', v)}
                 keyboardType="numeric"
                 placeholder="2026"
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.textInput}
               />
             </View>
@@ -269,7 +272,7 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
             onChangeText={(v) => updateField('mileage_max', v)}
             keyboardType="numeric"
             placeholder="200000"
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={colors.muted}
             style={styles.textInput}
           />
         </View>
@@ -320,7 +323,7 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
           style={styles.applyBtn}
           onPress={() => navigation.navigate('SearchResults', { filters })}
         >
-          <Search size={18} color={COLORS.white} />
+          <Search size={18} color={colors.white} />
           <Text style={styles.applyText}>{t.search.applyFilters}</Text>
         </TouchableOpacity>
       </View>
@@ -341,7 +344,7 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
   resetBtn: {
     width: 36,
@@ -350,8 +353,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   scroll: { padding: 14, gap: 12, paddingBottom: 24 },
   card: {
@@ -362,10 +365,10 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 10,
   },
-  row2: { flexDirection: 'row', gap: 10 },
-  fieldLabel: { fontSize: 12, color: COLORS.muted, fontWeight: '600', marginBottom: 4 },
+  row2: { flexDirection: 'row' as const, gap: 10 },
+  fieldLabel: { fontSize: 12, color: COLORS.muted, fontWeight: '600' as const, marginBottom: 4 },
   textInput: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -375,7 +378,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   selectBox: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -383,11 +386,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   selectValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
   },
-  selectValue: { color: COLORS.text, fontSize: 14, fontWeight: '600', flex: 1 },
+  selectValue: { color: COLORS.text, fontSize: 14, fontWeight: '600' as const, flex: 1 },
   bottomBar: {
     padding: 14,
     backgroundColor: COLORS.surface,
@@ -398,10 +401,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.orange,
     borderRadius: 12,
     height: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 8,
   },
-  applyText: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
+  applyText: { color: COLORS.white, fontSize: 15, fontWeight: '800' as const },
 });

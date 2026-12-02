@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   FlatList,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -15,8 +14,10 @@ import { BookOpen, Search } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { AdviceArticle } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Advice'>;
@@ -30,6 +31,8 @@ const ADVICE_CATEGORIES = [
 
 export function AdviceScreen({ navigation }: Props) {
   const { lang, t } = useLanguage();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [articles, setArticles] = useState<AdviceArticle[]>([]);
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
@@ -66,12 +69,12 @@ export function AdviceScreen({ navigation }: Props) {
 
       <View style={styles.controls}>
         <View style={styles.searchBox}>
-          <Search size={16} color={COLORS.muted} />
+          <Search size={16} color={colors.muted} />
           <TextInput
             value={search}
             onChangeText={setSearch}
             placeholder={lang === 'fr' ? 'Rechercher un conseil...' : 'Search a tip...'}
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={colors.muted}
             style={styles.searchInput}
           />
         </View>
@@ -99,7 +102,7 @@ export function AdviceScreen({ navigation }: Props) {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.orange} size="large" />
+          <ActivityIndicator color={colors.orange} size="large" />
         </View>
       ) : (
         <FlatList
@@ -111,7 +114,7 @@ export function AdviceScreen({ navigation }: Props) {
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={styles.catRow}>
-                <BookOpen size={14} color={COLORS.orange} />
+                <BookOpen size={14} color={colors.orange} />
                 <Text style={styles.cat}>{getCategoryLabel(item.category)}</Text>
               </View>
               <Text style={styles.title}>{item.title}</Text>
@@ -131,9 +134,9 @@ export function AdviceScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
   controls: {
     paddingHorizontal: 14,
     paddingTop: 10,
@@ -144,10 +147,10 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.border,
   },
   searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -165,7 +168,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   pillActive: { backgroundColor: COLORS.orange, borderColor: COLORS.orange },
-  pillText: { color: COLORS.muted, fontSize: 12, fontWeight: '700' },
+  pillText: { color: COLORS.muted, fontSize: 12, fontWeight: '700' as const },
   pillTextActive: { color: COLORS.white },
   card: {
     backgroundColor: COLORS.card,
@@ -175,12 +178,12 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 6,
   },
-  catRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  cat: { color: COLORS.orange, fontSize: 11, fontWeight: '800' },
-  title: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
-  summary: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
+  catRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
+  cat: { color: COLORS.orange, fontSize: 11, fontWeight: '800' as const },
+  title: { color: COLORS.heading, fontSize: 15, fontWeight: '800' as const },
+  summary: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' as const },
   divider: { height: 1, backgroundColor: COLORS.border, marginVertical: 4 },
   content: { color: COLORS.muted, fontSize: 13, lineHeight: 19 },
-  empty: { padding: 32, alignItems: 'center' },
+  empty: { padding: 32, alignItems: 'center' as const },
   emptyText: { color: COLORS.muted, fontSize: 14 },
 });

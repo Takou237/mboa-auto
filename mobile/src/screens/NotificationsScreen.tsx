@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -15,8 +14,10 @@ import { formatDate } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useNotifications } from '../providers/NotificationsProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { UserNotification } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
@@ -24,6 +25,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 export function NotificationsScreen({ navigation }: Props) {
   const { lang, t } = useLanguage();
   const { refreshNotifications } = useNotifications();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [items, setItems] = useState<UserNotification[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -65,14 +68,14 @@ export function NotificationsScreen({ navigation }: Props) {
         onBack={() => navigation.goBack()}
         rightElement={
           <TouchableOpacity onPress={markAll} style={styles.markAllBtn}>
-            <CheckCheck size={18} color={COLORS.orange} />
+            <CheckCheck size={18} color={colors.orange} />
           </TouchableOpacity>
         }
       />
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.orange} size="large" />
+          <ActivityIndicator color={colors.orange} size="large" />
         </View>
       ) : (
         <FlatList
@@ -102,9 +105,9 @@ export function NotificationsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
   markAllBtn: {
     width: 36,
     height: 36,
@@ -112,8 +115,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   card: {
     backgroundColor: COLORS.card,
@@ -127,9 +130,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.orange,
     backgroundColor: COLORS.orangeSoft,
   },
-  title: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
+  title: { color: COLORS.heading, fontSize: 14, fontWeight: '700' as const },
   body: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 19 },
   date: { color: COLORS.muted, fontSize: 11, marginTop: 2 },
-  empty: { padding: 32, alignItems: 'center' },
+  empty: { padding: 32, alignItems: 'center' as const },
   emptyText: { color: COLORS.muted, fontSize: 14 },
 });

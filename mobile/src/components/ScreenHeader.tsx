@@ -1,7 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
+import { useTheme } from '../providers/ThemeProvider';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 
 interface ScreenHeaderProps {
   title: string;
@@ -16,12 +18,15 @@ export function ScreenHeader({
   onBack,
   rightElement,
 }: ScreenHeaderProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.container}>
       <View style={styles.left}>
         {onBack && (
           <TouchableOpacity onPress={onBack} style={styles.backBtn} hitSlop={8}>
-            <ChevronLeft size={22} color={COLORS.text} />
+            <ChevronLeft size={22} color={colors.text} />
           </TouchableOpacity>
         )}
         <View style={{ flex: 1 }}>
@@ -40,11 +45,11 @@ export function ScreenHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 14,
     paddingVertical: 12,
     backgroundColor: COLORS.surface,
@@ -52,8 +57,8 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.border,
   },
   left: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     flex: 1,
     gap: 8,
   },
@@ -64,12 +69,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   title: {
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     color: COLORS.text,
   },
   subtitle: {

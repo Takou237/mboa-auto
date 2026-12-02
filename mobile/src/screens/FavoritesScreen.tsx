@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -18,8 +17,10 @@ import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useFavorites } from '../providers/FavoritesProvider';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { favoritesService } from '../services/favoritesService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { SavedSearch, Vehicle } from '../types';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -29,6 +30,8 @@ export function FavoritesScreen() {
   const { token } = useAuth();
   const { t } = useLanguage();
   const { favoriteIds } = useFavorites();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [tab, setTab] = useState<'vehicles' | 'searches'>('vehicles');
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -96,7 +99,7 @@ export function FavoritesScreen() {
           style={[styles.tab, tab === 'vehicles' && styles.tabActive]}
           onPress={() => setTab('vehicles')}
         >
-          <Heart size={15} color={tab === 'vehicles' ? COLORS.white : COLORS.muted} />
+          <Heart size={15} color={tab === 'vehicles' ? colors.white : colors.muted} />
           <Text style={[styles.tabText, tab === 'vehicles' && styles.tabTextActive]}>
             {t.favorites.savedVehicles} ({vehicles.length})
           </Text>
@@ -106,7 +109,7 @@ export function FavoritesScreen() {
           style={[styles.tab, tab === 'searches' && styles.tabActive]}
           onPress={() => setTab('searches')}
         >
-          <Bookmark size={15} color={tab === 'searches' ? COLORS.white : COLORS.muted} />
+          <Bookmark size={15} color={tab === 'searches' ? colors.white : colors.muted} />
           <Text style={[styles.tabText, tab === 'searches' && styles.tabTextActive]}>
             {t.favorites.savedSearches} ({searches.length})
           </Text>
@@ -115,7 +118,7 @@ export function FavoritesScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.orange} size="large" />
+          <ActivityIndicator color={colors.orange} size="large" />
         </View>
       ) : tab === 'vehicles' ? (
         <FlatList
@@ -162,14 +165,14 @@ export function FavoritesScreen() {
                   })
                 }
               >
-                <Play size={14} color={COLORS.white} />
+                <Play size={14} color={colors.white} />
                 <Text style={styles.runBtnText}>{t.favorites.runSearch}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.delBtn}
                 onPress={() => handleDeleteSearch(item.id)}
               >
-                <Trash2 size={16} color={COLORS.red} />
+                <Trash2 size={16} color={colors.red} />
               </TouchableOpacity>
             </View>
           )}
@@ -184,18 +187,18 @@ export function FavoritesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
   guestBox: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     padding: 28,
     gap: 10,
   },
-  guestTitle: { color: COLORS.white, fontSize: 18, fontWeight: '800', marginTop: 6 },
-  guestSub: { color: COLORS.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  guestTitle: { color: COLORS.heading, fontSize: 18, fontWeight: '800' as const, marginTop: 6 },
+  guestSub: { color: COLORS.muted, fontSize: 14, textAlign: 'center' as const, lineHeight: 20 },
   loginBtn: {
     marginTop: 8,
     backgroundColor: COLORS.orange,
@@ -203,9 +206,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
   },
-  loginBtnText: { color: COLORS.white, fontWeight: '700', fontSize: 15 },
+  loginBtnText: { color: COLORS.white, fontWeight: '700' as const, fontSize: 15 },
   tabs: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     margin: 14,
     marginBottom: 4,
     backgroundColor: COLORS.card,
@@ -216,21 +219,21 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 6,
     paddingVertical: 10,
     borderRadius: 9,
   },
   tabActive: { backgroundColor: COLORS.orange },
-  tabText: { color: COLORS.muted, fontWeight: '600', fontSize: 13 },
-  tabTextActive: { color: COLORS.white, fontWeight: '700' },
-  empty: { padding: 32, alignItems: 'center' },
-  emptyText: { color: COLORS.muted, fontSize: 14, textAlign: 'center' },
+  tabText: { color: COLORS.muted, fontWeight: '600' as const, fontSize: 13 },
+  tabTextActive: { color: COLORS.white, fontWeight: '700' as const },
+  empty: { padding: 32, alignItems: 'center' as const },
+  emptyText: { color: COLORS.muted, fontSize: 14, textAlign: 'center' as const },
   searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 10,
     backgroundColor: COLORS.card,
     borderRadius: 12,
@@ -238,18 +241,18 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 12,
   },
-  searchName: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
+  searchName: { color: COLORS.heading, fontSize: 14, fontWeight: '700' as const },
   searchMeta: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
   runBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 4,
     backgroundColor: COLORS.orange,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,
   },
-  runBtnText: { color: COLORS.white, fontSize: 12, fontWeight: '700' },
+  runBtnText: { color: COLORS.white, fontSize: 12, fontWeight: '700' as const },
   delBtn: {
     padding: 8,
     borderRadius: 8,

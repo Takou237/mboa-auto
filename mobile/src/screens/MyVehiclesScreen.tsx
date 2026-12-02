@@ -5,7 +5,6 @@ import {
   FlatList,
   Image,
   Modal,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -22,8 +21,10 @@ import { formatFcfa } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { vehicleService } from '../services/vehicleService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Vehicle } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyVehicles'>;
@@ -31,6 +32,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'MyVehicles'>;
 export function MyVehiclesScreen({ navigation }: Props) {
   const { t } = useLanguage();
   const { meta } = useMeta();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -137,12 +140,12 @@ export function MyVehiclesScreen({ navigation }: Props) {
 
   const getStatusBadge = (s: Vehicle['status']) => {
     if (s === 'sold') {
-      return { label: t.listings.statusSold, bg: COLORS.redSoft, color: COLORS.red };
+      return { label: t.listings.statusSold, bg: colors.redSoft, color: colors.red };
     }
     if (s === 'draft') {
-      return { label: t.listings.statusDraft, bg: COLORS.surface, color: COLORS.muted };
+      return { label: t.listings.statusDraft, bg: colors.inputBg, color: colors.muted };
     }
-    return { label: t.listings.statusActive, bg: COLORS.emeraldSoft, color: COLORS.emerald };
+    return { label: t.listings.statusActive, bg: colors.emeraldSoft, color: colors.emerald };
   };
 
   return (
@@ -150,7 +153,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
       <ScreenHeader title={t.account.myVehicles} onBack={() => navigation.goBack()} />
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.orange} size="large" />
+          <ActivityIndicator color={colors.orange} size="large" />
         </View>
       ) : (
         <FlatList
@@ -192,16 +195,16 @@ export function MyVehiclesScreen({ navigation }: Props) {
                     style={styles.soldBtn}
                     onPress={() => handleToggleSold(item)}
                   >
-                    <CheckCircle2 size={14} color={COLORS.emerald} />
+                    <CheckCircle2 size={14} color={colors.emerald} />
                     <Text style={styles.soldBtnText}>
                       {item.status === 'sold' ? t.listings.reactivate : t.listings.markSold}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.iconBtn} onPress={() => openEdit(item)}>
-                    <Pencil size={16} color={COLORS.text} />
+                    <Pencil size={16} color={colors.text} />
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.delBtn} onPress={() => handleDelete(item.id)}>
-                    <Trash2 size={16} color={COLORS.red} />
+                    <Trash2 size={16} color={colors.red} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -227,7 +230,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t.listings.editTitle}</Text>
               <TouchableOpacity onPress={() => setEditing(null)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
 
@@ -235,7 +238,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
             <TextInput
               value={title}
               onChangeText={setTitle}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
 
@@ -246,7 +249,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
                   value={priceFcfa}
                   onChangeText={setPriceFcfa}
                   keyboardType="numeric"
-                  placeholderTextColor={COLORS.muted}
+                  placeholderTextColor={colors.muted}
                   style={styles.input}
                 />
               </View>
@@ -257,7 +260,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
                   onPress={() => setCityPickerOpen(true)}
                 >
                   <Text style={styles.selectVal}>{city}</Text>
-                  <ChevronDown size={15} color={COLORS.muted} />
+                  <ChevronDown size={15} color={colors.muted} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -266,7 +269,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
             <TextInput
               value={neighborhood}
               onChangeText={setNeighborhood}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
 
@@ -300,7 +303,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
               onChangeText={setDescription}
               multiline
               numberOfLines={3}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={[styles.input, { height: 78, textAlignVertical: 'top', paddingTop: 10 }]}
             />
 
@@ -310,7 +313,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
               disabled={saving}
             >
               {saving ? (
-                <ActivityIndicator color={COLORS.white} />
+                <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
@@ -332,9 +335,9 @@ export function MyVehiclesScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
   card: {
     backgroundColor: COLORS.card,
     borderRadius: 12,
@@ -343,17 +346,17 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 10,
   },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  thumb: { width: 76, height: 60, borderRadius: 8, backgroundColor: COLORS.surface },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { flex: 1, color: COLORS.white, fontSize: 14, fontWeight: '700' },
+  cardTop: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12 },
+  thumb: { width: 76, height: 60, borderRadius: 8, backgroundColor: COLORS.inputBg },
+  titleRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
+  title: { flex: 1, color: COLORS.heading, fontSize: 14, fontWeight: '700' as const },
   badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  badgeText: { fontSize: 10, fontWeight: '800' },
-  price: { color: COLORS.orange, fontSize: 14, fontWeight: '800' },
+  badgeText: { fontSize: 10, fontWeight: '800' as const },
+  price: { color: COLORS.orange, fontSize: 14, fontWeight: '800' as const },
   meta: { color: COLORS.muted, fontSize: 12 },
   actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
@@ -361,41 +364,41 @@ const styles = StyleSheet.create({
   },
   soldBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 6,
     height: 36,
     borderRadius: 8,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  soldBtnText: { color: COLORS.text, fontSize: 12, fontWeight: '700' },
+  soldBtnText: { color: COLORS.text, fontSize: 12, fontWeight: '700' as const },
   iconBtn: {
     width: 36,
     height: 36,
     borderRadius: 8,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   delBtn: {
     width: 36,
     height: 36,
     borderRadius: 8,
     backgroundColor: COLORS.redSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  empty: { padding: 32, alignItems: 'center' },
+  empty: { padding: 32, alignItems: 'center' as const },
   emptyText: { color: COLORS.muted, fontSize: 14 },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.65)',
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-end' as const,
   },
   modalCard: {
     backgroundColor: COLORS.card,
@@ -407,16 +410,16 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     marginBottom: 4,
   },
-  modalTitle: { color: COLORS.white, fontSize: 16, fontWeight: '800' },
-  fieldLabel: { color: COLORS.muted, fontSize: 11, fontWeight: '700', marginTop: 2 },
-  row2: { flexDirection: 'row', gap: 8 },
+  modalTitle: { color: COLORS.heading, fontSize: 16, fontWeight: '800' as const },
+  fieldLabel: { color: COLORS.muted, fontSize: 11, fontWeight: '700' as const, marginTop: 2 },
+  row2: { flexDirection: 'row' as const, gap: 8 },
   input: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -426,38 +429,38 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   selectBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.surface,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    backgroundColor: COLORS.inputBg,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
     height: 42,
     paddingHorizontal: 12,
   },
-  selectVal: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  statusRow: { flexDirection: 'row', gap: 8 },
+  selectVal: { color: COLORS.text, fontSize: 14, fontWeight: '600' as const },
+  statusRow: { flexDirection: 'row' as const, gap: 8 },
   statusPill: {
     flex: 1,
     height: 36,
     borderRadius: 8,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   statusPillActive: { borderColor: COLORS.orange, backgroundColor: COLORS.orangeSoft },
-  statusPillText: { color: COLORS.muted, fontSize: 12, fontWeight: '600' },
-  statusPillTextActive: { color: COLORS.orange, fontWeight: '700' },
+  statusPillText: { color: COLORS.muted, fontSize: 12, fontWeight: '600' as const },
+  statusPillTextActive: { color: COLORS.orange, fontWeight: '700' as const },
   saveBtn: {
     backgroundColor: COLORS.orange,
     borderRadius: 10,
     height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     marginTop: 6,
   },
-  saveBtnText: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
+  saveBtnText: { color: COLORS.white, fontSize: 14, fontWeight: '800' as const },
 });

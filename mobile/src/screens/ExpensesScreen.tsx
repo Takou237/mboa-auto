@@ -4,7 +4,6 @@ import {
   Alert,
   FlatList,
   Modal,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -19,8 +18,10 @@ import { formatDate, formatFcfa } from '../lib/format';
 import { getExpenseCategories, getExpenseCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Expense, ParkVehicle } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Expenses'>;
@@ -28,6 +29,8 @@ type PickerKind = 'add_cat' | 'add_veh' | 'filter_cat' | 'filter_veh' | null;
 
 export function ExpensesScreen({ navigation }: Props) {
   const { lang, t } = useLanguage();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
   const [summary, setSummary] = useState({ total_all_fcfa: 0, total_month_fcfa: 0, count: 0 });
@@ -134,7 +137,7 @@ export function ExpensesScreen({ navigation }: Props) {
         onBack={() => navigation.goBack()}
         rightElement={
           <TouchableOpacity style={styles.addBtn} onPress={() => setModalOpen(true)}>
-            <Plus size={18} color={COLORS.white} />
+            <Plus size={18} color={colors.white} />
           </TouchableOpacity>
         }
       />
@@ -143,7 +146,7 @@ export function ExpensesScreen({ navigation }: Props) {
       <View style={styles.kpiRow}>
         <View style={styles.kpiCard}>
           <Text style={styles.kpiLabel}>{lang === 'fr' ? 'Ce mois' : 'This month'}</Text>
-          <Text style={[styles.kpiVal, { color: COLORS.orange }]} numberOfLines={1}>
+          <Text style={[styles.kpiVal, { color: colors.orange }]} numberOfLines={1}>
             {formatFcfa(summary.total_month_fcfa)}
           </Text>
         </View>
@@ -172,7 +175,7 @@ export function ExpensesScreen({ navigation }: Props) {
                 ? 'Toutes catégories'
                 : 'All categories'}
           </Text>
-          <ChevronDown size={14} color={COLORS.muted} />
+          <ChevronDown size={14} color={colors.muted} />
         </TouchableOpacity>
         {parkVehicles.length > 0 && (
           <TouchableOpacity
@@ -186,14 +189,14 @@ export function ExpensesScreen({ navigation }: Props) {
                   ? 'Tous véhicules'
                   : 'All vehicles'}
             </Text>
-            <ChevronDown size={14} color={COLORS.muted} />
+            <ChevronDown size={14} color={colors.muted} />
           </TouchableOpacity>
         )}
       </View>
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.orange} size="large" />
+          <ActivityIndicator color={colors.orange} size="large" />
         </View>
       ) : (
         <FlatList
@@ -216,7 +219,7 @@ export function ExpensesScreen({ navigation }: Props) {
                 </View>
                 <Text style={styles.amount}>{formatFcfa(item.amount_fcfa)}</Text>
                 <TouchableOpacity onPress={() => handleDelete(item.id)}>
-                  <Trash2 size={16} color={COLORS.red} />
+                  <Trash2 size={16} color={colors.red} />
                 </TouchableOpacity>
               </View>
             );
@@ -237,18 +240,18 @@ export function ExpensesScreen({ navigation }: Props) {
                 {lang === 'fr' ? 'Nouvelle dépense' : 'New expense'}
               </Text>
               <TouchableOpacity onPress={() => setModalOpen(false)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
             <TouchableOpacity style={[styles.input, styles.selectRow]} onPress={() => setPicker('add_cat')}>
-              <Text style={{ color: COLORS.text }}>
+              <Text style={{ color: colors.text }}>
                 {lang === 'fr' ? 'Catégorie' : 'Category'}: {getExpenseCategoryLabel(category, lang)}
               </Text>
-              <ChevronDown size={16} color={COLORS.muted} />
+              <ChevronDown size={16} color={colors.muted} />
             </TouchableOpacity>
             {parkVehicles.length > 0 && (
               <TouchableOpacity style={[styles.input, styles.selectRow]} onPress={() => setPicker('add_veh')}>
-                <Text style={{ color: COLORS.text }}>
+                <Text style={{ color: colors.text }}>
                   {lang === 'fr' ? 'Véhicule' : 'Vehicle'}:{' '}
                   {selectedAddVehicle
                     ? `${selectedAddVehicle.brand_name} ${selectedAddVehicle.model_name}`
@@ -256,14 +259,14 @@ export function ExpensesScreen({ navigation }: Props) {
                       ? 'Optionnel'
                       : 'Optional'}
                 </Text>
-                <ChevronDown size={16} color={COLORS.muted} />
+                <ChevronDown size={16} color={colors.muted} />
               </TouchableOpacity>
             )}
             <TextInput
               value={title}
               onChangeText={setTitle}
               placeholder={lang === 'fr' ? 'Libellé (ex: Plein carburant) *' : 'Label (e.g. Fuel fill-up) *'}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -272,14 +275,14 @@ export function ExpensesScreen({ navigation }: Props) {
                 onChangeText={setAmount}
                 placeholder={lang === 'fr' ? 'Montant FCFA *' : 'Amount FCFA *'}
                 keyboardType="numeric"
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={[styles.input, { flex: 1 }]}
               />
               <TextInput
                 value={expenseDate}
                 onChangeText={setExpenseDate}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={[styles.input, { flex: 1 }]}
               />
             </View>
@@ -287,12 +290,12 @@ export function ExpensesScreen({ navigation }: Props) {
               value={notes}
               onChangeText={setNotes}
               placeholder={lang === 'fr' ? 'Note (optionnel)' : 'Note (optional)'}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TouchableOpacity style={styles.saveBtn} onPress={handleAdd} disabled={saving}>
               {saving ? (
-                <ActivityIndicator color={COLORS.white} />
+                <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
@@ -336,19 +339,19 @@ export function ExpensesScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
   addBtn: {
     width: 36,
     height: 36,
     borderRadius: 10,
     backgroundColor: COLORS.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   kpiRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
     paddingHorizontal: 14,
     paddingTop: 10,
@@ -362,19 +365,19 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 3,
   },
-  kpiLabel: { color: COLORS.muted, fontSize: 11, fontWeight: '600' },
-  kpiVal: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
+  kpiLabel: { color: COLORS.muted, fontSize: 11, fontWeight: '600' as const },
+  kpiVal: { color: COLORS.heading, fontSize: 13, fontWeight: '800' as const },
   filterRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
     paddingHorizontal: 14,
     paddingTop: 10,
   },
   filterChip: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -383,10 +386,10 @@ const styles = StyleSheet.create({
     height: 38,
     gap: 6,
   },
-  filterChipText: { color: COLORS.text, fontSize: 12, fontWeight: '600', flex: 1 },
+  filterChipText: { color: COLORS.text, fontSize: 12, fontWeight: '600' as const, flex: 1 },
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 10,
     backgroundColor: COLORS.card,
     borderRadius: 12,
@@ -394,13 +397,13 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 14,
   },
-  cat: { color: COLORS.orange, fontSize: 11, fontWeight: '700' },
-  title: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
+  cat: { color: COLORS.orange, fontSize: 11, fontWeight: '700' as const },
+  title: { color: COLORS.heading, fontSize: 14, fontWeight: '700' as const },
   date: { color: COLORS.muted, fontSize: 11, marginTop: 2 },
-  amount: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
-  empty: { padding: 32, alignItems: 'center' },
+  amount: { color: COLORS.heading, fontSize: 14, fontWeight: '800' as const },
+  empty: { padding: 32, alignItems: 'center' as const },
   emptyText: { color: COLORS.muted, fontSize: 14 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' as const },
   modalCard: {
     backgroundColor: COLORS.card,
     borderTopLeftRadius: 20,
@@ -408,10 +411,10 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10,
   },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  modalTitle: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
+  rowBetween: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const },
+  modalTitle: { color: COLORS.heading, fontSize: 16, fontWeight: '700' as const },
   input: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -421,16 +424,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   selectRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
   },
   saveBtn: {
     backgroundColor: COLORS.orange,
     borderRadius: 12,
     height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' as const },
 });

@@ -5,7 +5,6 @@ import {
   Modal,
   ScrollView,
   Share,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -24,8 +23,11 @@ import {
   Globe,
   LogOut,
   Mail,
+  Moon,
   Pencil,
   Share2,
+  Smartphone,
+  Sun,
   User as UserIcon,
   Wallet,
   Wrench,
@@ -39,9 +41,11 @@ import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
 import { useNotifications } from '../providers/NotificationsProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { authService } from '../services/authService';
-import { COLORS } from '../theme/colors';
-import type { User } from '../types';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
+import type { ThemeMode, User } from '../types';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -51,6 +55,8 @@ export function AccountScreen() {
   const { lang, setLang, t } = useLanguage();
   const { meta } = useMeta();
   const { unreadCount } = useNotifications();
+  const { themeMode, setThemeMode, colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [editOpen, setEditOpen] = useState(false);
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
@@ -151,22 +157,22 @@ export function AccountScreen() {
                     <Text style={styles.codeText}>
                       {t.account.clientCode}: {user.client_code}
                     </Text>
-                    <Share2 size={12} color="#C4B5FD" />
+                    <Share2 size={12} color={colors.purple} />
                   </TouchableOpacity>
                 )}
               </View>
               <TouchableOpacity style={styles.editIconBtn} onPress={openEditProfile}>
-                <Pencil size={16} color={COLORS.orange} />
+                <Pencil size={16} color={colors.orange} />
               </TouchableOpacity>
             </View>
             <TouchableOpacity style={styles.editProfileBtn} onPress={openEditProfile}>
-              <Pencil size={14} color={COLORS.text} />
+              <Pencil size={14} color={colors.text} />
               <Text style={styles.editProfileBtnText}>{t.account.editProfile}</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.guestCard}>
-            <UserIcon size={36} color={COLORS.orange} />
+            <UserIcon size={36} color={colors.orange} />
             <Text style={styles.guestTitle}>{t.account.guestTitle}</Text>
             <Text style={styles.guestSub}>{t.account.guestSub}</Text>
             <View style={styles.authBtns}>
@@ -189,7 +195,7 @@ export function AccountScreen() {
         {/* Language Selector (FR / EN) */}
         <View style={styles.section}>
           <View style={styles.langHeader}>
-            <Globe size={16} color={COLORS.orange} />
+            <Globe size={16} color={colors.orange} />
             <Text style={styles.sectionTitle}>{t.account.language}</Text>
           </View>
           <View style={styles.langRow}>
@@ -209,6 +215,39 @@ export function AccountScreen() {
                 🇬🇧 {t.account.english}
               </Text>
             </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Theme Selector (System / Dark / Light) */}
+        <View style={styles.section}>
+          <View style={styles.langHeader}>
+            <Sun size={16} color={colors.orange} />
+            <Text style={styles.sectionTitle}>{t.account.theme}</Text>
+          </View>
+          <View style={styles.langRow}>
+            {(
+              [
+                { mode: 'system', label: t.account.themeSystem, Icon: Smartphone },
+                { mode: 'dark', label: t.account.themeDark, Icon: Moon },
+                { mode: 'light', label: t.account.themeLight, Icon: Sun },
+              ] as {
+                mode: ThemeMode;
+                label: string;
+                Icon: React.ComponentType<{ size?: number; color?: string }>;
+              }[]
+            ).map(({ mode, label, Icon }) => {
+              const active = themeMode === mode;
+              return (
+                <TouchableOpacity
+                  key={mode}
+                  style={[styles.langBtn, styles.themeBtn, active && styles.langBtnActive]}
+                  onPress={() => setThemeMode(mode)}
+                >
+                  <Icon size={14} color={active ? colors.orange : colors.muted} />
+                  <Text style={[styles.langText, active && styles.langTextActive]}>{label}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
 
@@ -261,7 +300,7 @@ export function AccountScreen() {
 
             {token && (
               <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-                <LogOut size={18} color={COLORS.red} />
+                <LogOut size={18} color={colors.red} />
                 <Text style={styles.logoutText}>{t.account.logout}</Text>
               </TouchableOpacity>
             )}
@@ -275,7 +314,7 @@ export function AccountScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t.account.editProfile}</Text>
               <TouchableOpacity onPress={() => setEditOpen(false)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
 
@@ -304,7 +343,7 @@ export function AccountScreen() {
               value={name}
               onChangeText={setName}
               placeholder={t.auth.fullName}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
 
@@ -315,7 +354,7 @@ export function AccountScreen() {
                   value={companyName}
                   onChangeText={setCompanyName}
                   placeholder={t.auth.companyName}
-                  placeholderTextColor={COLORS.muted}
+                  placeholderTextColor={colors.muted}
                   style={styles.input}
                 />
               </>
@@ -328,7 +367,7 @@ export function AccountScreen() {
                   value={phone}
                   onChangeText={setPhone}
                   placeholder="+237 6XX XX XX XX"
-                  placeholderTextColor={COLORS.muted}
+                  placeholderTextColor={colors.muted}
                   keyboardType="phone-pad"
                   style={styles.input}
                 />
@@ -339,7 +378,7 @@ export function AccountScreen() {
                   value={whatsapp}
                   onChangeText={setWhatsapp}
                   placeholder="2376XXXXXXXX"
-                  placeholderTextColor={COLORS.muted}
+                  placeholderTextColor={colors.muted}
                   keyboardType="phone-pad"
                   style={styles.input}
                 />
@@ -349,7 +388,7 @@ export function AccountScreen() {
             <Text style={styles.fieldLabel}>{t.auth.city}</Text>
             <TouchableOpacity style={styles.selectBox} onPress={() => setCityPickerOpen(true)}>
               <Text style={styles.selectVal}>{city}</Text>
-              <ChevronDown size={16} color={COLORS.muted} />
+              <ChevronDown size={16} color={colors.muted} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -358,7 +397,7 @@ export function AccountScreen() {
               disabled={savingProfile}
             >
               {savingProfile ? (
-                <ActivityIndicator color={COLORS.white} />
+                <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
@@ -391,10 +430,13 @@ function MenuRow({
   badge?: string;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <TouchableOpacity style={styles.menuRow} onPress={onPress}>
       <View style={styles.menuLeft}>
-        <Icon size={18} color={COLORS.orange} />
+        <Icon size={18} color={colors.orange} />
         <Text style={styles.menuLabel}>{label}</Text>
       </View>
       <View style={styles.menuRight}>
@@ -403,13 +445,13 @@ function MenuRow({
             <Text style={styles.badgeText}>{badge}</Text>
           </View>
         )}
-        <ChevronRight size={18} color={COLORS.muted} />
+        <ChevronRight size={18} color={colors.muted} />
       </View>
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
   scroll: { padding: 14, gap: 14, paddingBottom: 32 },
   profileCard: {
@@ -420,42 +462,42 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 12,
   },
-  profileTopRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  profileTopRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12 },
   editIconBtn: {
     width: 34,
     height: 34,
     borderRadius: 9,
     backgroundColor: COLORS.orangeSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   editProfileBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 8,
     height: 38,
     borderRadius: 9,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  editProfileBtnText: { color: COLORS.text, fontSize: 13, fontWeight: '700' },
+  editProfileBtnText: { color: COLORS.text, fontSize: 13, fontWeight: '700' as const },
   avatar: {
     width: 54,
     height: 54,
     borderRadius: 27,
     backgroundColor: COLORS.orangeSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  avatarText: { color: COLORS.orange, fontSize: 22, fontWeight: '900' },
-  userName: { color: COLORS.white, fontSize: 17, fontWeight: '800' },
+  avatarText: { color: COLORS.orange, fontSize: 22, fontWeight: '900' as const },
+  userName: { color: COLORS.heading, fontSize: 17, fontWeight: '800' as const },
   userMeta: { color: COLORS.muted, fontSize: 13, marginTop: 2 },
   codeBadge: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
+    alignSelf: 'flex-start' as const,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 6,
     marginTop: 6,
     backgroundColor: COLORS.purpleSoft,
@@ -463,39 +505,39 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
   },
-  codeText: { color: '#C4B5FD', fontSize: 12, fontWeight: '700' },
+  codeText: { color: COLORS.purple, fontSize: 12, fontWeight: '700' as const },
   guestCard: {
     backgroundColor: COLORS.card,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 20,
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: 8,
   },
-  guestTitle: { color: COLORS.white, fontSize: 17, fontWeight: '800', marginTop: 4 },
-  guestSub: { color: COLORS.muted, fontSize: 13, textAlign: 'center', lineHeight: 19 },
-  authBtns: { flexDirection: 'row', gap: 10, marginTop: 8, width: '100%' },
+  guestTitle: { color: COLORS.heading, fontSize: 17, fontWeight: '800' as const, marginTop: 4 },
+  guestSub: { color: COLORS.muted, fontSize: 13, textAlign: 'center' as const, lineHeight: 19 },
+  authBtns: { flexDirection: 'row' as const, gap: 10, marginTop: 8, width: '100%' as const },
   primaryBtn: {
     flex: 1,
     backgroundColor: COLORS.orange,
     height: 44,
     borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  primaryBtnText: { color: COLORS.white, fontWeight: '700', fontSize: 14 },
+  primaryBtnText: { color: COLORS.white, fontWeight: '700' as const, fontSize: 14 },
   secondaryBtn: {
     flex: 1,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     height: 44,
     borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  secondaryBtnText: { color: COLORS.text, fontWeight: '700', fontSize: 14 },
+  secondaryBtnText: { color: COLORS.text, fontWeight: '700' as const, fontSize: 14 },
   section: {
     backgroundColor: COLORS.card,
     borderRadius: 14,
@@ -504,27 +546,28 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
-  langHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  sectionTitle: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
-  langRow: { flexDirection: 'row', gap: 10 },
+  langHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  sectionTitle: { color: COLORS.heading, fontSize: 14, fontWeight: '700' as const },
+  langRow: { flexDirection: 'row' as const, gap: 8 },
   langBtn: {
     flex: 1,
     height: 42,
     borderRadius: 10,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
+  themeBtn: { flexDirection: 'row' as const, gap: 6 },
   langBtnActive: { borderColor: COLORS.orange, backgroundColor: COLORS.orangeSoft },
-  langText: { color: COLORS.muted, fontSize: 13, fontWeight: '600' },
-  langTextActive: { color: COLORS.orange, fontWeight: '700' },
+  langText: { color: COLORS.muted, fontSize: 13, fontWeight: '600' as const },
+  langTextActive: { color: COLORS.orange, fontWeight: '700' as const },
   groupHeading: {
     color: COLORS.muted,
     fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
+    fontWeight: '700' as const,
+    textTransform: 'uppercase' as const,
     marginLeft: 4,
   },
   menuCard: {
@@ -532,31 +575,31 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
   },
   menuRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 14,
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  menuLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  menuLabel: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  menuRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  menuLeft: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12 },
+  menuLabel: { color: COLORS.text, fontSize: 14, fontWeight: '600' as const },
+  menuRight: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   badge: {
     backgroundColor: COLORS.orange,
     borderRadius: 10,
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
-  badgeText: { color: COLORS.white, fontSize: 11, fontWeight: '800' },
+  badgeText: { color: COLORS.white, fontSize: 11, fontWeight: '800' as const },
   logoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 8,
     backgroundColor: COLORS.redSoft,
     borderRadius: 12,
@@ -564,11 +607,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(239,68,68,0.35)',
   },
-  logoutText: { color: COLORS.red, fontSize: 14, fontWeight: '700' },
+  logoutText: { color: COLORS.red, fontSize: 14, fontWeight: '700' as const },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.65)',
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-end' as const,
   },
   modalCard: {
     backgroundColor: COLORS.card,
@@ -580,30 +623,30 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     marginBottom: 4,
   },
-  modalTitle: { color: COLORS.white, fontSize: 16, fontWeight: '800' },
-  fieldLabel: { color: COLORS.muted, fontSize: 11, fontWeight: '700', marginTop: 2 },
-  typeRow: { flexDirection: 'row', gap: 8 },
+  modalTitle: { color: COLORS.heading, fontSize: 16, fontWeight: '800' as const },
+  fieldLabel: { color: COLORS.muted, fontSize: 11, fontWeight: '700' as const, marginTop: 2 },
+  typeRow: { flexDirection: 'row' as const, gap: 8 },
   typeBtn: {
     flex: 1,
     height: 38,
     borderRadius: 9,
     borderWidth: 1,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: COLORS.inputBg,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   typeBtnActive: { borderColor: COLORS.orange, backgroundColor: COLORS.orangeSoft },
-  typeText: { color: COLORS.muted, fontSize: 13, fontWeight: '600' },
-  typeTextActive: { color: COLORS.orange, fontWeight: '700' },
-  row2: { flexDirection: 'row', gap: 8 },
+  typeText: { color: COLORS.muted, fontSize: 13, fontWeight: '600' as const },
+  typeTextActive: { color: COLORS.orange, fontWeight: '700' as const },
+  row2: { flexDirection: 'row' as const, gap: 8 },
   input: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -613,24 +656,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   selectBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.surface,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    backgroundColor: COLORS.inputBg,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
     height: 44,
     paddingHorizontal: 12,
   },
-  selectVal: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
+  selectVal: { color: COLORS.text, fontSize: 14, fontWeight: '600' as const },
   saveBtn: {
     backgroundColor: COLORS.orange,
     borderRadius: 10,
     height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     marginTop: 6,
   },
-  saveBtnText: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
+  saveBtnText: { color: COLORS.white, fontSize: 14, fontWeight: '800' as const },
 });

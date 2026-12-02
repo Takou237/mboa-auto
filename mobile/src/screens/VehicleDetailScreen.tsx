@@ -8,7 +8,6 @@ import {
   Linking,
   Modal,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -47,8 +46,10 @@ import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useFavorites } from '../providers/FavoritesProvider';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { vehicleService } from '../services/vehicleService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Vehicle } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'VehicleDetail'>;
@@ -59,6 +60,8 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
   const { lang, t } = useLanguage();
   const { user } = useAuth();
   const { favoriteIds, toggleFavorite } = useFavorites();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [similar, setSimilar] = useState<Vehicle[]>([]);
@@ -152,7 +155,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
       <SafeAreaView style={styles.safe} edges={['top']}>
         <ScreenHeader title="" onBack={() => navigation.goBack()} />
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.orange} />
+          <ActivityIndicator size="large" color={colors.orange} />
         </View>
       </SafeAreaView>
     );
@@ -188,8 +191,8 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
           <TouchableOpacity onPress={handleToggleFav} style={styles.favHeaderBtn}>
             <Heart
               size={20}
-              color={isFav ? COLORS.orange : COLORS.text}
-              fill={isFav ? COLORS.orange : 'transparent'}
+              color={isFav ? colors.orange : colors.text}
+              fill={isFav ? colors.orange : 'transparent'}
             />
           </TouchableOpacity>
         }
@@ -218,7 +221,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
             style={styles.expandBtn}
             onPress={() => openFullscreenGallery(activeImageIdx)}
           >
-            <Maximize2 size={15} color={COLORS.white} />
+            <Maximize2 size={15} color={colors.white} />
           </TouchableOpacity>
           <View style={styles.counterBadge}>
             <Text style={styles.counterText}>
@@ -235,7 +238,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
             <PriceRatingBadge rating={vehicle.price_rating} lang={lang} size="md" />
           </View>
           <View style={styles.locationRow}>
-            <MapPin size={14} color={COLORS.orange} />
+            <MapPin size={14} color={colors.orange} />
             <Text style={styles.locationText}>
               {vehicle.city}
               {vehicle.neighborhood ? ` • ${vehicle.neighborhood}` : ''}
@@ -314,7 +317,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Text style={styles.sellerName}>{sellerName}</Text>
-                {vehicle.user?.is_verified && <ShieldCheck size={15} color={COLORS.emerald} />}
+                {vehicle.user?.is_verified && <ShieldCheck size={15} color={colors.emerald} />}
               </View>
               <Text style={styles.sellerMeta}>
                 {vehicle.user?.account_type === 'concessionnaire'
@@ -352,17 +355,17 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
       {/* Sticky mobile.de Bottom Action Bar */}
       <View style={styles.stickyBar}>
         <TouchableOpacity style={styles.whatsappBtn} onPress={handleWhatsApp}>
-          <MessageCircle size={18} color={COLORS.white} />
+          <MessageCircle size={18} color={colors.white} />
           <Text style={styles.actionText}>{t.detail.contactWhatsapp}</Text>
         </TouchableOpacity>
         {!!(vehicle.user?.phone || vehicle.user?.whatsapp_number) && (
           <TouchableOpacity style={styles.callBtn} onPress={handleCall}>
-            <Phone size={18} color={COLORS.white} />
+            <Phone size={18} color={colors.white} />
             <Text style={styles.actionText}>{t.detail.callSeller}</Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity style={styles.msgBtn} onPress={() => setInquiryOpen(true)}>
-          <MessageSquare size={18} color={COLORS.text} />
+          <MessageSquare size={18} color={colors.text} />
         </TouchableOpacity>
       </View>
 
@@ -384,13 +387,13 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
                 onPress={() => setZoomed((prev) => !prev)}
               >
                 {zoomed ? (
-                  <ZoomOut size={20} color={COLORS.white} />
+                  <ZoomOut size={20} color={colors.white} />
                 ) : (
-                  <ZoomIn size={20} color={COLORS.white} />
+                  <ZoomIn size={20} color={colors.white} />
                 )}
               </TouchableOpacity>
               <TouchableOpacity style={styles.fsIconBtn} onPress={() => setGalleryOpen(false)}>
-                <X size={20} color={COLORS.white} />
+                <X size={20} color={colors.white} />
               </TouchableOpacity>
             </View>
           </View>
@@ -465,21 +468,21 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t.detail.inquiryTitle}</Text>
               <TouchableOpacity onPress={() => setInquiryOpen(false)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
             <TextInput
               value={senderName}
               onChangeText={setSenderName}
               placeholder={t.detail.yourName}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.modalInput}
             />
             <TextInput
               value={senderPhone}
               onChangeText={setSenderPhone}
               placeholder={t.detail.yourPhone}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               keyboardType="phone-pad"
               style={styles.modalInput}
             />
@@ -487,7 +490,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               value={message}
               onChangeText={setMessage}
               placeholder={t.detail.yourMessage}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               multiline
               numberOfLines={3}
               style={[styles.modalInput, { height: 84, textAlignVertical: 'top', paddingTop: 10 }]}
@@ -498,7 +501,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               disabled={sending}
             >
               {sending ? (
-                <ActivityIndicator color={COLORS.white} />
+                <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.sendBtnText}>{t.detail.send}</Text>
               )}
@@ -519,18 +522,21 @@ function SpecTile({
   label: string;
   value: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.specTile}>
-      <Icon size={16} color={COLORS.orange} />
+      <Icon size={16} color={colors.orange} />
       <Text style={styles.specLabel}>{label}</Text>
       <Text style={styles.specValue}>{value}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
   favHeaderBtn: {
     width: 38,
     height: 38,
@@ -538,24 +544,24 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  galleryWrap: { height: 250, backgroundColor: COLORS.surface, position: 'relative' },
+  galleryWrap: { height: 250, backgroundColor: COLORS.surface, position: 'relative' as const },
   galleryImg: { width: SCREEN_WIDTH, height: 250 },
   expandBtn: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: 12,
     right: 12,
     width: 34,
     height: 34,
     borderRadius: 17,
     backgroundColor: 'rgba(18,19,22,0.72)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   counterBadge: {
-    position: 'absolute',
+    position: 'absolute' as const,
     bottom: 12,
     right: 12,
     backgroundColor: 'rgba(18,19,22,0.78)',
@@ -563,7 +569,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
   },
-  counterText: { color: COLORS.white, fontSize: 12, fontWeight: '700' },
+  counterText: { color: COLORS.white, fontSize: 12, fontWeight: '700' as const },
   sectionCard: {
     marginHorizontal: 14,
     marginTop: 12,
@@ -574,16 +580,22 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
-  title: { fontSize: 18, fontWeight: '800', color: COLORS.white, lineHeight: 24 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
-  price: { fontSize: 22, fontWeight: '900', color: COLORS.orange },
-  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { fontSize: 18, fontWeight: '800' as const, color: COLORS.heading, lineHeight: 24 },
+  priceRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    flexWrap: 'wrap' as const,
+    gap: 8,
+  },
+  price: { fontSize: 22, fontWeight: '900' as const, color: COLORS.orange },
+  locationRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
   locationText: { color: COLORS.muted, fontSize: 13 },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.white },
-  specsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  sectionTitle: { fontSize: 15, fontWeight: '700' as const, color: COLORS.heading },
+  specsGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   specTile: {
-    width: '48%',
-    backgroundColor: COLORS.surface,
+    width: '48%' as const,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -591,20 +603,20 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   specLabel: { fontSize: 11, color: COLORS.muted },
-  specValue: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+  specValue: { fontSize: 13, fontWeight: '700' as const, color: COLORS.text },
   extraRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
     paddingTop: 6,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
   },
   extraLabel: { color: COLORS.muted, fontSize: 13 },
-  extraValue: { color: COLORS.text, fontSize: 13, fontWeight: '600' },
+  extraValue: { color: COLORS.text, fontSize: 13, fontWeight: '600' as const },
   description: { color: COLORS.textSecondary, fontSize: 14, lineHeight: 21 },
-  tagsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tagsWrap: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   tag: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 8,
@@ -612,28 +624,28 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   tagText: { color: COLORS.textSecondary, fontSize: 12 },
-  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sellerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12 },
   sellerAvatar: {
     width: 44,
     height: 44,
     borderRadius: 22,
     backgroundColor: COLORS.orangeSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  sellerAvatarText: { color: COLORS.orange, fontSize: 18, fontWeight: '800' },
-  sellerName: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  sellerAvatarText: { color: COLORS.orange, fontSize: 18, fontWeight: '800' as const },
+  sellerName: { color: COLORS.heading, fontSize: 15, fontWeight: '700' as const },
   sellerMeta: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
   similarSection: { marginTop: 18, gap: 10 },
   similarTitle: {
     fontSize: 16,
-    fontWeight: '800',
-    color: COLORS.white,
+    fontWeight: '800' as const,
+    color: COLORS.heading,
     paddingHorizontal: 14,
   },
   similarList: { paddingHorizontal: 14 },
   stickyBar: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 10,
     paddingHorizontal: 14,
     paddingTop: 12,
@@ -647,9 +659,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#16A34A',
     height: 46,
     borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 8,
   },
   callBtn: {
@@ -657,9 +669,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.orange,
     height: 46,
     borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 8,
   },
   msgBtn: {
@@ -669,14 +681,14 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  actionText: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
+  actionText: { color: COLORS.white, fontSize: 14, fontWeight: '700' as const },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.7)',
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-end' as const,
   },
   modalCard: {
     backgroundColor: COLORS.card,
@@ -688,14 +700,14 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
+    alignItems: 'center' as const,
     marginBottom: 4,
   },
-  modalTitle: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
+  modalTitle: { color: COLORS.heading, fontSize: 16, fontWeight: '700' as const },
   modalInput: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -708,31 +720,31 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.orange,
     borderRadius: 12,
     height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     marginTop: 4,
   },
-  sendBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  sendBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' as const },
   fsSafe: { flex: 1, backgroundColor: '#000000' },
   fsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  fsCounter: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
-  fsActions: { flexDirection: 'row', gap: 10 },
+  fsCounter: { color: COLORS.white, fontSize: 15, fontWeight: '700' as const },
+  fsActions: { flexDirection: 'row' as const, gap: 10 },
   fsIconBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
     backgroundColor: 'rgba(255,255,255,0.14)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  fsSlide: { width: SCREEN_WIDTH, flex: 1, justifyContent: 'center', alignItems: 'center' },
-  fsZoomContainer: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
+  fsSlide: { width: SCREEN_WIDTH, flex: 1, justifyContent: 'center' as const, alignItems: 'center' as const },
+  fsZoomContainer: { flexGrow: 1, justifyContent: 'center' as const, alignItems: 'center' as const },
   fsImage: { width: SCREEN_WIDTH, height: SCREEN_HEIGHT * 0.68 },
   fsImageZoomed: { width: SCREEN_WIDTH * 1.85, height: SCREEN_HEIGHT * 0.78 },
   fsThumbBar: { maxHeight: 72, flexGrow: 0 },
@@ -741,11 +753,11 @@ const styles = StyleSheet.create({
     width: 60,
     height: 46,
     borderRadius: 8,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
     borderWidth: 2,
     borderColor: 'transparent',
     opacity: 0.6,
   },
   fsThumbActive: { borderColor: COLORS.orange, opacity: 1 },
-  fsThumbImg: { width: '100%', height: '100%' },
+  fsThumbImg: { width: '100%' as const, height: '100%' as const },
 });

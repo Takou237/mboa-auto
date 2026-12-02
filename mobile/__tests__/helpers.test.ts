@@ -17,6 +17,8 @@ import {
   getExpiryBadge,
   getWorkCategoryLabel,
 } from '../src/lib/userSpace';
+import { resolveTheme } from '../src/providers/ThemeProvider';
+import { DARK_COLORS, LIGHT_COLORS } from '../src/theme/colors';
 
 function collectKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   return Object.entries(obj).flatMap(([k, v]) => {
@@ -93,5 +95,25 @@ describe('searchFilters helpers', () => {
       '≤ 5 000 000 FCFA',
       'Hybrid / Electric',
     ]);
+  });
+});
+
+describe('theme resolution', () => {
+  it('follows device color scheme when mode is system', () => {
+    expect(resolveTheme('system', 'light')).toBe('light');
+    expect(resolveTheme('system', 'dark')).toBe('dark');
+    expect(resolveTheme('system', null)).toBe('dark');
+  });
+
+  it('respects explicit light or dark override', () => {
+    expect(resolveTheme('light', 'dark')).toBe('light');
+    expect(resolveTheme('dark', 'light')).toBe('dark');
+  });
+
+  it('uses provided palette tokens in format and expiry helpers', () => {
+    expect(getPriceRatingInfo('very_good', 'fr', LIGHT_COLORS).color).toBe(LIGHT_COLORS.emerald);
+    expect(getPriceRatingInfo('very_good', 'fr', DARK_COLORS).color).toBe(DARK_COLORS.emerald);
+    const past = new Date(Date.now() - 5 * 86400000).toISOString();
+    expect(getExpiryBadge(past, 'fr', LIGHT_COLORS)?.color).toBe(LIGHT_COLORS.red);
   });
 });

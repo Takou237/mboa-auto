@@ -4,7 +4,6 @@ import {
   Alert,
   Image,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -23,8 +22,10 @@ import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { vehicleService } from '../services/vehicleService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -44,6 +45,8 @@ export function SellVehicleScreen() {
   const { user } = useAuth();
   const { lang, t } = useLanguage();
   const { meta } = useMeta();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [vehicleType, setVehicleType] = useState<'car' | 'pickup' | 'moto' | 'utility'>('car');
   const [brandId, setBrandId] = useState('');
@@ -286,7 +289,7 @@ export function SellVehicleScreen() {
             <Text style={styles.label}>{t.home.brand} *</Text>
             <View style={styles.selectRow}>
               <Text style={styles.selectVal}>{selectedBrand?.name || t.sell.choose}</Text>
-              <ChevronDown size={16} color={COLORS.muted} />
+              <ChevronDown size={16} color={colors.muted} />
             </View>
           </TouchableOpacity>
 
@@ -298,7 +301,7 @@ export function SellVehicleScreen() {
             <Text style={styles.label}>{t.home.model} *</Text>
             <View style={styles.selectRow}>
               <Text style={styles.selectVal}>{selectedModel?.name || t.sell.choose}</Text>
-              <ChevronDown size={16} color={COLORS.muted} />
+              <ChevronDown size={16} color={colors.muted} />
             </View>
           </TouchableOpacity>
 
@@ -307,7 +310,7 @@ export function SellVehicleScreen() {
             value={title}
             onChangeText={setTitle}
             placeholder="Ex: Toyota RAV4 Limited 2019"
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={colors.muted}
             style={styles.input}
           />
 
@@ -317,7 +320,7 @@ export function SellVehicleScreen() {
             onChangeText={setPriceFcfa}
             keyboardType="numeric"
             placeholder="Ex: 11500000"
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={colors.muted}
             style={styles.input}
           />
 
@@ -410,7 +413,7 @@ export function SellVehicleScreen() {
             multiline
             numberOfLines={4}
             placeholder={t.sell.descPlaceholder}
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={colors.muted}
             style={[styles.input, { height: 90, textAlignVertical: 'top', paddingTop: 10 }]}
           />
 
@@ -424,7 +427,7 @@ export function SellVehicleScreen() {
           >
             {photos.length < 8 && (
               <TouchableOpacity style={styles.addPhotoBox} onPress={handlePickPhotos}>
-                <Camera size={22} color={COLORS.orange} />
+                <Camera size={22} color={colors.orange} />
                 <Text style={styles.addPhotoText}>{t.sell.addPhotos}</Text>
               </TouchableOpacity>
             )}
@@ -435,7 +438,7 @@ export function SellVehicleScreen() {
                   style={styles.removePhotoBtn}
                   onPress={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
                 >
-                  <X size={12} color={COLORS.white} />
+                  <X size={12} color={colors.white} />
                 </TouchableOpacity>
               </View>
             ))}
@@ -448,7 +451,7 @@ export function SellVehicleScreen() {
           disabled={submitting}
         >
           {submitting ? (
-            <ActivityIndicator color={COLORS.white} />
+            <ActivityIndicator color={colors.white} />
           ) : (
             <Text style={styles.submitText}>{t.sell.publish}</Text>
           )}
@@ -481,17 +484,17 @@ export function SellVehicleScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
   guestBox: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     padding: 28,
     gap: 10,
   },
-  guestTitle: { color: COLORS.white, fontSize: 18, fontWeight: '800', marginTop: 6 },
-  guestSub: { color: COLORS.muted, fontSize: 14, textAlign: 'center' },
+  guestTitle: { color: COLORS.heading, fontSize: 18, fontWeight: '800' as const, marginTop: 6 },
+  guestSub: { color: COLORS.muted, fontSize: 14, textAlign: 'center' as const },
   loginBtn: {
     marginTop: 8,
     backgroundColor: COLORS.orange,
@@ -499,7 +502,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
   },
-  loginBtnText: { color: COLORS.white, fontWeight: '700', fontSize: 15 },
+  loginBtnText: { color: COLORS.white, fontWeight: '700' as const, fontSize: 15 },
   scroll: { padding: 14, gap: 12, paddingBottom: 32 },
   card: {
     backgroundColor: COLORS.card,
@@ -509,22 +512,22 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
-  typeRow: { flexDirection: 'row', gap: 6 },
+  typeRow: { flexDirection: 'row' as const, gap: 6 },
   typePill: {
     flex: 1,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   typePillActive: { backgroundColor: COLORS.orange, borderColor: COLORS.orange },
-  typeText: { color: COLORS.muted, fontSize: 12, fontWeight: '600' },
-  typeTextActive: { color: COLORS.white, fontWeight: '700' },
-  label: { fontSize: 12, color: COLORS.muted, fontWeight: '600' },
+  typeText: { color: COLORS.muted, fontSize: 12, fontWeight: '600' as const },
+  typeTextActive: { color: COLORS.white, fontWeight: '700' as const },
+  label: { fontSize: 12, color: COLORS.muted, fontWeight: '600' as const },
   input: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -534,7 +537,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   selectBox: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -542,43 +545,43 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     gap: 3,
   },
-  selectRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  selectVal: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  row2: { flexDirection: 'row', gap: 10 },
-  photosRow: { flexDirection: 'row', gap: 10, paddingVertical: 4 },
+  selectRow: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
+  selectVal: { color: COLORS.text, fontSize: 14, fontWeight: '600' as const },
+  row2: { flexDirection: 'row' as const, gap: 10 },
+  photosRow: { flexDirection: 'row' as const, gap: 10, paddingVertical: 4 },
   addPhotoBox: {
     width: 96,
     height: 82,
     borderRadius: 10,
     borderWidth: 1,
-    borderStyle: 'dashed',
+    borderStyle: 'dashed' as const,
     borderColor: COLORS.orange,
     backgroundColor: COLORS.orangeSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 4,
     paddingHorizontal: 6,
   },
-  addPhotoText: { color: COLORS.orange, fontSize: 11, fontWeight: '700', textAlign: 'center' },
-  photoThumbWrap: { position: 'relative', width: 96, height: 82 },
-  photoThumb: { width: 96, height: 82, borderRadius: 10, backgroundColor: COLORS.surface },
+  addPhotoText: { color: COLORS.orange, fontSize: 11, fontWeight: '700' as const, textAlign: 'center' as const },
+  photoThumbWrap: { position: 'relative' as const, width: 96, height: 82 },
+  photoThumb: { width: 96, height: 82, borderRadius: 10, backgroundColor: COLORS.inputBg },
   removePhotoBtn: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: 4,
     right: 4,
     width: 22,
     height: 22,
     borderRadius: 11,
     backgroundColor: 'rgba(0,0,0,0.75)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   submitBtn: {
     backgroundColor: COLORS.orange,
     borderRadius: 12,
     height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  submitText: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
+  submitText: { color: COLORS.white, fontSize: 15, fontWeight: '800' as const },
 });

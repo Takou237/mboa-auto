@@ -1,5 +1,5 @@
 import type { Lang } from '../types';
-import { COLORS } from '../theme/colors';
+import { COLORS, type ThemePalette } from '../theme/colors';
 
 function formatThousands(value: number): string {
   const rounded = Math.round(value || 0);
@@ -29,27 +29,31 @@ export function formatDateFr(dateStr?: string | null): string {
   return formatDate(dateStr, 'fr');
 }
 
-export function getPriceRatingInfo(rating: string, lang: Lang) {
+export function getPriceRatingInfo(
+  rating: string,
+  lang: Lang,
+  colors: ThemePalette = COLORS,
+) {
   switch (rating) {
     case 'very_good':
       return {
         label: lang === 'fr' ? 'Très bon prix' : 'Great price',
-        color: COLORS.emerald,
-        bg: COLORS.emeraldSoft,
+        color: colors.emerald,
+        bg: colors.emeraldSoft,
         bars: 5,
       };
     case 'good':
       return {
         label: lang === 'fr' ? 'Bon prix' : 'Good price',
-        color: COLORS.emerald,
-        bg: COLORS.emeraldSoft,
+        color: colors.emerald,
+        bg: colors.emeraldSoft,
         bars: 4,
       };
     default:
       return {
         label: lang === 'fr' ? 'Prix juste' : 'Fair price',
-        color: COLORS.amber,
-        bg: COLORS.amberSoft,
+        color: colors.amber,
+        bg: colors.amberSoft,
         bars: 3,
       };
   }

@@ -7,7 +7,6 @@ import {
   Modal,
   ScrollView,
   Share,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -38,8 +37,10 @@ import { getExpiryBadge } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { ParkVehicle } from '../types';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -48,6 +49,8 @@ export function ParkScreen() {
   const navigation = useNavigation<NavProp>();
   const { token, user } = useAuth();
   const { lang, t } = useLanguage();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [vehicles, setVehicles] = useState<ParkVehicle[]>([]);
   const [loading, setLoading] = useState(false);
@@ -197,7 +200,7 @@ export function ParkScreen() {
         subtitle={user?.client_code ? `${t.account.clientCode}: ${user.client_code}` : undefined}
         rightElement={
           <TouchableOpacity style={styles.addBtn} onPress={() => setModalOpen(true)}>
-            <Plus size={18} color={COLORS.white} />
+            <Plus size={18} color={colors.white} />
           </TouchableOpacity>
         }
       />
@@ -221,7 +224,7 @@ export function ParkScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.orange} size="large" />
+          <ActivityIndicator color={colors.orange} size="large" />
         </View>
       ) : (
         <FlatList
@@ -231,8 +234,8 @@ export function ParkScreen() {
           onRefresh={loadPark}
           refreshing={loading}
           renderItem={({ item }) => {
-            const ins = getExpiryBadge(item.insurance_expires_at, lang);
-            const tv = getExpiryBadge(item.technical_visit_expires_at, lang);
+            const ins = getExpiryBadge(item.insurance_expires_at, lang, colors);
+            const tv = getExpiryBadge(item.technical_visit_expires_at, lang, colors);
             return (
               <TouchableOpacity
                 style={styles.card}
@@ -246,7 +249,7 @@ export function ParkScreen() {
                     />
                   ) : (
                     <View style={[styles.thumb, styles.thumbPlaceholder]}>
-                      <Car size={24} color={COLORS.muted} />
+                      <Car size={24} color={colors.muted} />
                     </View>
                   )}
                   <View style={{ flex: 1 }}>
@@ -288,11 +291,11 @@ export function ParkScreen() {
                       style={styles.codePill}
                       onPress={() => handleShareCode(item)}
                     >
-                      <Share2 size={11} color="#C4B5FD" />
+                      <Share2 size={11} color={colors.purple} />
                       <Text style={styles.codeText}>{item.vehicle_code}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={styles.delIconBtn} onPress={() => handleDelete(item)}>
-                      <Trash2 size={14} color={COLORS.red} />
+                      <Trash2 size={14} color={colors.red} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -301,7 +304,7 @@ export function ParkScreen() {
           }}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Car size={36} color={COLORS.muted} />
+              <Car size={36} color={colors.muted} />
               <Text style={styles.emptyText}>
                 {lang === 'fr'
                   ? 'Aucun véhicule dans votre parc. Appuyez sur + pour en ajouter un.'
@@ -320,7 +323,7 @@ export function ParkScreen() {
                 {lang === 'fr' ? 'Ajouter un véhicule au parc' : 'Add vehicle to garage'}
               </Text>
               <TouchableOpacity onPress={() => setModalOpen(false)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
             <ScrollView contentContainerStyle={{ gap: 10 }} keyboardShouldPersistTaps="handled">
@@ -328,21 +331,21 @@ export function ParkScreen() {
                 value={brandName}
                 onChangeText={setBrandName}
                 placeholder={lang === 'fr' ? 'Marque (ex: Toyota) *' : 'Make (e.g. Toyota) *'}
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.input}
               />
               <TextInput
                 value={modelName}
                 onChangeText={setModelName}
                 placeholder={lang === 'fr' ? 'Modèle (ex: Corolla) *' : 'Model (e.g. Corolla) *'}
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.input}
               />
               <TextInput
                 value={plateNumber}
                 onChangeText={setPlateNumber}
                 placeholder={lang === 'fr' ? 'Immatriculation (ex: LT 123 AB)' : 'Plate number (e.g. LT 123 AB)'}
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.input}
               />
               <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -351,7 +354,7 @@ export function ParkScreen() {
                   onChangeText={setYear}
                   placeholder={lang === 'fr' ? 'Année' : 'Year'}
                   keyboardType="numeric"
-                  placeholderTextColor={COLORS.muted}
+                  placeholderTextColor={colors.muted}
                   style={[styles.input, { flex: 1 }]}
                 />
                 <TextInput
@@ -359,7 +362,7 @@ export function ParkScreen() {
                   onChangeText={setMileageKm}
                   placeholder={lang === 'fr' ? 'Kilométrage' : 'Mileage'}
                   keyboardType="numeric"
-                  placeholderTextColor={COLORS.muted}
+                  placeholderTextColor={colors.muted}
                   style={[styles.input, { flex: 1 }]}
                 />
               </View>
@@ -381,28 +384,28 @@ export function ParkScreen() {
                 value={insuranceExp}
                 onChangeText={setInsuranceExp}
                 placeholder={lang === 'fr' ? 'Fin assurance (YYYY-MM-DD)' : 'Insurance expiry (YYYY-MM-DD)'}
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.input}
               />
               <TextInput
                 value={techVisitExp}
                 onChangeText={setTechVisitExp}
                 placeholder={lang === 'fr' ? 'Fin visite technique (YYYY-MM-DD)' : 'Inspection expiry (YYYY-MM-DD)'}
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.input}
               />
               <TextInput
                 value={vignetteExp}
                 onChangeText={setVignetteExp}
                 placeholder={lang === 'fr' ? 'Fin vignette (YYYY-MM-DD)' : 'Road tax expiry (YYYY-MM-DD)'}
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.input}
               />
               <TextInput
                 value={notes}
                 onChangeText={setNotes}
                 placeholder={lang === 'fr' ? 'Notes (ex: Prochaine vidange...)' : 'Notes (e.g. Next oil change...)'}
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.input}
               />
               <View style={styles.photoPickerRow}>
@@ -413,12 +416,12 @@ export function ParkScreen() {
                       style={styles.removePhotoBtn}
                       onPress={() => setPhoto(null)}
                     >
-                      <X size={12} color={COLORS.white} />
+                      <X size={12} color={colors.white} />
                     </TouchableOpacity>
                   </View>
                 ) : null}
                 <TouchableOpacity style={styles.photoPickerBtn} onPress={handlePickPhoto}>
-                  <Camera size={16} color={COLORS.orange} />
+                  <Camera size={16} color={colors.orange} />
                   <Text style={styles.photoPickerText}>
                     {photo
                       ? lang === 'fr'
@@ -432,7 +435,7 @@ export function ParkScreen() {
               </View>
               <TouchableOpacity style={styles.saveBtn} onPress={handleAdd} disabled={saving}>
                 {saving ? (
-                  <ActivityIndicator color={COLORS.white} />
+                  <ActivityIndicator color={colors.white} />
                 ) : (
                   <Text style={styles.saveBtnText}>{t.common.save}</Text>
                 )}
@@ -484,10 +487,13 @@ function Shortcut({
   label: string;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <TouchableOpacity style={styles.shortcutItem} onPress={onPress}>
       <View style={styles.shortcutIcon}>
-        <Icon size={17} color={COLORS.orange} />
+        <Icon size={17} color={colors.orange} />
       </View>
       <Text style={styles.shortcutLabel} numberOfLines={1}>
         {label}
@@ -496,27 +502,27 @@ function Shortcut({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
   addBtn: {
     width: 36,
     height: 36,
     borderRadius: 10,
     backgroundColor: COLORS.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   shortcuts: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 12,
     paddingVertical: 12,
     backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  shortcutItem: { alignItems: 'center', gap: 5, flex: 1 },
+  shortcutItem: { alignItems: 'center' as const, gap: 5, flex: 1 },
   shortcutIcon: {
     width: 38,
     height: 38,
@@ -524,10 +530,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  shortcutLabel: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '600' },
+  shortcutLabel: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '600' as const },
   card: {
     backgroundColor: COLORS.card,
     borderRadius: 14,
@@ -536,60 +542,60 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
-  cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  cardTop: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 12 },
   thumb: { width: 68, height: 56, borderRadius: 10 },
   thumbPlaceholder: {
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: COLORS.inputBg,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  cardTitle: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
+  cardTitle: { color: COLORS.heading, fontSize: 15, fontWeight: '800' as const },
   cardSub: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
-  badgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  badgesRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6, marginTop: 6 },
   expiryPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  expiryText: { fontSize: 10, fontWeight: '700' },
+  expiryText: { fontSize: 10, fontWeight: '700' as const },
   cardFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
     paddingTop: 8,
   },
   countsText: { color: COLORS.muted, fontSize: 11 },
-  footerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  footerActions: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   codePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 5,
     backgroundColor: COLORS.purpleSoft,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 7,
   },
-  codeText: { color: '#C4B5FD', fontSize: 11, fontWeight: '700' },
+  codeText: { color: COLORS.purple, fontSize: 11, fontWeight: '700' as const },
   delIconBtn: {
     padding: 6,
     borderRadius: 7,
     backgroundColor: COLORS.redSoft,
   },
-  empty: { padding: 36, alignItems: 'center', gap: 10 },
-  emptyText: { color: COLORS.muted, fontSize: 14, textAlign: 'center' },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
+  empty: { padding: 36, alignItems: 'center' as const, gap: 10 },
+  emptyText: { color: COLORS.muted, fontSize: 14, textAlign: 'center' as const },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' as const },
   modalCard: {
     backgroundColor: COLORS.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 16,
-    maxHeight: '88%',
+    maxHeight: '88%' as const,
     gap: 10,
   },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  modalTitle: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
+  modalHeader: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, marginBottom: 4 },
+  modalTitle: { color: COLORS.heading, fontSize: 16, fontWeight: '700' as const },
   input: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -598,44 +604,44 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 14,
   },
-  selectInput: { justifyContent: 'center' },
+  selectInput: { justifyContent: 'center' as const },
   selectText: { color: COLORS.text, fontSize: 14 },
-  photoPickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  photoPreviewWrap: { position: 'relative', width: 64, height: 48 },
-  photoPreview: { width: 64, height: 48, borderRadius: 8, backgroundColor: COLORS.surface },
+  photoPickerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
+  photoPreviewWrap: { position: 'relative' as const, width: 64, height: 48 },
+  photoPreview: { width: 64, height: 48, borderRadius: 8, backgroundColor: COLORS.inputBg },
   removePhotoBtn: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: -6,
     right: -6,
     width: 20,
     height: 20,
     borderRadius: 10,
     backgroundColor: COLORS.red,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   photoPickerBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 8,
     height: 44,
     borderRadius: 10,
     borderWidth: 1,
-    borderStyle: 'dashed',
+    borderStyle: 'dashed' as const,
     borderColor: COLORS.orange,
     backgroundColor: COLORS.orangeSoft,
     paddingHorizontal: 10,
   },
-  photoPickerText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' },
+  photoPickerText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' as const },
   saveBtn: {
     backgroundColor: COLORS.orange,
     borderRadius: 12,
     height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     marginTop: 4,
   },
-  saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' as const },
 });

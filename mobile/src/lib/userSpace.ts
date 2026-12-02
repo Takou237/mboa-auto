@@ -1,5 +1,5 @@
 import type { Lang } from '../types';
-import { COLORS } from '../theme/colors';
+import { COLORS, type ThemePalette } from '../theme/colors';
 
 export const WORK_CATEGORIES = [
   { value: 'mecanique', label_fr: 'Mécanique générale', label_en: 'General mechanics' },
@@ -53,6 +53,7 @@ export function getExpenseCategoryLabel(value: string, lang: Lang = 'fr'): strin
 export function getExpiryBadge(
   dateStr: string | null,
   lang: Lang = 'fr',
+  colors: ThemePalette = COLORS,
 ): {
   label: string;
   color: string;
@@ -71,8 +72,8 @@ export function getExpiryBadge(
         lang === 'fr'
           ? `Expiré (${Math.abs(diffDays)}j)`
           : `Expired (${Math.abs(diffDays)}d)`,
-      color: COLORS.red,
-      bg: COLORS.redSoft,
+      color: colors.red,
+      bg: colors.redSoft,
     };
   }
   if (diffDays <= 1) {
@@ -85,27 +86,27 @@ export function getExpiryBadge(
           : lang === 'fr'
             ? 'Expire demain'
             : 'Expires tomorrow',
-      color: COLORS.red,
-      bg: COLORS.redSoft,
+      color: colors.red,
+      bg: colors.redSoft,
     };
   }
   if (diffDays <= 7) {
     return {
       label: lang === 'fr' ? `J-${diffDays}` : `D-${diffDays}`,
-      color: COLORS.orange,
-      bg: COLORS.orangeSoft,
+      color: colors.orange,
+      bg: colors.orangeSoft,
     };
   }
   if (diffDays <= 30) {
     return {
       label: lang === 'fr' ? `J-${diffDays}` : `D-${diffDays}`,
-      color: COLORS.amber,
-      bg: COLORS.amberSoft,
+      color: colors.amber,
+      bg: colors.amberSoft,
     };
   }
   return {
     label: dateStr.slice(0, 10),
-    color: COLORS.emerald,
-    bg: COLORS.emeraldSoft,
+    color: colors.emerald,
+    bg: colors.emeraldSoft,
   };
 }

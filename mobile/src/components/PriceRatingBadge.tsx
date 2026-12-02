@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { getPriceRatingInfo } from '../lib/format';
-import { COLORS } from '../theme/colors';
+import { useTheme } from '../providers/ThemeProvider';
 import type { Lang } from '../types';
 
 interface PriceRatingBadgeProps {
@@ -14,7 +14,8 @@ interface PriceRatingBadgeProps {
  * Displays the mobile.de-inspired 5-bar price rating indicator alongside its localized label.
  */
 export function PriceRatingBadge({ rating, lang, size = 'sm' }: PriceRatingBadgeProps) {
-  const info = getPriceRatingInfo(rating, lang);
+  const { colors } = useTheme();
+  const info = getPriceRatingInfo(rating, lang, colors);
   const isMd = size === 'md';
 
   return (
@@ -26,7 +27,7 @@ export function PriceRatingBadge({ rating, lang, size = 'sm' }: PriceRatingBadge
             style={[
               styles.bar,
               isMd && styles.barMd,
-              { backgroundColor: idx <= info.bars ? info.color : COLORS.border },
+              { backgroundColor: idx <= info.bars ? info.color : colors.border },
             ]}
           />
         ))}

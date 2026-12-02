@@ -4,7 +4,6 @@ import {
   Alert,
   FlatList,
   Modal,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -19,8 +18,10 @@ import { formatFcfa } from '../lib/format';
 import { getWorkCategories, getWorkCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { ParkVehicle, WorkOrder } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Works'>;
@@ -28,6 +29,8 @@ type PickerKind = 'cat' | 'veh' | 'filter_cat' | 'filter_veh' | null;
 
 export function WorksScreen({ navigation }: Props) {
   const { lang, t } = useLanguage();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [works, setWorks] = useState<WorkOrder[]>([]);
   const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'planned' | 'in_progress' | 'done'>('all');
@@ -137,7 +140,7 @@ export function WorksScreen({ navigation }: Props) {
         onBack={() => navigation.goBack()}
         rightElement={
           <TouchableOpacity style={styles.addBtn} onPress={() => setModalOpen(true)}>
-            <Plus size={18} color={COLORS.white} />
+            <Plus size={18} color={colors.white} />
           </TouchableOpacity>
         }
       />
@@ -175,7 +178,7 @@ export function WorksScreen({ navigation }: Props) {
                 ? 'Toutes catégories'
                 : 'All categories'}
           </Text>
-          <ChevronDown size={14} color={COLORS.muted} />
+          <ChevronDown size={14} color={colors.muted} />
         </TouchableOpacity>
         {parkVehicles.length > 0 && (
           <TouchableOpacity
@@ -189,14 +192,14 @@ export function WorksScreen({ navigation }: Props) {
                   ? 'Tous véhicules'
                   : 'All vehicles'}
             </Text>
-            <ChevronDown size={14} color={COLORS.muted} />
+            <ChevronDown size={14} color={colors.muted} />
           </TouchableOpacity>
         )}
       </View>
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.orange} size="large" />
+          <ActivityIndicator color={colors.orange} size="large" />
         </View>
       ) : (
         <FlatList
@@ -219,7 +222,7 @@ export function WorksScreen({ navigation }: Props) {
                     )}
                   </View>
                   <TouchableOpacity onPress={() => handleDelete(item.id)}>
-                    <Trash2 size={15} color={COLORS.red} />
+                    <Trash2 size={15} color={colors.red} />
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.title}>{item.title}</Text>
@@ -263,18 +266,18 @@ export function WorksScreen({ navigation }: Props) {
                 {lang === 'fr' ? 'Nouveau travail' : 'New work order'}
               </Text>
               <TouchableOpacity onPress={() => setModalOpen(false)}>
-                <X size={20} color={COLORS.text} />
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
             <TouchableOpacity style={[styles.input, styles.selectRow]} onPress={() => setPicker('cat')}>
-              <Text style={{ color: COLORS.text }}>
+              <Text style={{ color: colors.text }}>
                 {lang === 'fr' ? 'Catégorie' : 'Category'}: {getWorkCategoryLabel(category, lang)}
               </Text>
-              <ChevronDown size={16} color={COLORS.muted} />
+              <ChevronDown size={16} color={colors.muted} />
             </TouchableOpacity>
             {parkVehicles.length > 0 && (
               <TouchableOpacity style={[styles.input, styles.selectRow]} onPress={() => setPicker('veh')}>
-                <Text style={{ color: COLORS.text }}>
+                <Text style={{ color: colors.text }}>
                   {lang === 'fr' ? 'Véhicule' : 'Vehicle'}:{' '}
                   {selectedAddVehicle
                     ? `${selectedAddVehicle.brand_name} ${selectedAddVehicle.model_name}`
@@ -282,26 +285,26 @@ export function WorksScreen({ navigation }: Props) {
                       ? 'Optionnel'
                       : 'Optional'}
                 </Text>
-                <ChevronDown size={16} color={COLORS.muted} />
+                <ChevronDown size={16} color={colors.muted} />
               </TouchableOpacity>
             )}
             <TextInput
               value={title}
               onChangeText={setTitle}
               placeholder={lang === 'fr' ? 'Titre (ex: Changement plaquettes) *' : 'Title (e.g. Brake pads) *'}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TextInput
               value={description}
               onChangeText={setDescription}
               placeholder={lang === 'fr' ? 'Détails (optionnel)' : 'Details (optional)'}
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={colors.muted}
               style={styles.input}
             />
             <TouchableOpacity style={styles.saveBtn} onPress={handleCreate} disabled={saving}>
               {saving ? (
-                <ActivityIndicator color={COLORS.white} />
+                <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
@@ -345,19 +348,19 @@ export function WorksScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
   addBtn: {
     width: 36,
     height: 36,
     borderRadius: 10,
     backgroundColor: COLORS.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   filterRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -372,22 +375,22 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   filterPillActive: { backgroundColor: COLORS.orange, borderColor: COLORS.orange },
-  filterText: { color: COLORS.muted, fontSize: 12, fontWeight: '600' },
-  filterTextActive: { color: COLORS.white, fontWeight: '700' },
+  filterText: { color: COLORS.muted, fontSize: 12, fontWeight: '600' as const },
+  filterTextActive: { color: COLORS.white, fontWeight: '700' as const },
   subFilterRow: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
     paddingHorizontal: 14,
     paddingTop: 10,
   },
   filterChip: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -396,7 +399,7 @@ const styles = StyleSheet.create({
     height: 38,
     gap: 6,
   },
-  filterChipText: { color: COLORS.text, fontSize: 12, fontWeight: '600', flex: 1 },
+  filterChipText: { color: COLORS.text, fontSize: 12, fontWeight: '600' as const, flex: 1 },
   card: {
     backgroundColor: COLORS.card,
     borderRadius: 12,
@@ -405,26 +408,26 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 6,
   },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cat: { color: COLORS.orange, fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
-  quoteBadge: { color: '#C4B5FD', fontSize: 11, fontWeight: '700' },
-  title: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  rowBetween: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const },
+  cat: { color: COLORS.orange, fontSize: 11, fontWeight: '800' as const, textTransform: 'uppercase' as const },
+  quoteBadge: { color: COLORS.purple, fontSize: 11, fontWeight: '700' as const },
+  title: { color: COLORS.heading, fontSize: 15, fontWeight: '700' as const },
   vehicleMeta: { color: COLORS.textSecondary, fontSize: 12 },
   desc: { color: COLORS.muted, fontSize: 13 },
   statusBtn: {
-    alignSelf: 'flex-start',
+    alignSelf: 'flex-start' as const,
     marginTop: 4,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
-  statusText: { color: COLORS.text, fontSize: 12, fontWeight: '700' },
-  empty: { padding: 32, alignItems: 'center' },
+  statusText: { color: COLORS.text, fontSize: 12, fontWeight: '700' as const },
+  empty: { padding: 32, alignItems: 'center' as const },
   emptyText: { color: COLORS.muted, fontSize: 14 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' as const },
   modalCard: {
     backgroundColor: COLORS.card,
     borderTopLeftRadius: 20,
@@ -432,9 +435,9 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10,
   },
-  modalTitle: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
+  modalTitle: { color: COLORS.heading, fontSize: 16, fontWeight: '700' as const },
   input: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 10,
@@ -444,16 +447,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   selectRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
   },
   saveBtn: {
     backgroundColor: COLORS.orange,
     borderRadius: 12,
     height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
-  saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' as const },
 });

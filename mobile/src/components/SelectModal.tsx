@@ -3,7 +3,6 @@ import {
   FlatList,
   Modal,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -12,7 +11,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Check, Search, X } from 'lucide-react-native';
 import { useLanguage } from '../providers/LanguageProvider';
-import { COLORS } from '../theme/colors';
+import { useTheme } from '../providers/ThemeProvider';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 
 export interface SelectOption {
   value: string;
@@ -46,6 +47,8 @@ export function SelectModal({
   onClose,
 }: SelectModalProps) {
   const { lang, t } = useLanguage();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const effectivePlaceholder = placeholder ?? (lang === 'fr' ? 'Rechercher...' : 'Search...');
   const effectiveClearLabel = clearLabel ?? t.common.all;
   const [query, setQuery] = useState('');
@@ -74,24 +77,24 @@ export function SelectModal({
           <View style={styles.header}>
             <Text style={styles.title}>{title}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={10} style={styles.closeBtn}>
-              <X size={20} color={COLORS.text} />
+              <X size={20} color={colors.text} />
             </TouchableOpacity>
           </View>
 
           {searchable && (
             <View style={styles.searchBox}>
-              <Search size={16} color={COLORS.muted} />
+              <Search size={16} color={colors.muted} />
               <TextInput
                 value={query}
                 onChangeText={setQuery}
                 placeholder={effectivePlaceholder}
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.muted}
                 style={styles.searchInput}
                 autoCorrect={false}
               />
               {query.length > 0 && (
                 <TouchableOpacity onPress={() => setQuery('')}>
-                  <X size={16} color={COLORS.muted} />
+                  <X size={16} color={colors.muted} />
                 </TouchableOpacity>
               )}
             </View>
@@ -110,7 +113,7 @@ export function SelectModal({
                   <Text style={[styles.rowLabel, !selectedValue && styles.rowLabelSelected]}>
                     {effectiveClearLabel}
                   </Text>
-                  {!selectedValue && <Check size={18} color={COLORS.orange} />}
+                  {!selectedValue && <Check size={18} color={colors.orange} />}
                 </TouchableOpacity>
               ) : undefined
             }
@@ -127,7 +130,7 @@ export function SelectModal({
                     </Text>
                     {!!item.subtitle && <Text style={styles.rowSub}>{item.subtitle}</Text>}
                   </View>
-                  {isSelected && <Check size={18} color={COLORS.orange} />}
+                  {isSelected && <Check size={18} color={colors.orange} />}
                 </TouchableOpacity>
               );
             }}
@@ -143,11 +146,11 @@ export function SelectModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.65)',
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-end' as const,
   },
   backdropTouch: {
     flex: 1,
@@ -158,13 +161,13 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     borderTopWidth: 1,
     borderColor: COLORS.border,
-    maxHeight: '80%',
+    maxHeight: '80%' as const,
     paddingBottom: 8,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
@@ -172,21 +175,21 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     color: COLORS.text,
   },
   closeBtn: {
     padding: 4,
   },
   searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
     margin: 12,
     paddingHorizontal: 12,
     height: 42,
     borderRadius: 10,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.inputBg,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
@@ -197,13 +200,13 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 16,
     paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(43,45,53,0.55)',
+    borderBottomColor: COLORS.border,
   },
   rowSelected: {
     backgroundColor: COLORS.orangeSoft,
@@ -214,7 +217,7 @@ const styles = StyleSheet.create({
   },
   rowLabelSelected: {
     color: COLORS.orange,
-    fontWeight: '600',
+    fontWeight: '600' as const,
   },
   rowSub: {
     fontSize: 12,
@@ -223,7 +226,7 @@ const styles = StyleSheet.create({
   },
   empty: {
     padding: 28,
-    alignItems: 'center',
+    alignItems: 'center' as const,
   },
   emptyText: {
     color: COLORS.muted,

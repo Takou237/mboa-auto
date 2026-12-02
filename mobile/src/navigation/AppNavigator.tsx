@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Car, Heart, PlusCircle, Search, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { AccountScreen } from '../screens/AccountScreen';
 import { AdviceScreen } from '../screens/AdviceScreen';
 import { DetailedSearchScreen } from '../screens/DetailedSearchScreen';
@@ -22,28 +23,14 @@ import { SearchResultsScreen } from '../screens/SearchResultsScreen';
 import { SellVehicleScreen } from '../screens/SellVehicleScreen';
 import { VehicleDetailScreen } from '../screens/VehicleDetailScreen';
 import { WorksScreen } from '../screens/WorksScreen';
-import { COLORS } from '../theme/colors';
 import type { MainTabParamList, RootStackParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const DarkTheme = {
-  ...DefaultTheme,
-  dark: true,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: COLORS.orange,
-    background: COLORS.bg,
-    card: COLORS.surface,
-    text: COLORS.text,
-    border: COLORS.border,
-    notification: COLORS.orange,
-  },
-};
-
 function MainTabs() {
   const { t } = useLanguage();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const bottomPadding = Math.max(insets.bottom, 12) + 8;
 
@@ -52,14 +39,14 @@ function MainTabs() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: COLORS.surface,
-          borderTopColor: COLORS.border,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
           height: 56 + bottomPadding,
           paddingBottom: bottomPadding,
           paddingTop: 6,
         },
-        tabBarActiveTintColor: COLORS.orange,
-        tabBarInactiveTintColor: COLORS.muted,
+        tabBarActiveTintColor: colors.orange,
+        tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
@@ -111,8 +98,26 @@ function MainTabs() {
 }
 
 export function AppNavigator() {
+  const { isDark, colors } = useTheme();
+  const navTheme = useMemo(
+    () => ({
+      ...DefaultTheme,
+      dark: isDark,
+      colors: {
+        ...DefaultTheme.colors,
+        primary: colors.orange,
+        background: colors.bg,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.orange,
+      },
+    }),
+    [isDark, colors],
+  );
+
   return (
-    <NavigationContainer theme={DarkTheme}>
+    <NavigationContainer theme={navTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="MainTabs" component={MainTabs} />
         <Stack.Screen name="SearchResults" component={SearchResultsScreen} />

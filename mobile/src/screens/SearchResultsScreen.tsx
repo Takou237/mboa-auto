@@ -4,7 +4,6 @@ import {
   Alert,
   FlatList,
   ScrollView,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -23,10 +22,12 @@ import {
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { favoritesService } from '../services/favoritesService';
 import { vehicleService } from '../services/vehicleService';
 import type { RootStackParamList } from '../navigation/types';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Vehicle, VehicleSearchFilters } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SearchResults'>;
@@ -35,6 +36,8 @@ export function SearchResultsScreen({ navigation, route }: Props) {
   const { token } = useAuth();
   const { lang, t } = useLanguage();
   const { meta } = useMeta();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [filters, setFilters] = useState<VehicleSearchFilters>(route.params.filters ?? {});
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -118,7 +121,7 @@ export function SearchResultsScreen({ navigation, route }: Props) {
         onBack={() => navigation.goBack()}
         rightElement={
           <TouchableOpacity style={styles.saveBtn} onPress={handleSaveSearch}>
-            <Bookmark size={16} color={COLORS.orange} />
+            <Bookmark size={16} color={colors.orange} />
           </TouchableOpacity>
         }
       />
@@ -129,7 +132,7 @@ export function SearchResultsScreen({ navigation, route }: Props) {
           style={styles.actionBtn}
           onPress={() => navigation.navigate('DetailedSearch', { initialFilters: filters })}
         >
-          <SlidersHorizontal size={15} color={COLORS.orange} />
+          <SlidersHorizontal size={15} color={colors.orange} />
           <Text style={styles.actionBtnText}>{t.search.filters}</Text>
           {activeCount > 0 && (
             <View style={styles.filterBadge}>
@@ -139,14 +142,14 @@ export function SearchResultsScreen({ navigation, route }: Props) {
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.actionBtn} onPress={() => setSortOpen(true)}>
-          <ArrowUpDown size={15} color={COLORS.textSecondary} />
+          <ArrowUpDown size={15} color={colors.textSecondary} />
           <Text style={styles.actionBtnText} numberOfLines={1}>
             {sortOptions.find((s) => s.value === (filters.sort || 'recent'))?.label}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.saveActionBtn} onPress={handleSaveSearch}>
-          <Bookmark size={15} color={COLORS.orange} />
+          <Bookmark size={15} color={colors.orange} />
           <Text style={styles.saveActionText}>{t.search.saveSearch}</Text>
         </TouchableOpacity>
       </View>
@@ -166,7 +169,7 @@ export function SearchResultsScreen({ navigation, route }: Props) {
                 onPress={() => setFilters((prev) => removeFilterKey(prev, chip.key))}
               >
                 <Text style={styles.chipText}>{chip.label}</Text>
-                <X size={13} color={COLORS.muted} />
+                <X size={13} color={colors.muted} />
               </TouchableOpacity>
             ))}
             {activeChips.length >= 2 && (
@@ -180,7 +183,7 @@ export function SearchResultsScreen({ navigation, route }: Props) {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.orange} />
+          <ActivityIndicator size="large" color={colors.orange} />
         </View>
       ) : (
         <FlatList
@@ -202,7 +205,7 @@ export function SearchResultsScreen({ navigation, route }: Props) {
           onEndReachedThreshold={0.4}
           ListFooterComponent={
             loadingMore ? (
-              <ActivityIndicator color={COLORS.orange} style={{ marginVertical: 16 }} />
+              <ActivityIndicator color={colors.orange} style={{ marginVertical: 16 }} />
             ) : undefined
           }
           ListEmptyComponent={
@@ -234,7 +237,7 @@ export function SearchResultsScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemePalette) => ({
   safe: {
     flex: 1,
     backgroundColor: COLORS.bg,
@@ -246,11 +249,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   actionBar: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -260,9 +263,9 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 6,
     height: 38,
     paddingHorizontal: 8,
@@ -274,7 +277,7 @@ const styles = StyleSheet.create({
   actionBtnText: {
     color: COLORS.text,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '600' as const,
     flexShrink: 1,
   },
   filterBadge: {
@@ -282,19 +285,19 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     backgroundColor: COLORS.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     paddingHorizontal: 5,
   },
   filterBadgeText: {
     color: COLORS.white,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '800' as const,
   },
   saveActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: 5,
     height: 38,
     paddingHorizontal: 11,
@@ -306,7 +309,7 @@ const styles = StyleSheet.create({
   saveActionText: {
     color: COLORS.orange,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700' as const,
   },
   chipsBar: {
     backgroundColor: COLORS.surface,
@@ -317,12 +320,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     gap: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
   },
   chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 5,
     backgroundColor: COLORS.card,
     borderWidth: 1,
@@ -334,7 +337,7 @@ const styles = StyleSheet.create({
   chipText: {
     color: COLORS.text,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '600' as const,
   },
   clearChip: {
     paddingHorizontal: 10,
@@ -345,30 +348,30 @@ const styles = StyleSheet.create({
   clearChipText: {
     color: COLORS.orange,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700' as const,
   },
   center: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   list: {
     padding: 14,
   },
   empty: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     padding: 32,
     gap: 8,
   },
   emptyTitle: {
-    color: COLORS.white,
+    color: COLORS.heading,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700' as const,
   },
   emptySub: {
     color: COLORS.muted,
     fontSize: 13,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   resetBtn: {
     marginTop: 8,
@@ -379,7 +382,7 @@ const styles = StyleSheet.create({
   },
   resetBtnText: {
     color: COLORS.white,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     fontSize: 13,
   },
 });
