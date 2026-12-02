@@ -39,7 +39,7 @@ export function AccountScreen() {
   const { unreadCount } = useNotifications();
 
   const handleLogout = () => {
-    Alert.alert(t.account.logout, 'Voulez-vous vraiment vous déconnecter ?', [
+    Alert.alert(t.account.logout, t.account.logoutConfirm, [
       { text: t.common.cancel, style: 'cancel' },
       { text: t.account.logout, style: 'destructive', onPress: () => logout() },
     ]);

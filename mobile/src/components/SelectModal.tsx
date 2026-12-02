@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Check, Search, X } from 'lucide-react-native';
+import { useLanguage } from '../providers/LanguageProvider';
 import { COLORS } from '../theme/colors';
 
 export interface SelectOption {
@@ -38,12 +39,15 @@ export function SelectModal({
   options,
   selectedValue = '',
   searchable = true,
-  placeholder = 'Rechercher...',
+  placeholder,
   allowClear = true,
-  clearLabel = 'Tous / Tout effacer',
+  clearLabel,
   onSelect,
   onClose,
 }: SelectModalProps) {
+  const { lang, t } = useLanguage();
+  const effectivePlaceholder = placeholder ?? (lang === 'fr' ? 'Rechercher...' : 'Search...');
+  const effectiveClearLabel = clearLabel ?? t.common.all;
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
@@ -80,7 +84,7 @@ export function SelectModal({
               <TextInput
                 value={query}
                 onChangeText={setQuery}
-                placeholder={placeholder}
+                placeholder={effectivePlaceholder}
                 placeholderTextColor={COLORS.muted}
                 style={styles.searchInput}
                 autoCorrect={false}
@@ -104,7 +108,7 @@ export function SelectModal({
                   onPress={() => handleSelect('')}
                 >
                   <Text style={[styles.rowLabel, !selectedValue && styles.rowLabelSelected]}>
-                    {clearLabel}
+                    {effectiveClearLabel}
                   </Text>
                   {!selectedValue && <Check size={18} color={COLORS.orange} />}
                 </TouchableOpacity>
@@ -129,7 +133,7 @@ export function SelectModal({
             }}
             ListEmptyComponent={
               <View style={styles.empty}>
-                <Text style={styles.emptyText}>Aucun résultat</Text>
+                <Text style={styles.emptyText}>{t.common.noResults}</Text>
               </View>
             }
           />

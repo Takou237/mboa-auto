@@ -196,9 +196,10 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
 
   const handleShareCode = () => {
     if (!vehicle) return;
-    const clientPart = user?.client_code ? `Code Client: ${user.client_code} • ` : '';
+    const clientPart = user?.client_code ? `${t.account.clientCode}: ${user.client_code} • ` : '';
+    const vehicleLabel = lang === 'fr' ? 'Code Véhicule' : 'Vehicle Code';
     Share.share({
-      message: `${clientPart}Code Véhicule (${vehicle.brand_name} ${vehicle.model_name}): ${vehicle.vehicle_code}`,
+      message: `${clientPart}${vehicleLabel} (${vehicle.brand_name} ${vehicle.model_name}): ${vehicle.vehicle_code}`,
     }).catch(() => {});
   };
 

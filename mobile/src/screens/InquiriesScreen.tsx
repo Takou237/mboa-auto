@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-nativ
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { formatDateFr } from '../lib/format';
+import { formatDate } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
 import { vehicleService } from '../services/vehicleService';
@@ -13,7 +13,7 @@ import type { Inquiry } from '../types';
 type Props = NativeStackScreenProps<RootStackParamList, 'Inquiries'>;
 
 export function InquiriesScreen({ navigation }: Props) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -44,7 +44,7 @@ export function InquiriesScreen({ navigation }: Props) {
               </Text>
               {!!item.vehicle && <Text style={styles.vehicle}>{item.vehicle.title}</Text>}
               <Text style={styles.message}>{item.message}</Text>
-              <Text style={styles.date}>{formatDateFr(item.created_at)}</Text>
+              <Text style={styles.date}>{formatDate(item.created_at, lang)}</Text>
             </View>
           )}
           ListEmptyComponent={

@@ -23,7 +23,7 @@ import {
 } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal } from '../components/SelectModal';
-import { formatDateFr, formatFcfa } from '../lib/format';
+import { formatDate, formatFcfa } from '../lib/format';
 import { getWorkCategories, getWorkCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
@@ -107,7 +107,7 @@ export function QuotesScreen({ navigation, route }: Props) {
 
   const handleSaveHeader = async () => {
     if (!companyName.trim()) {
-      Alert.alert(t.common.error, "Nom d'entreprise requis.");
+      Alert.alert(t.common.error, t.quotes.companyRequired);
       return;
     }
     setSaving(true);
@@ -120,7 +120,7 @@ export function QuotesScreen({ navigation, route }: Props) {
         tax_id: headerTaxId.trim() || null,
       });
       setHeaderOpen(false);
-      Alert.alert(t.common.success, 'En-tête enregistrée.');
+      Alert.alert(t.common.success, t.quotes.headerSaved);
     } catch (err) {
       Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
@@ -135,7 +135,7 @@ export function QuotesScreen({ navigation, route }: Props) {
       setLookupResult(`${res.client_name} • ${res.vehicle_label}`);
     } catch (err) {
       setLookupResult(null);
-      Alert.alert(t.common.error, err instanceof Error ? err.message : 'Code introuvable');
+      Alert.alert(t.common.error, err instanceof Error ? err.message : t.quotes.codeNotFound);
     }
   };
 
@@ -147,7 +147,7 @@ export function QuotesScreen({ navigation, route }: Props) {
   const handleCreateQuote = async () => {
     const validItems = items.filter((it) => it.designation.trim().length > 0);
     if (!title.trim() || validItems.length === 0) {
-      Alert.alert(t.common.error, 'Titre et au moins une ligne sont requis.');
+      Alert.alert(t.common.error, t.quotes.titleLineRequired);
       return;
     }
     setSaving(true);
@@ -237,7 +237,7 @@ export function QuotesScreen({ navigation, route }: Props) {
           onPress={() => setScope('received')}
         >
           <Text style={[styles.tabText, scope === 'received' && styles.tabTextActive]}>
-            Reçus
+            {t.quotes.received}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -245,7 +245,7 @@ export function QuotesScreen({ navigation, route }: Props) {
           onPress={() => setScope('created')}
         >
           <Text style={[styles.tabText, scope === 'created' && styles.tabTextActive]}>
-            Créés
+            {t.quotes.created}
           </Text>
         </TouchableOpacity>
       </View>
@@ -263,20 +263,31 @@ export function QuotesScreen({ navigation, route }: Props) {
           refreshing={loading}
           renderItem={({ item }) => {
             const remaining = Math.max(0, item.total_fcfa - (item.advance_paid_fcfa || 0));
-            return (
+              const statusLabel =
+                item.status === 'validated'
+                  ? t.quotes.statusValidated
+                  : item.status === 'pending_validation'
+                    ? t.quotes.statusPending
+                    : item.status === 'rejected'
+                      ? t.quotes.statusRejected
+                      : item.status === 'completed'
+                        ? t.quotes.statusCompleted
+                        : t.quotes.statusDraft;
+              return (
               <View style={styles.card}>
                 <View style={styles.rowBetween}>
                   <Text style={styles.num}>{item.quote_number}</Text>
-                  <Text style={styles.status}>{item.status}</Text>
+                  <Text style={styles.status}>{statusLabel}</Text>
                 </View>
                 <Text style={styles.title}>{item.title}</Text>
                 <Text style={styles.meta}>
-                  {getWorkCategoryLabel(item.work_category)} • {formatDateFr(item.created_at)}
+                  {getWorkCategoryLabel(item.work_category, lang)} • {formatDate(item.created_at, lang)}
                 </Text>
 
                 {item.advance_paid_fcfa > 0 && (
                   <Text style={styles.advanceText}>
-                    Avance : {formatFcfa(item.advance_paid_fcfa)} • Reste : {formatFcfa(remaining)}
+                    {t.quotes.advance}: {formatFcfa(item.advance_paid_fcfa)} • {t.quotes.remaining}:{' '}
+                    {formatFcfa(remaining)}
                   </Text>
                 )}
 
@@ -292,7 +303,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                         }}
                       >
                         <CheckCircle2 size={14} color={COLORS.white} />
-                        <Text style={styles.validateText}>Valider</Text>
+                        <Text style={styles.validateText}>{t.quotes.validate}</Text>
                       </TouchableOpacity>
                     )}
                     {item.status === 'validated' && remaining > 0 && (
@@ -300,7 +311,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                         style={styles.payBtn}
                         onPress={() => setPaymentQuote(item)}
                       >
-                        <Text style={styles.validateText}>+ Paiement</Text>
+                        <Text style={styles.validateText}>{t.quotes.addPayment}</Text>
                       </TouchableOpacity>
                     )}
                     {scope === 'created' && (
@@ -332,7 +343,7 @@ export function QuotesScreen({ navigation, route }: Props) {
         <View style={styles.modalBackdrop}>
           <SafeAreaView style={styles.modalSheet} edges={['bottom']}>
             <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>Nouveau devis</Text>
+              <Text style={styles.modalTitle}>{t.quotes.newQuote}</Text>
               <TouchableOpacity onPress={() => setCreateOpen(false)}>
                 <X size={20} color={COLORS.text} />
               </TouchableOpacity>
@@ -345,7 +356,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                   onPress={() => setIsStandalone(false)}
                 >
                   <Text style={[styles.tabText, !isStandalone && styles.tabTextActive]}>
-                    Client MboaAuto
+                    {t.quotes.clientMboa}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -353,7 +364,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                   onPress={() => setIsStandalone(true)}
                 >
                   <Text style={[styles.tabText, isStandalone && styles.tabTextActive]}>
-                    Devis autonome
+                    {t.quotes.standalone}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -364,14 +375,14 @@ export function QuotesScreen({ navigation, route }: Props) {
                     <TextInput
                       value={clientCode}
                       onChangeText={setClientCode}
-                      placeholder="Code client (CLI-...)"
+                      placeholder={t.quotes.clientCodePh}
                       placeholderTextColor={COLORS.muted}
                       style={[styles.input, { flex: 1 }]}
                     />
                     <TextInput
                       value={vehicleCode}
                       onChangeText={setVehicleCode}
-                      placeholder="Code véhicule (VEH-...)"
+                      placeholder={t.quotes.vehicleCodePh}
                       placeholderTextColor={COLORS.muted}
                       style={[styles.input, { flex: 1 }]}
                     />
@@ -386,21 +397,21 @@ export function QuotesScreen({ navigation, route }: Props) {
                   <TextInput
                     value={standaloneClientName}
                     onChangeText={setStandaloneClientName}
-                    placeholder="Nom du client"
+                    placeholder={t.quotes.clientNamePh}
                     placeholderTextColor={COLORS.muted}
                     style={styles.input}
                   />
                   <TextInput
                     value={standaloneClientPhone}
                     onChangeText={setStandaloneClientPhone}
-                    placeholder="Téléphone client"
+                    placeholder={t.quotes.clientPhonePh}
                     placeholderTextColor={COLORS.muted}
                     style={styles.input}
                   />
                   <TextInput
                     value={standaloneVehicleLabel}
                     onChangeText={setStandaloneVehicleLabel}
-                    placeholder="Véhicule (ex: Toyota Prado)"
+                    placeholder={t.quotes.vehicleLabelPh}
                     placeholderTextColor={COLORS.muted}
                     style={styles.input}
                   />
@@ -410,7 +421,7 @@ export function QuotesScreen({ navigation, route }: Props) {
               <TextInput
                 value={title}
                 onChangeText={setTitle}
-                placeholder="Objet du devis *"
+                placeholder={t.quotes.quoteTitlePh}
                 placeholderTextColor={COLORS.muted}
                 style={styles.input}
               />
@@ -420,12 +431,14 @@ export function QuotesScreen({ navigation, route }: Props) {
                 onPress={() => setCategoryPickerOpen(true)}
               >
                 <Text style={{ color: COLORS.text, lineHeight: 42 }}>
-                  Catégorie : {getWorkCategoryLabel(workCategory)}
+                  {t.quotes.category}: {getWorkCategoryLabel(workCategory, lang)}
                 </Text>
               </TouchableOpacity>
 
               <View style={styles.rowBetween}>
-                <Text style={styles.modalTitle}>Lignes ({items.length})</Text>
+                <Text style={styles.modalTitle}>
+                  {t.quotes.lines} ({items.length})
+                </Text>
                 <TouchableOpacity
                   onPress={() =>
                     setItems((prev) => [
@@ -440,12 +453,49 @@ export function QuotesScreen({ navigation, route }: Props) {
                     ])
                   }
                 >
-                  <Text style={{ color: COLORS.orange, fontWeight: '700' }}>+ Ajouter ligne</Text>
+                  <Text style={{ color: COLORS.orange, fontWeight: '700' }}>
+                    {t.quotes.addLine}
+                  </Text>
                 </TouchableOpacity>
               </View>
 
               {items.map((it, idx) => (
                 <View key={idx} style={styles.itemBox}>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {(['part', 'labor'] as const).map((kind) => (
+                      <TouchableOpacity
+                        key={kind}
+                        style={[
+                          styles.tab,
+                          it.item_type === kind && styles.tabActive,
+                          { paddingVertical: 5 },
+                        ]}
+                        onPress={() =>
+                          setItems((prev) =>
+                            prev.map((row, i) =>
+                              i === idx
+                                ? {
+                                    ...row,
+                                    item_type: kind,
+                                    is_part_replaced: kind === 'part',
+                                  }
+                                : row,
+                            ),
+                          )
+                        }
+                      >
+                        <Text
+                          style={[
+                            styles.tabText,
+                            it.item_type === kind && styles.tabTextActive,
+                            { fontSize: 11 },
+                          ]}
+                        >
+                          {kind === 'part' ? t.quotes.part : t.quotes.labor}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
                   <TextInput
                     value={it.designation}
                     onChangeText={(v) =>
@@ -453,7 +503,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                         prev.map((row, i) => (i === idx ? { ...row, designation: v } : row)),
                       )
                     }
-                    placeholder="Désignation pièce / main-d'œuvre"
+                    placeholder={t.quotes.designationPh}
                     placeholderTextColor={COLORS.muted}
                     style={styles.input}
                   />
@@ -468,7 +518,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                         )
                       }
                       keyboardType="numeric"
-                      placeholder="Qté"
+                      placeholder={t.quotes.qtyPh}
                       placeholderTextColor={COLORS.muted}
                       style={[styles.input, { width: 70 }]}
                     />
@@ -482,7 +532,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                         )
                       }
                       keyboardType="numeric"
-                      placeholder="Prix unitaire FCFA"
+                      placeholder={t.quotes.unitPricePh}
                       placeholderTextColor={COLORS.muted}
                       style={[styles.input, { flex: 1 }]}
                     />
@@ -490,7 +540,9 @@ export function QuotesScreen({ navigation, route }: Props) {
                 </View>
               ))}
 
-              <Text style={styles.draftTotal}>Total : {formatFcfa(draftTotal)}</Text>
+              <Text style={styles.draftTotal}>
+                {t.quotes.total}: {formatFcfa(draftTotal)}
+              </Text>
 
               <TouchableOpacity
                 style={styles.saveBtn}
@@ -500,7 +552,7 @@ export function QuotesScreen({ navigation, route }: Props) {
                 {saving ? (
                   <ActivityIndicator color={COLORS.white} />
                 ) : (
-                  <Text style={styles.saveBtnText}>Créer le devis</Text>
+                  <Text style={styles.saveBtnText}>{t.quotes.createQuote}</Text>
                 )}
               </TouchableOpacity>
             </ScrollView>
@@ -513,7 +565,7 @@ export function QuotesScreen({ navigation, route }: Props) {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>En-tête des devis</Text>
+              <Text style={styles.modalTitle}>{t.quotes.headerTitle}</Text>
               <TouchableOpacity onPress={() => setHeaderOpen(false)}>
                 <X size={20} color={COLORS.text} />
               </TouchableOpacity>
@@ -521,35 +573,35 @@ export function QuotesScreen({ navigation, route }: Props) {
             <TextInput
               value={companyName}
               onChangeText={setCompanyName}
-              placeholder="Nom du garage / entreprise *"
+              placeholder={t.quotes.companyPh}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
             <TextInput
               value={activityLabel}
               onChangeText={setActivityLabel}
-              placeholder="Activité (ex: Mécanique & Électricité)"
+              placeholder={t.quotes.activityPh}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
             <TextInput
               value={headerPhone}
               onChangeText={setHeaderPhone}
-              placeholder="Téléphone"
+              placeholder={t.quotes.phonePh}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
             <TextInput
               value={headerCity}
               onChangeText={setHeaderCity}
-              placeholder="Ville"
+              placeholder={t.quotes.cityPh}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
             <TextInput
               value={headerTaxId}
               onChangeText={setHeaderTaxId}
-              placeholder="NIU / RC"
+              placeholder={t.quotes.taxIdPh}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
@@ -569,7 +621,9 @@ export function QuotesScreen({ navigation, route }: Props) {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>Valider {validateQuote?.quote_number}</Text>
+              <Text style={styles.modalTitle}>
+                {t.quotes.validateTitle} {validateQuote?.quote_number}
+              </Text>
               <TouchableOpacity onPress={() => setValidateQuote(null)}>
                 <X size={20} color={COLORS.text} />
               </TouchableOpacity>
@@ -578,7 +632,7 @@ export function QuotesScreen({ navigation, route }: Props) {
               value={advanceAmount}
               onChangeText={setAdvanceAmount}
               keyboardType="numeric"
-              placeholder="Avance versée en FCFA (optionnel)"
+              placeholder={t.quotes.advancePh}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
@@ -587,7 +641,7 @@ export function QuotesScreen({ navigation, route }: Props) {
               onPress={handleConfirmValidate}
               disabled={saving}
             >
-              <Text style={styles.saveBtnText}>Confirmer la validation</Text>
+              <Text style={styles.saveBtnText}>{t.quotes.confirmValidation}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -598,7 +652,9 @@ export function QuotesScreen({ navigation, route }: Props) {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>Paiement {paymentQuote?.quote_number}</Text>
+              <Text style={styles.modalTitle}>
+                {t.quotes.paymentTitle} {paymentQuote?.quote_number}
+              </Text>
               <TouchableOpacity onPress={() => setPaymentQuote(null)}>
                 <X size={20} color={COLORS.text} />
               </TouchableOpacity>
@@ -607,12 +663,12 @@ export function QuotesScreen({ navigation, route }: Props) {
               value={paymentAmount}
               onChangeText={setPaymentAmount}
               keyboardType="numeric"
-              placeholder="Montant payé (FCFA)"
+              placeholder={t.quotes.amountPaidPh}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
             <TouchableOpacity style={styles.saveBtn} onPress={handleAddPayment} disabled={saving}>
-              <Text style={styles.saveBtnText}>Enregistrer le paiement</Text>
+              <Text style={styles.saveBtnText}>{t.quotes.savePayment}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -620,7 +676,7 @@ export function QuotesScreen({ navigation, route }: Props) {
 
       <SelectModal
         visible={categoryPickerOpen}
-        title="Catégorie de travaux"
+        title={t.quotes.workCategoryTitle}
         options={getWorkCategories(lang)}
         selectedValue={workCategory}
         searchable={false}

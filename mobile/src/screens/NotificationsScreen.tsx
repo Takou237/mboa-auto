@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CheckCheck } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { formatDateFr } from '../lib/format';
+import { formatDate } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useNotifications } from '../providers/NotificationsProvider';
@@ -22,7 +22,7 @@ import type { UserNotification } from '../types';
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 
 export function NotificationsScreen({ navigation }: Props) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { refreshNotifications } = useNotifications();
   const [items, setItems] = useState<UserNotification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +88,7 @@ export function NotificationsScreen({ navigation }: Props) {
             >
               <Text style={styles.title}>{item.title}</Text>
               <Text style={styles.body}>{item.body}</Text>
-              <Text style={styles.date}>{formatDateFr(item.created_at)}</Text>
+              <Text style={styles.date}>{formatDate(item.created_at, lang)}</Text>
             </TouchableOpacity>
           )}
           ListEmptyComponent={

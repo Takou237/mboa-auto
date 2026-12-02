@@ -97,7 +97,9 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
     }
     const digits = raw.replace(/\D/g, '');
     const text = encodeURIComponent(
-      `Bonjour, je suis intéressé par votre annonce "${vehicle?.title}" sur MboaAuto.cm (${formatFcfa(vehicle?.price_fcfa ?? 0)}).`,
+      t.detail.whatsappInterest
+        .replace('{title}', vehicle?.title ?? '')
+        .replace('{price}', formatFcfa(vehicle?.price_fcfa ?? 0)),
     );
     Linking.openURL(`https://wa.me/${digits}?text=${text}`);
   };
@@ -110,7 +112,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
 
   const handleSendInquiry = async () => {
     if (!senderName.trim() || !senderPhone.trim() || !message.trim()) {
-      Alert.alert(t.common.error, 'Veuillez remplir tous les champs.');
+      Alert.alert(t.common.error, t.detail.fillAllFields);
       return;
     }
     setSending(true);
@@ -232,7 +234,9 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
           {vehicle.power_hp ? (
             <View style={styles.extraRow}>
               <Text style={styles.extraLabel}>{t.detail.power}</Text>
-              <Text style={styles.extraValue}>{vehicle.power_hp} ch</Text>
+              <Text style={styles.extraValue}>
+                {vehicle.power_hp} {t.detail.hp}
+              </Text>
             </View>
           ) : null}
           {vehicle.color ? (

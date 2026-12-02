@@ -22,7 +22,7 @@ import type { Vehicle } from '../types';
 type Props = NativeStackScreenProps<RootStackParamList, 'MyVehicles'>;
 
 export function MyVehiclesScreen({ navigation }: Props) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -43,7 +43,10 @@ export function MyVehiclesScreen({ navigation }: Props) {
   }, [load]);
 
   const handleDelete = (id: number) => {
-    Alert.alert(t.common.delete, 'Supprimer cette annonce ?', [
+    Alert.alert(
+      t.common.delete,
+      lang === 'fr' ? 'Supprimer cette annonce ?' : 'Delete this listing?',
+      [
       { text: t.common.cancel, style: 'cancel' },
       {
         text: t.common.delete,
@@ -79,7 +82,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
                 <Text style={styles.title}>{item.title}</Text>
                 <Text style={styles.price}>{formatFcfa(item.price_fcfa)}</Text>
                 <Text style={styles.meta}>
-                  {item.city} • {item.views_count} vues
+                  {item.city} • {item.views_count} {lang === 'fr' ? 'vues' : 'views'}
                 </Text>
               </View>
               <TouchableOpacity style={styles.delBtn} onPress={() => handleDelete(item.id)}>

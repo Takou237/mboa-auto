@@ -16,6 +16,7 @@ import { ChevronDown, PlusCircle } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { CAMEROON_NEIGHBORHOODS_BY_CITY, getNeighborhoodsForCity } from '../data/cameroonLocations';
+import { getFuelLabel, getTransmissionLabel } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
@@ -59,11 +60,24 @@ export function SellVehicleScreen() {
   const [picker, setPicker] = useState<PickerKind>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const filteredBrands = useMemo(
+    () =>
+      (meta?.brands ?? []).filter((b) =>
+        (b.car_models ?? []).some((m) => !m.vehicle_type || m.vehicle_type === vehicleType),
+      ),
+    [meta, vehicleType],
+  );
   const selectedBrand = useMemo(
     () => meta?.brands.find((b) => String(b.id) === brandId),
     [meta, brandId],
   );
-  const models = useMemo(() => selectedBrand?.car_models ?? [], [selectedBrand]);
+  const models = useMemo(
+    () =>
+      (selectedBrand?.car_models ?? []).filter(
+        (m) => !m.vehicle_type || m.vehicle_type === vehicleType,
+      ),
+    [selectedBrand, vehicleType],
+  );
   const selectedModel = useMemo(
     () => models.find((m) => String(m.id) === modelId),
     [models, modelId],
@@ -79,7 +93,7 @@ export function SellVehicleScreen() {
         return {
           title: t.home.brand,
           searchable: true,
-          options: (meta?.brands ?? []).map((b) => ({ value: String(b.id), label: b.name })),
+          options: filteredBrands.map((b) => ({ value: String(b.id), label: b.name })),
         };
       case 'model':
         return {
@@ -145,7 +159,7 @@ export function SellVehicleScreen() {
 
   const handleSubmit = async () => {
     if (!brandId || !modelId || !title.trim() || !priceFcfa || !year || !mileageKm) {
-      Alert.alert(t.common.error, 'Veuillez remplir tous les champs obligatoires.');
+      Alert.alert(t.common.error, t.sell.requiredFields);
       return;
     }
 
@@ -209,7 +223,18 @@ export function SellVehicleScreen() {
               <TouchableOpacity
                 key={vt}
                 style={[styles.typePill, vehicleType === vt && styles.typePillActive]}
-                onPress={() => setVehicleType(vt)}
+                onPress={() => {
+                  const defaultBody: Record<typeof vt, string> = {
+                    car: 'suv',
+                    pickup: 'pickup',
+                    moto: 'moto',
+                    utility: 'utilitaire',
+                  };
+                  setVehicleType(vt);
+                  setBodyType(defaultBody[vt]);
+                  setBrandId('');
+                  setModelId('');
+                }}
               >
                 <Text style={[styles.typeText, vehicleType === vt && styles.typeTextActive]}>
                   {vt === 'car'
@@ -227,7 +252,7 @@ export function SellVehicleScreen() {
           <TouchableOpacity style={styles.selectBox} onPress={() => setPicker('brand')}>
             <Text style={styles.label}>{t.home.brand} *</Text>
             <View style={styles.selectRow}>
-              <Text style={styles.selectVal}>{selectedBrand?.name || 'Choisir'}</Text>
+              <Text style={styles.selectVal}>{selectedBrand?.name || t.sell.choose}</Text>
               <ChevronDown size={16} color={COLORS.muted} />
             </View>
           </TouchableOpacity>
@@ -239,7 +264,7 @@ export function SellVehicleScreen() {
           >
             <Text style={styles.label}>{t.home.model} *</Text>
             <View style={styles.selectRow}>
-              <Text style={styles.selectVal}>{selectedModel?.name || 'Choisir'}</Text>
+              <Text style={styles.selectVal}>{selectedModel?.name || t.sell.choose}</Text>
               <ChevronDown size={16} color={COLORS.muted} />
             </View>
           </TouchableOpacity>
@@ -292,14 +317,39 @@ export function SellVehicleScreen() {
               onPress={() => setPicker('fuel')}
             >
               <Text style={styles.label}>{t.search.fuel}</Text>
-              <Text style={styles.selectVal}>{fuelType}</Text>
+              <Text style={styles.selectVal}>{getFuelLabel(fuelType, lang)}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.selectBox, { flex: 1 }]}
               onPress={() => setPicker('transmission')}
             >
               <Text style={styles.label}>{t.search.transmission}</Text>
-              <Text style={styles.selectVal}>{transmission}</Text>
+              <Text style={styles.selectVal}>{getTransmissionLabel(transmission, lang)}</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.row2}>
+            <TouchableOpacity
+              style={[styles.selectBox, { flex: 1 }]}
+              onPress={() => setPicker('body_type')}
+            >
+              <Text style={styles.label}>{t.search.bodyType}</Text>
+              <Text style={styles.selectVal}>
+                {meta?.body_types.find((b) => b.value === bodyType)?.[
+                  lang === 'fr' ? 'label_fr' : 'label_en'
+                ] || bodyType}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.selectBox, { flex: 1 }]}
+              onPress={() => setPicker('condition')}
+            >
+              <Text style={styles.label}>{t.search.condition}</Text>
+              <Text style={styles.selectVal}>
+                {meta?.conditions.find((c) => c.value === condition)?.[
+                  lang === 'fr' ? 'label_fr' : 'label_en'
+                ] || condition}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -326,7 +376,7 @@ export function SellVehicleScreen() {
             onChangeText={setDescription}
             multiline
             numberOfLines={4}
-            placeholder="État du moteur, climatisation, papiers..."
+            placeholder={t.sell.descPlaceholder}
             placeholderTextColor={COLORS.muted}
             style={[styles.input, { height: 90, textAlignVertical: 'top', paddingTop: 10 }]}
           />

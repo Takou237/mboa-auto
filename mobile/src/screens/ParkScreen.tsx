@@ -150,9 +150,10 @@ export function ParkScreen() {
   };
 
   const handleShareCode = (v: ParkVehicle) => {
-    const clientPart = user?.client_code ? `Code Client: ${user.client_code} • ` : '';
+    const clientPart = user?.client_code ? `${t.account.clientCode}: ${user.client_code} • ` : '';
+    const vehicleLabel = lang === 'fr' ? 'Code Véhicule' : 'Vehicle Code';
     Share.share({
-      message: `${clientPart}Code Véhicule (${v.brand_name} ${v.model_name}): ${v.vehicle_code}`,
+      message: `${clientPart}${vehicleLabel} (${v.brand_name} ${v.model_name}): ${v.vehicle_code}`,
     }).catch(() => {});
   };
 

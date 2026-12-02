@@ -150,7 +150,7 @@ export function FavoritesScreen() {
                 <Text style={styles.searchMeta} numberOfLines={1}>
                   {Object.entries(item.filters_json || {})
                     .map(([k, v]) => `${k}: ${v}`)
-                    .join(' • ') || 'Tous critères'}
+                    .join(' • ') || t.favorites.allCriteria}
                 </Text>
               </View>
               <TouchableOpacity
