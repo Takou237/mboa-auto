@@ -3,6 +3,7 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Car, Heart, PlusCircle, Search, User } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../providers/LanguageProvider';
 import { AccountScreen } from '../screens/AccountScreen';
 import { AdviceScreen } from '../screens/AdviceScreen';
@@ -43,6 +44,8 @@ const DarkTheme = {
 
 function MainTabs() {
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 12) + 8;
 
   return (
     <Tab.Navigator
@@ -51,9 +54,9 @@ function MainTabs() {
         tabBarStyle: {
           backgroundColor: COLORS.surface,
           borderTopColor: COLORS.border,
-          height: 60,
-          paddingBottom: 6,
-          paddingTop: 4,
+          height: 56 + bottomPadding,
+          paddingBottom: bottomPadding,
+          paddingTop: 6,
         },
         tabBarActiveTintColor: COLORS.orange,
         tabBarInactiveTintColor: COLORS.muted,
