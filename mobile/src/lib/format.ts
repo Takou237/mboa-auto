@@ -14,15 +14,19 @@ export function formatKm(km: number): string {
   return `${formatThousands(km)} km`;
 }
 
-export function formatDateFr(dateStr?: string | null): string {
+export function formatDate(dateStr?: string | null, lang: Lang = 'fr'): string {
   if (!dateStr) return '—';
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return dateStr;
-  return d.toLocaleDateString('fr-FR', {
+  return d.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
+}
+
+export function formatDateFr(dateStr?: string | null): string {
+  return formatDate(dateStr, 'fr');
 }
 
 export function getPriceRatingInfo(rating: string, lang: Lang) {

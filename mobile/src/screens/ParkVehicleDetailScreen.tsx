@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -12,35 +14,75 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Edit3, Plus, X } from 'lucide-react-native';
+import {
+  Car,
+  Edit3,
+  FileText,
+  Mic,
+  Plus,
+  Share2,
+  Trash2,
+  Wallet,
+  Wrench,
+  X,
+} from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { formatDateFr, formatFcfa, formatKm } from '../lib/format';
-import { getExpiryBadge } from '../lib/userSpace';
+import { resolveMediaUrl } from '../lib/config';
+import {
+  formatDate,
+  formatFcfa,
+  formatKm,
+  getFuelLabel,
+  getTransmissionLabel,
+} from '../lib/format';
+import {
+  getExpenseCategoryLabel,
+  getExpiryBadge,
+  getWorkCategoryLabel,
+} from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
+import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { userSpaceService } from '../services/userSpaceService';
 import { COLORS } from '../theme/colors';
-import type { Expense, ParkVehicle, Quote, VehicleConstat } from '../types';
+import type {
+  Expense,
+  ParkVehicle,
+  Quote,
+  QuoteItem,
+  VehicleConstat,
+} from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParkVehicleDetail'>;
+type DetailTab = 'quotes' | 'parts' | 'constats' | 'expenses';
 
 export function ParkVehicleDetailScreen({ navigation, route }: Props) {
   const { parkVehicleId } = route.params;
-  const { t } = useLanguage();
+  const { user } = useAuth();
+  const { lang, t } = useLanguage();
+
   const [vehicle, setVehicle] = useState<ParkVehicle | null>(null);
   const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [replacedParts, setReplacedParts] = useState<QuoteItem[]>([]);
   const [constats, setConstats] = useState<VehicleConstat[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<DetailTab>('quotes');
 
   const [constatModal, setConstatModal] = useState(false);
   const [constatTitle, setConstatTitle] = useState('');
   const [constatDesc, setConstatDesc] = useState('');
+
   const [editModal, setEditModal] = useState(false);
   const [mileageInput, setMileageInput] = useState('');
+  const [plateInput, setPlateInput] = useState('');
   const [insInput, setInsInput] = useState('');
   const [tvInput, setTvInput] = useState('');
   const [vigInput, setVigInput] = useState('');
+  const [notesInput, setNotesInput] = useState('');
+
+  const [payingQuote, setPayingQuote] = useState<Quote | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState('');
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -49,10 +91,13 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
       const res = await userSpaceService.getParkVehicleDetail(parkVehicleId);
       setVehicle(res.vehicle);
       setMileageInput(String(res.vehicle.mileage_km ?? 0));
-      setInsInput(res.vehicle.insurance_expires_at ?? '');
-      setTvInput(res.vehicle.technical_visit_expires_at ?? '');
-      setVigInput(res.vehicle.vignette_expires_at ?? '');
-      setQuotes(res.quotes ?? []);
+      setPlateInput(res.vehicle.plate_number ?? '');
+      setInsInput(res.vehicle.insurance_expires_at?.slice(0, 10) ?? '');
+      setTvInput(res.vehicle.technical_visit_expires_at?.slice(0, 10) ?? '');
+      setVigInput(res.vehicle.vignette_expires_at?.slice(0, 10) ?? '');
+      setNotesInput(res.vehicle.notes ?? '');
+      setQuotes(res.validated_quotes ?? res.quotes ?? []);
+      setReplacedParts(res.replaced_parts ?? []);
       setConstats(res.constats ?? []);
       setExpenses(res.expenses ?? []);
     } catch {
@@ -68,7 +113,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
 
   const handleAddConstat = async () => {
     if (!constatTitle.trim()) {
-      Alert.alert(t.common.error, 'Titre requis.');
+      Alert.alert(t.common.error, lang === 'fr' ? 'Titre requis.' : 'Title is required.');
       return;
     }
     setSaving(true);
@@ -90,14 +135,38 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
     }
   };
 
+  const handleDeleteConstat = (id: number) => {
+    Alert.alert(
+      t.common.delete,
+      lang === 'fr' ? 'Supprimer ce constat ?' : 'Delete this report?',
+      [
+        { text: t.common.cancel, style: 'cancel' },
+        {
+          text: t.common.delete,
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await userSpaceService.deleteConstat(id);
+              setConstats((prev) => prev.filter((c) => c.id !== id));
+            } catch (err) {
+              Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const handleUpdateVehicle = async () => {
     setSaving(true);
     try {
       await userSpaceService.updateParkVehicle(parkVehicleId, {
         mileage_km: Number(mileageInput) || 0,
+        plate_number: plateInput.trim() || null,
         insurance_expires_at: insInput.trim() || null,
         technical_visit_expires_at: tvInput.trim() || null,
         vignette_expires_at: vigInput.trim() || null,
+        notes: notesInput.trim() || null,
       });
       setEditModal(false);
       load();
@@ -106,6 +175,31 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleAddPayment = async () => {
+    if (!payingQuote || !paymentAmount) return;
+    const amount = Number(paymentAmount);
+    if (!amount || amount <= 0) return;
+    setSaving(true);
+    try {
+      await userSpaceService.addQuotePayment(payingQuote.id, amount);
+      setPayingQuote(null);
+      setPaymentAmount('');
+      load();
+    } catch (err) {
+      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleShareCode = () => {
+    if (!vehicle) return;
+    const clientPart = user?.client_code ? `Code Client: ${user.client_code} • ` : '';
+    Share.share({
+      message: `${clientPart}Code Véhicule (${vehicle.brand_name} ${vehicle.model_name}): ${vehicle.vehicle_code}`,
+    }).catch(() => {});
   };
 
   if (loading || !vehicle) {
@@ -119,9 +213,9 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
     );
   }
 
-  const ins = getExpiryBadge(vehicle.insurance_expires_at);
-  const tv = getExpiryBadge(vehicle.technical_visit_expires_at);
-  const vig = getExpiryBadge(vehicle.vignette_expires_at);
+  const ins = getExpiryBadge(vehicle.insurance_expires_at, lang);
+  const tv = getExpiryBadge(vehicle.technical_visit_expires_at, lang);
+  const vig = getExpiryBadge(vehicle.vignette_expires_at, lang);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -130,100 +224,340 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
         subtitle={vehicle.vehicle_code}
         onBack={() => navigation.goBack()}
         rightElement={
-          <TouchableOpacity style={styles.smallBtn} onPress={() => setEditModal(true)}>
-            <Edit3 size={14} color={COLORS.white} />
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TouchableOpacity style={styles.iconBtn} onPress={handleShareCode}>
+              <Share2 size={15} color="#C4B5FD" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.smallBtn} onPress={() => setEditModal(true)}>
+              <Edit3 size={14} color={COLORS.white} />
+            </TouchableOpacity>
+          </View>
         }
       />
 
       <ScrollView contentContainerStyle={styles.scroll}>
+        {/* Vehicle Info Card */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Informations</Text>
-          <Text style={styles.meta}>
-            Immatriculation : {vehicle.plate_number || '—'} • {formatKm(vehicle.mileage_km)}
-          </Text>
+          <View style={styles.headerRow}>
+            {vehicle.photo_path ? (
+              <Image
+                source={{ uri: resolveMediaUrl(vehicle.photo_path) }}
+                style={styles.vehiclePhoto}
+              />
+            ) : (
+              <View style={[styles.vehiclePhoto, styles.photoPlaceholder]}>
+                <Car size={28} color={COLORS.muted} />
+              </View>
+            )}
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={styles.sectionTitle}>
+                {vehicle.brand_name} {vehicle.model_name}{' '}
+                {vehicle.year ? `(${vehicle.year})` : ''}
+              </Text>
+              <Text style={styles.meta}>
+                {vehicle.plate_number || (lang === 'fr' ? 'Sans immat.' : 'No plate')} •{' '}
+                {formatKm(vehicle.mileage_km)}
+              </Text>
+              <Text style={styles.meta}>
+                {getFuelLabel(vehicle.fuel_type, lang)} •{' '}
+                {getTransmissionLabel(vehicle.transmission, lang)}
+              </Text>
+            </View>
+          </View>
+
+          {!!user?.client_code && (
+            <View style={styles.codeHint}>
+              <Text style={styles.codeHintText}>
+                {lang === 'fr'
+                  ? `Pour demander un devis, donnez au mécanicien : Client ${user.client_code} • Véhicule ${vehicle.vehicle_code}`
+                  : `To request a quote, share with your mechanic: Client ${user.client_code} • Vehicle ${vehicle.vehicle_code}`}
+              </Text>
+            </View>
+          )}
+
           <View style={styles.badgesRow}>
             {ins && (
               <View style={[styles.badge, { backgroundColor: ins.bg }]}>
                 <Text style={[styles.badgeText, { color: ins.color }]}>
-                  Assurance: {ins.label}
+                  {lang === 'fr' ? 'Assurance' : 'Insurance'}: {ins.label}
                 </Text>
               </View>
             )}
             {tv && (
               <View style={[styles.badge, { backgroundColor: tv.bg }]}>
                 <Text style={[styles.badgeText, { color: tv.color }]}>
-                  Visite: {tv.label}
+                  {lang === 'fr' ? 'Visite' : 'Inspection'}: {tv.label}
                 </Text>
               </View>
             )}
             {vig && (
               <View style={[styles.badge, { backgroundColor: vig.bg }]}>
                 <Text style={[styles.badgeText, { color: vig.color }]}>
-                  Vignette: {vig.label}
+                  {lang === 'fr' ? 'Vignette' : 'Road tax'}: {vig.label}
                 </Text>
               </View>
             )}
           </View>
+          {!!vehicle.notes && <Text style={styles.notesText}>{vehicle.notes}</Text>}
         </View>
 
-        <View style={styles.card}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.sectionTitle}>Constats ({constats.length})</Text>
-            <TouchableOpacity style={styles.smallBtn} onPress={() => setConstatModal(true)}>
-              <Plus size={14} color={COLORS.white} />
-              <Text style={styles.smallBtnText}>Ajouter</Text>
-            </TouchableOpacity>
-          </View>
-          {constats.length === 0 ? (
-            <Text style={styles.muted}>Aucun constat enregistré.</Text>
-          ) : (
-            constats.map((c) => (
-              <View key={c.id} style={styles.subItem}>
-                <Text style={styles.subTitle}>{c.title}</Text>
-                {!!c.description && <Text style={styles.muted}>{c.description}</Text>}
-                <Text style={styles.date}>{formatDateFr(c.created_at)}</Text>
-              </View>
-            ))
-          )}
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Devis liés ({quotes.length})</Text>
-          {quotes.length === 0 ? (
-            <Text style={styles.muted}>Aucun devis.</Text>
-          ) : (
-            quotes.map((q) => (
-              <View key={q.id} style={styles.subItem}>
-                <Text style={styles.subTitle}>
-                  {q.quote_number} — {q.title}
+        {/* Sub-tabs matching Web ParkSection */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tabsRow}
+        >
+          {(
+            [
+              {
+                id: 'quotes' as const,
+                icon: FileText,
+                label:
+                  lang === 'fr'
+                    ? `Devis (${quotes.length})`
+                    : `Quotes (${quotes.length})`,
+              },
+              {
+                id: 'parts' as const,
+                icon: Wrench,
+                label:
+                  lang === 'fr'
+                    ? `Pièces (${replacedParts.length})`
+                    : `Parts (${replacedParts.length})`,
+              },
+              {
+                id: 'constats' as const,
+                icon: Mic,
+                label:
+                  lang === 'fr'
+                    ? `Constats (${constats.length})`
+                    : `Reports (${constats.length})`,
+              },
+              {
+                id: 'expenses' as const,
+                icon: Wallet,
+                label:
+                  lang === 'fr'
+                    ? `Dépenses (${expenses.length})`
+                    : `Expenses (${expenses.length})`,
+              },
+            ]
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                style={[styles.tabPill, active && styles.tabPillActive]}
+                onPress={() => setActiveTab(tab.id)}
+              >
+                <Icon size={14} color={active ? COLORS.white : COLORS.muted} />
+                <Text style={[styles.tabText, active && styles.tabTextActive]}>
+                  {tab.label}
                 </Text>
-                <Text style={styles.orangeText}>{formatFcfa(q.total_fcfa)}</Text>
-              </View>
-            ))
-          )}
-        </View>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Dépenses liées ({expenses.length})</Text>
-          {expenses.length === 0 ? (
-            <Text style={styles.muted}>Aucune dépense.</Text>
-          ) : (
-            expenses.map((e) => (
-              <View key={e.id} style={styles.subItem}>
-                <Text style={styles.subTitle}>{e.title}</Text>
-                <Text style={styles.orangeText}>{formatFcfa(e.amount_fcfa)}</Text>
+        {/* Tab 1: Validated Quotes */}
+        {activeTab === 'quotes' && (
+          <View style={styles.tabBody}>
+            {quotes.length === 0 ? (
+              <View style={styles.card}>
+                <Text style={styles.muted}>
+                  {lang === 'fr'
+                    ? 'Aucun devis validé pour ce véhicule pour le moment.'
+                    : 'No validated quotes for this vehicle yet.'}
+                </Text>
               </View>
-            ))
-          )}
-        </View>
+            ) : (
+              quotes.map((q) => {
+                const remaining = Math.max(0, q.total_fcfa - (q.advance_paid_fcfa || 0));
+                const payLabel =
+                  q.payment_status === 'paid'
+                    ? lang === 'fr'
+                      ? 'Soldé'
+                      : 'Paid'
+                    : q.payment_status === 'partial'
+                      ? lang === 'fr'
+                        ? 'Avance versée'
+                        : 'Partial'
+                      : lang === 'fr'
+                        ? 'Non payé'
+                        : 'Unpaid';
+                return (
+                  <View key={q.id} style={styles.card}>
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.quoteNum}>{q.quote_number}</Text>
+                      <Text
+                        style={[
+                          styles.payBadge,
+                          q.payment_status === 'paid'
+                            ? styles.payPaid
+                            : q.payment_status === 'partial'
+                              ? styles.payPartial
+                              : styles.payUnpaid,
+                        ]}
+                      >
+                        {payLabel}
+                      </Text>
+                    </View>
+                    <Text style={styles.subTitle}>{q.title}</Text>
+                    <Text style={styles.muted}>
+                      {getWorkCategoryLabel(q.work_category, lang)} •{' '}
+                      {q.author?.company_name || q.author?.name || '—'} •{' '}
+                      {formatDate(q.validated_at || q.created_at, lang)}
+                    </Text>
+                    <View style={styles.rowBetween}>
+                      <View>
+                        <Text style={styles.orangeText}>{formatFcfa(q.total_fcfa)}</Text>
+                        <Text style={styles.muted}>
+                          {lang === 'fr' ? 'Avance' : 'Paid'}: {formatFcfa(q.advance_paid_fcfa)}
+                          {remaining > 0
+                            ? ` • ${lang === 'fr' ? 'Reste' : 'Due'}: ${formatFcfa(remaining)}`
+                            : ''}
+                        </Text>
+                      </View>
+                      {remaining > 0 && (
+                        <TouchableOpacity
+                          style={styles.payBtn}
+                          onPress={() => {
+                            setPayingQuote(q);
+                            setPaymentAmount(String(remaining));
+                          }}
+                        >
+                          <Wallet size={13} color={COLORS.white} />
+                          <Text style={styles.smallBtnText}>
+                            {lang === 'fr' ? '+ Versement' : '+ Payment'}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  </View>
+                );
+              })
+            )}
+          </View>
+        )}
+
+        {/* Tab 2: Replaced Parts */}
+        {activeTab === 'parts' && (
+          <View style={styles.card}>
+            {replacedParts.length === 0 ? (
+              <Text style={styles.muted}>
+                {lang === 'fr'
+                  ? 'Aucune pièce changée enregistrée sur ce véhicule.'
+                  : 'No replaced parts recorded for this vehicle.'}
+              </Text>
+            ) : (
+              replacedParts.map((part, idx) => (
+                <View key={part.id ?? idx} style={styles.subItem}>
+                  <View style={styles.rowBetween}>
+                    <Text style={styles.subTitle}>
+                      {part.designation} × {part.quantity}
+                    </Text>
+                    <Text style={styles.orangeText}>
+                      {formatFcfa(
+                        part.total_price_fcfa ?? part.quantity * part.unit_price_fcfa,
+                      )}
+                    </Text>
+                  </View>
+                  {!!part.quote && (
+                    <Text style={styles.date}>
+                      {part.quote.quote_number} (
+                      {getWorkCategoryLabel(part.quote.work_category || '', lang)}) •{' '}
+                      {formatDate(part.quote.validated_at, lang)}
+                    </Text>
+                  )}
+                </View>
+              ))
+            )}
+          </View>
+        )}
+
+        {/* Tab 3: Constats */}
+        {activeTab === 'constats' && (
+          <View style={styles.card}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.sectionTitle}>
+                {lang === 'fr' ? 'Constats' : 'Reports'} ({constats.length})
+              </Text>
+              <TouchableOpacity
+                style={styles.smallBtn}
+                onPress={() => setConstatModal(true)}
+              >
+                <Plus size={14} color={COLORS.white} />
+                <Text style={styles.smallBtnText}>
+                  {lang === 'fr' ? 'Ajouter' : 'Add'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {constats.length === 0 ? (
+              <Text style={styles.muted}>
+                {lang === 'fr'
+                  ? 'Aucun constat enregistré pour ce véhicule.'
+                  : 'No reports recorded for this vehicle.'}
+              </Text>
+            ) : (
+              constats.map((c) => (
+                <View key={c.id} style={styles.subItem}>
+                  <View style={styles.rowBetween}>
+                    <Text style={[styles.subTitle, { flex: 1 }]}>{c.title}</Text>
+                    {c.author_id === user?.id && (
+                      <TouchableOpacity onPress={() => handleDeleteConstat(c.id)}>
+                        <Trash2 size={14} color={COLORS.red} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                  <Text style={styles.date}>
+                    {c.author?.company_name || c.author?.name || '—'} •{' '}
+                    {formatDate(c.constat_date || c.created_at, lang)}
+                  </Text>
+                  {!!c.description && <Text style={styles.muted}>{c.description}</Text>}
+                </View>
+              ))
+            )}
+          </View>
+        )}
+
+        {/* Tab 4: Expenses */}
+        {activeTab === 'expenses' && (
+          <View style={styles.card}>
+            {expenses.length === 0 ? (
+              <Text style={styles.muted}>
+                {lang === 'fr'
+                  ? 'Aucune dépense enregistrée pour ce véhicule.'
+                  : 'No expenses recorded for this vehicle.'}
+              </Text>
+            ) : (
+              expenses.map((e) => (
+                <View key={e.id} style={styles.subItem}>
+                  <View style={styles.rowBetween}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.subTitle}>{e.title}</Text>
+                      <Text style={styles.date}>
+                        {formatDate(e.expense_date, lang)} •{' '}
+                        {getExpenseCategoryLabel(e.category, lang)}
+                      </Text>
+                    </View>
+                    <Text style={styles.orangeText}>{formatFcfa(e.amount_fcfa)}</Text>
+                  </View>
+                </View>
+              ))
+            )}
+          </View>
+        )}
       </ScrollView>
 
+      {/* Constat Modal */}
       <Modal visible={constatModal} animationType="slide" transparent>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
-              <Text style={styles.sectionTitle}>Nouveau constat écrit</Text>
+              <Text style={styles.sectionTitle}>
+                {lang === 'fr' ? 'Nouveau constat écrit' : 'New written report'}
+              </Text>
               <TouchableOpacity onPress={() => setConstatModal(false)}>
                 <X size={20} color={COLORS.text} />
               </TouchableOpacity>
@@ -231,14 +565,14 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
             <TextInput
               value={constatTitle}
               onChangeText={setConstatTitle}
-              placeholder="Titre du constat *"
+              placeholder={lang === 'fr' ? 'Titre du constat *' : 'Report title *'}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
             <TextInput
               value={constatDesc}
               onChangeText={setConstatDesc}
-              placeholder="Observations détaillées"
+              placeholder={lang === 'fr' ? 'Observations détaillées' : 'Detailed observations'}
               placeholderTextColor={COLORS.muted}
               multiline
               style={[styles.input, { height: 84, textAlignVertical: 'top', paddingTop: 10 }]}
@@ -254,19 +588,29 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
         </View>
       </Modal>
 
+      {/* Edit Vehicle Modal */}
       <Modal visible={editModal} animationType="slide" transparent>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
-              <Text style={styles.sectionTitle}>Échéances & Kilométrage</Text>
+              <Text style={styles.sectionTitle}>
+                {lang === 'fr' ? 'Échéances & Kilométrage' : 'Expiries & Mileage'}
+              </Text>
               <TouchableOpacity onPress={() => setEditModal(false)}>
                 <X size={20} color={COLORS.text} />
               </TouchableOpacity>
             </View>
             <TextInput
+              value={plateInput}
+              onChangeText={setPlateInput}
+              placeholder={lang === 'fr' ? 'Immatriculation' : 'Plate number'}
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TextInput
               value={mileageInput}
               onChangeText={setMileageInput}
-              placeholder="Kilométrage (km)"
+              placeholder={lang === 'fr' ? 'Kilométrage (km)' : 'Mileage (km)'}
               keyboardType="numeric"
               placeholderTextColor={COLORS.muted}
               style={styles.input}
@@ -274,29 +618,63 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
             <TextInput
               value={insInput}
               onChangeText={setInsInput}
-              placeholder="Expiration assurance (YYYY-MM-DD)"
+              placeholder={lang === 'fr' ? 'Expiration assurance (YYYY-MM-DD)' : 'Insurance expiry (YYYY-MM-DD)'}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
             <TextInput
               value={tvInput}
               onChangeText={setTvInput}
-              placeholder="Expiration visite technique (YYYY-MM-DD)"
+              placeholder={lang === 'fr' ? 'Expiration visite technique (YYYY-MM-DD)' : 'Inspection expiry (YYYY-MM-DD)'}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
             <TextInput
               value={vigInput}
               onChangeText={setVigInput}
-              placeholder="Expiration vignette (YYYY-MM-DD)"
+              placeholder={lang === 'fr' ? 'Expiration vignette (YYYY-MM-DD)' : 'Road tax expiry (YYYY-MM-DD)'}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
-            <TouchableOpacity
-              style={styles.saveBtn}
-              onPress={handleUpdateVehicle}
-              disabled={saving}
-            >
+            <TextInput
+              value={notesInput}
+              onChangeText={setNotesInput}
+              placeholder={lang === 'fr' ? 'Notes' : 'Notes'}
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TouchableOpacity style={styles.saveBtn} onPress={handleUpdateVehicle} disabled={saving}>
+              {saving ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text style={styles.saveBtnText}>{t.common.save}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Add Payment Modal */}
+      <Modal visible={!!payingQuote} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.sectionTitle}>
+                {lang === 'fr' ? 'Ajouter un versement' : 'Record a payment'}
+              </Text>
+              <TouchableOpacity onPress={() => setPayingQuote(null)}>
+                <X size={20} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              value={paymentAmount}
+              onChangeText={setPaymentAmount}
+              placeholder={lang === 'fr' ? 'Montant en FCFA' : 'Amount in FCFA'}
+              keyboardType="numeric"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TouchableOpacity style={styles.saveBtn} onPress={handleAddPayment} disabled={saving}>
               {saving ? (
                 <ActivityIndicator color={COLORS.white} />
               ) : (
@@ -322,22 +700,76 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 8,
   },
+  headerRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  vehiclePhoto: { width: 82, height: 66, borderRadius: 10 },
+  photoPlaceholder: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sectionTitle: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
-  meta: { color: COLORS.textSecondary, fontSize: 13 },
+  meta: { color: COLORS.textSecondary, fontSize: 12 },
+  codeHint: {
+    backgroundColor: COLORS.purpleSoft,
+    borderRadius: 8,
+    padding: 9,
+  },
+  codeHintText: { color: '#DDD6FE', fontSize: 11, lineHeight: 16 },
+  notesText: { color: COLORS.textSecondary, fontSize: 12, fontStyle: 'italic' },
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: '700' },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  tabsRow: { gap: 8, paddingVertical: 2 },
+  tabPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  tabPillActive: { backgroundColor: COLORS.orange, borderColor: COLORS.orange },
+  tabText: { color: COLORS.muted, fontSize: 12, fontWeight: '700' },
+  tabTextActive: { color: COLORS.white },
+  tabBody: { gap: 10 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  iconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    backgroundColor: COLORS.purpleSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   smallBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     backgroundColor: COLORS.orange,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  payBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.emerald,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     borderRadius: 8,
   },
   smallBtnText: { color: COLORS.white, fontSize: 12, fontWeight: '700' },
+  quoteNum: { color: COLORS.orange, fontSize: 12, fontWeight: '800' },
+  payBadge: { fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
+  payPaid: { backgroundColor: COLORS.emeraldSoft, color: COLORS.emerald },
+  payPartial: { backgroundColor: COLORS.orangeSoft, color: COLORS.orange },
+  payUnpaid: { backgroundColor: COLORS.redSoft, color: COLORS.red },
   subItem: {
     paddingTop: 8,
     borderTopWidth: 1,

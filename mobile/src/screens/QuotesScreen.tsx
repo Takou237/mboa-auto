@@ -24,7 +24,7 @@ import {
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal } from '../components/SelectModal';
 import { formatDateFr, formatFcfa } from '../lib/format';
-import { WORK_CATEGORIES, getWorkCategoryLabel } from '../lib/userSpace';
+import { getWorkCategories, getWorkCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
 import { userSpaceService } from '../services/userSpaceService';
@@ -34,7 +34,7 @@ import type { Quote, QuoteItem } from '../types';
 type Props = NativeStackScreenProps<RootStackParamList, 'Quotes'>;
 
 export function QuotesScreen({ navigation, route }: Props) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [scope, setScope] = useState<'created' | 'received'>(
     route.params?.initialScope ?? 'received',
   );
@@ -621,7 +621,7 @@ export function QuotesScreen({ navigation, route }: Props) {
       <SelectModal
         visible={categoryPickerOpen}
         title="Catégorie de travaux"
-        options={WORK_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))}
+        options={getWorkCategories(lang)}
         selectedValue={workCategory}
         searchable={false}
         allowClear={false}

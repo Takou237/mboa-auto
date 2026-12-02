@@ -12,10 +12,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Plus, Trash2, X } from 'lucide-react-native';
+import { ChevronDown, Plus, Trash2, X } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal } from '../components/SelectModal';
-import { WORK_CATEGORIES, getWorkCategoryLabel } from '../lib/userSpace';
+import { formatFcfa } from '../lib/format';
+import { getWorkCategories, getWorkCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
 import { userSpaceService } from '../services/userSpaceService';
@@ -23,12 +24,15 @@ import { COLORS } from '../theme/colors';
 import type { ParkVehicle, WorkOrder } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Works'>;
+type PickerKind = 'cat' | 'veh' | 'filter_cat' | 'filter_veh' | null;
 
 export function WorksScreen({ navigation }: Props) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [works, setWorks] = useState<WorkOrder[]>([]);
   const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'planned' | 'in_progress' | 'done'>('all');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [vehicleFilter, setVehicleFilter] = useState('');
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -36,14 +40,17 @@ export function WorksScreen({ navigation }: Props) {
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('mecanique');
   const [parkVehicleId, setParkVehicleId] = useState('');
-  const [picker, setPicker] = useState<'cat' | 'veh' | null>(null);
+  const [picker, setPicker] = useState<PickerKind>(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const [wRes, pRes] = await Promise.all([
-        userSpaceService.getWorks(),
+        userSpaceService.getWorks({
+          category: categoryFilter || undefined,
+          park_vehicle_id: vehicleFilter || undefined,
+        }),
         userSpaceService.getParkVehicles().catch(() => ({ vehicles: [] })),
       ]);
       setWorks(wRes.works ?? []);
@@ -53,7 +60,7 @@ export function WorksScreen({ navigation }: Props) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [categoryFilter, vehicleFilter]);
 
   useEffect(() => {
     load();
@@ -79,7 +86,7 @@ export function WorksScreen({ navigation }: Props) {
 
   const handleCreate = async () => {
     if (!title.trim()) {
-      Alert.alert(t.common.error, 'Titre requis.');
+      Alert.alert(t.common.error, lang === 'fr' ? 'Titre requis.' : 'Title is required.');
       return;
     }
     setSaving(true);
@@ -102,6 +109,27 @@ export function WorksScreen({ navigation }: Props) {
     }
   };
 
+  const handleDelete = (id: number) => {
+    Alert.alert(
+      t.common.delete,
+      lang === 'fr' ? 'Supprimer ce travail ?' : 'Delete this work order?',
+      [
+        { text: t.common.cancel, style: 'cancel' },
+        {
+          text: t.common.delete,
+          style: 'destructive',
+          onPress: async () => {
+            await userSpaceService.deleteWork(id);
+            setWorks((prev) => prev.filter((w) => w.id !== id));
+          },
+        },
+      ],
+    );
+  };
+
+  const selectedFilterVehicle = parkVehicles.find((v) => String(v.id) === vehicleFilter);
+  const selectedAddVehicle = parkVehicles.find((v) => String(v.id) === parkVehicleId);
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
@@ -117,10 +145,10 @@ export function WorksScreen({ navigation }: Props) {
       <View style={styles.filterRow}>
         {(
           [
-            { k: 'all', l: 'Tous' },
-            { k: 'planned', l: 'Planifiés' },
-            { k: 'in_progress', l: 'En cours' },
-            { k: 'done', l: 'Terminés' },
+            { k: 'all', l: lang === 'fr' ? 'Tous' : 'All' },
+            { k: 'planned', l: lang === 'fr' ? 'Planifiés' : 'Planned' },
+            { k: 'in_progress', l: lang === 'fr' ? 'En cours' : 'In progress' },
+            { k: 'done', l: lang === 'fr' ? 'Terminés' : 'Done' },
           ] as const
         ).map((f) => (
           <TouchableOpacity
@@ -135,6 +163,37 @@ export function WorksScreen({ navigation }: Props) {
         ))}
       </View>
 
+      <View style={styles.subFilterRow}>
+        <TouchableOpacity
+          style={styles.filterChip}
+          onPress={() => setPicker('filter_cat')}
+        >
+          <Text style={styles.filterChipText} numberOfLines={1}>
+            {categoryFilter
+              ? getWorkCategoryLabel(categoryFilter, lang)
+              : lang === 'fr'
+                ? 'Toutes catégories'
+                : 'All categories'}
+          </Text>
+          <ChevronDown size={14} color={COLORS.muted} />
+        </TouchableOpacity>
+        {parkVehicles.length > 0 && (
+          <TouchableOpacity
+            style={styles.filterChip}
+            onPress={() => setPicker('filter_veh')}
+          >
+            <Text style={styles.filterChipText} numberOfLines={1}>
+              {selectedFilterVehicle
+                ? `${selectedFilterVehicle.brand_name} ${selectedFilterVehicle.model_name}`
+                : lang === 'fr'
+                  ? 'Tous véhicules'
+                  : 'All vehicles'}
+            </Text>
+            <ChevronDown size={14} color={COLORS.muted} />
+          </TouchableOpacity>
+        )}
+      </View>
+
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator color={COLORS.orange} size="large" />
@@ -146,32 +205,48 @@ export function WorksScreen({ navigation }: Props) {
           contentContainerStyle={{ padding: 14, gap: 10 }}
           onRefresh={load}
           refreshing={loading}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.cat}>{getWorkCategoryLabel(item.category)}</Text>
-                <TouchableOpacity
-                  onPress={async () => {
-                    await userSpaceService.deleteWork(item.id);
-                    setWorks((prev) => prev.filter((w) => w.id !== item.id));
-                  }}
-                >
-                  <Trash2 size={15} color={COLORS.red} />
+          renderItem={({ item }) => {
+            const v = item.park_vehicle || item.parkVehicle;
+            return (
+              <View style={styles.card}>
+                <View style={styles.rowBetween}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                    <Text style={styles.cat}>{getWorkCategoryLabel(item.category, lang)}</Text>
+                    {!!item.quote && (
+                      <Text style={styles.quoteBadge}>
+                        {item.quote.quote_number} ({formatFcfa(item.quote.total_fcfa)})
+                      </Text>
+                    )}
+                  </View>
+                  <TouchableOpacity onPress={() => handleDelete(item.id)}>
+                    <Trash2 size={15} color={COLORS.red} />
+                  </TouchableOpacity>
+                </View>
+                <Text style={styles.title}>{item.title}</Text>
+                {!!v && (
+                  <Text style={styles.vehicleMeta}>
+                    {v.brand_name} {v.model_name} ({v.vehicle_code})
+                  </Text>
+                )}
+                {!!item.description && <Text style={styles.desc}>{item.description}</Text>}
+                <TouchableOpacity style={styles.statusBtn} onPress={() => cycleStatus(item)}>
+                  <Text style={styles.statusText}>
+                    {item.progress_status === 'done'
+                      ? lang === 'fr'
+                        ? 'Terminé'
+                        : 'Done'
+                      : item.progress_status === 'in_progress'
+                        ? lang === 'fr'
+                          ? 'En cours'
+                          : 'In progress'
+                        : lang === 'fr'
+                          ? 'Planifié'
+                          : 'Planned'}
+                  </Text>
                 </TouchableOpacity>
               </View>
-              <Text style={styles.title}>{item.title}</Text>
-              {!!item.description && <Text style={styles.desc}>{item.description}</Text>}
-              <TouchableOpacity style={styles.statusBtn} onPress={() => cycleStatus(item)}>
-                <Text style={styles.statusText}>
-                  {item.progress_status === 'done'
-                    ? 'Terminé'
-                    : item.progress_status === 'in_progress'
-                      ? 'En cours'
-                      : 'Planifié'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
+            );
+          }}
           ListEmptyComponent={
             <View style={styles.empty}>
               <Text style={styles.emptyText}>{t.common.noResults}</Text>
@@ -184,36 +259,43 @@ export function WorksScreen({ navigation }: Props) {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>Nouveau travail</Text>
+              <Text style={styles.modalTitle}>
+                {lang === 'fr' ? 'Nouveau travail' : 'New work order'}
+              </Text>
               <TouchableOpacity onPress={() => setModalOpen(false)}>
                 <X size={20} color={COLORS.text} />
               </TouchableOpacity>
             </View>
-            <TouchableOpacity style={styles.input} onPress={() => setPicker('cat')}>
-              <Text style={{ color: COLORS.text, lineHeight: 42 }}>
-                Catégorie : {getWorkCategoryLabel(category)}
+            <TouchableOpacity style={[styles.input, styles.selectRow]} onPress={() => setPicker('cat')}>
+              <Text style={{ color: COLORS.text }}>
+                {lang === 'fr' ? 'Catégorie' : 'Category'}: {getWorkCategoryLabel(category, lang)}
               </Text>
+              <ChevronDown size={16} color={COLORS.muted} />
             </TouchableOpacity>
             {parkVehicles.length > 0 && (
-              <TouchableOpacity style={styles.input} onPress={() => setPicker('veh')}>
-                <Text style={{ color: COLORS.text, lineHeight: 42 }}>
-                  Véhicule :{' '}
-                  {parkVehicles.find((v) => String(v.id) === parkVehicleId)?.brand_name ||
-                    'Optionnel'}
+              <TouchableOpacity style={[styles.input, styles.selectRow]} onPress={() => setPicker('veh')}>
+                <Text style={{ color: COLORS.text }}>
+                  {lang === 'fr' ? 'Véhicule' : 'Vehicle'}:{' '}
+                  {selectedAddVehicle
+                    ? `${selectedAddVehicle.brand_name} ${selectedAddVehicle.model_name}`
+                    : lang === 'fr'
+                      ? 'Optionnel'
+                      : 'Optional'}
                 </Text>
+                <ChevronDown size={16} color={COLORS.muted} />
               </TouchableOpacity>
             )}
             <TextInput
               value={title}
               onChangeText={setTitle}
-              placeholder="Titre (ex: Changement plaquettes) *"
+              placeholder={lang === 'fr' ? 'Titre (ex: Changement plaquettes) *' : 'Title (e.g. Brake pads) *'}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
             <TextInput
               value={description}
               onChangeText={setDescription}
-              placeholder="Détails (optionnel)"
+              placeholder={lang === 'fr' ? 'Détails (optionnel)' : 'Details (optional)'}
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
@@ -229,27 +311,34 @@ export function WorksScreen({ navigation }: Props) {
       </Modal>
 
       <SelectModal
-        visible={picker === 'cat'}
-        title="Catégorie"
-        options={WORK_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))}
-        selectedValue={category}
+        visible={picker === 'cat' || picker === 'filter_cat'}
+        title={lang === 'fr' ? 'Catégorie' : 'Category'}
+        options={getWorkCategories(lang)}
+        selectedValue={picker === 'filter_cat' ? categoryFilter : category}
         searchable={false}
-        allowClear={false}
-        onSelect={setCategory}
+        allowClear={picker === 'filter_cat'}
+        clearLabel={lang === 'fr' ? 'Toutes catégories' : 'All categories'}
+        onSelect={(val) => {
+          if (picker === 'filter_cat') setCategoryFilter(val);
+          else setCategory(val);
+        }}
         onClose={() => setPicker(null)}
       />
 
       <SelectModal
-        visible={picker === 'veh'}
-        title="Véhicule du parc"
+        visible={picker === 'veh' || picker === 'filter_veh'}
+        title={lang === 'fr' ? 'Véhicule du parc' : 'Garage vehicle'}
         options={parkVehicles.map((v) => ({
           value: String(v.id),
           label: `${v.brand_name} ${v.model_name}`,
           subtitle: v.vehicle_code,
         }))}
-        selectedValue={parkVehicleId}
-        clearLabel="Aucun"
-        onSelect={setParkVehicleId}
+        selectedValue={picker === 'filter_veh' ? vehicleFilter : parkVehicleId}
+        clearLabel={picker === 'filter_veh' ? (lang === 'fr' ? 'Tous véhicules' : 'All vehicles') : (lang === 'fr' ? 'Aucun' : 'None')}
+        onSelect={(val) => {
+          if (picker === 'filter_veh') setVehicleFilter(val);
+          else setParkVehicleId(val);
+        }}
         onClose={() => setPicker(null)}
       />
     </SafeAreaView>
@@ -288,6 +377,26 @@ const styles = StyleSheet.create({
   filterPillActive: { backgroundColor: COLORS.orange, borderColor: COLORS.orange },
   filterText: { color: COLORS.muted, fontSize: 12, fontWeight: '600' },
   filterTextActive: { color: COLORS.white, fontWeight: '700' },
+  subFilterRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+  },
+  filterChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    height: 38,
+    gap: 6,
+  },
+  filterChipText: { color: COLORS.text, fontSize: 12, fontWeight: '600', flex: 1 },
   card: {
     backgroundColor: COLORS.card,
     borderRadius: 12,
@@ -298,7 +407,9 @@ const styles = StyleSheet.create({
   },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cat: { color: COLORS.orange, fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
+  quoteBadge: { color: '#C4B5FD', fontSize: 11, fontWeight: '700' },
   title: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  vehicleMeta: { color: COLORS.textSecondary, fontSize: 12 },
   desc: { color: COLORS.muted, fontSize: 13 },
   statusBtn: {
     alignSelf: 'flex-start',
@@ -331,6 +442,11 @@ const styles = StyleSheet.create({
     height: 44,
     color: COLORS.text,
     fontSize: 14,
+  },
+  selectRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   saveBtn: {
     backgroundColor: COLORS.orange,

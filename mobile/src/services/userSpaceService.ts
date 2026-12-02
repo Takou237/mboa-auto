@@ -4,11 +4,24 @@ import type {
   ParkVehicle,
   Quote,
   QuoteHeader,
+  QuoteItem,
   UserNotification,
   VehicleConstat,
   WorkOrder,
 } from '../types';
 import { httpRequest } from './httpClient';
+
+function buildOptionalQuery(paramsObj?: Record<string, string | number | undefined>): string {
+  if (!paramsObj) return '';
+  const params = new URLSearchParams();
+  Object.entries(paramsObj).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && String(v).trim() !== '') {
+      params.append(k, String(v));
+    }
+  });
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
+}
 
 export const userSpaceService = {
   // Mon Parc
@@ -16,21 +29,30 @@ export const userSpaceService = {
   getParkVehicleDetail: (id: number) =>
     httpRequest<{
       vehicle: ParkVehicle;
-      quotes: Quote[];
+      validated_quotes?: Quote[];
+      quotes?: Quote[];
+      replaced_parts: QuoteItem[];
       constats: VehicleConstat[];
       expenses: Expense[];
-      replaced_parts: unknown[];
     }>(`/park/vehicles/${id}`),
   createParkVehicle: (payload: Record<string, unknown> | FormData) =>
     httpRequest<{ vehicle: ParkVehicle }>('/park/vehicles', {
       method: 'POST',
       body: payload instanceof FormData ? payload : JSON.stringify(payload),
     }),
-  updateParkVehicle: (id: number, payload: Record<string, unknown>) =>
-    httpRequest<{ vehicle: ParkVehicle }>(`/park/vehicles/${id}`, {
+  updateParkVehicle: (id: number, payload: Record<string, unknown> | FormData) => {
+    if (payload instanceof FormData) {
+      payload.append('_method', 'PUT');
+      return httpRequest<{ vehicle: ParkVehicle }>(`/park/vehicles/${id}`, {
+        method: 'POST',
+        body: payload,
+      });
+    }
+    return httpRequest<{ vehicle: ParkVehicle }>(`/park/vehicles/${id}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
-    }),
+    });
+  },
   deleteParkVehicle: (id: number) =>
     httpRequest(`/park/vehicles/${id}`, { method: 'DELETE' }),
   lookupPark: (clientCode: string, vehicleCode: string) =>
@@ -44,6 +66,8 @@ export const userSpaceService = {
       method: 'POST',
       body: payload instanceof FormData ? payload : JSON.stringify(payload),
     }),
+  deleteConstat: (id: number) =>
+    httpRequest(`/constats/${id}`, { method: 'DELETE' }),
 
   // Devis & En-tête
   getQuoteHeader: () => httpRequest<{ header: QuoteHeader | null }>('/quote-header'),
@@ -76,7 +100,8 @@ export const userSpaceService = {
     httpRequest(`/quotes/${quoteId}`, { method: 'DELETE' }),
 
   // Travaux
-  getWorks: () => httpRequest<{ works: WorkOrder[] }>('/works'),
+  getWorks: (filters?: { category?: string; park_vehicle_id?: string | number }) =>
+    httpRequest<{ works: WorkOrder[] }>(`/works${buildOptionalQuery(filters)}`),
   createWork: (payload: Record<string, unknown>) =>
     httpRequest<{ work: WorkOrder }>('/works', {
       method: 'POST',
@@ -90,11 +115,11 @@ export const userSpaceService = {
   deleteWork: (id: number) => httpRequest(`/works/${id}`, { method: 'DELETE' }),
 
   // Dépenses
-  getExpenses: () =>
+  getExpenses: (filters?: { category?: string; park_vehicle_id?: string | number }) =>
     httpRequest<{
       expenses: Expense[];
-      summary?: { total_fcfa: number; month_total_fcfa: number };
-    }>('/expenses'),
+      summary?: { total_all_fcfa: number; total_month_fcfa: number; count: number };
+    }>(`/expenses${buildOptionalQuery(filters)}`),
   createExpense: (payload: Record<string, unknown>) =>
     httpRequest<{ expense: Expense }>('/expenses', {
       method: 'POST',
@@ -111,11 +136,6 @@ export const userSpaceService = {
     httpRequest('/notifications/read-all', { method: 'POST' }),
 
   // Conseils
-  getAdvice: (category?: string, q?: string) => {
-    const params = new URLSearchParams();
-    if (category) params.append('category', category);
-    if (q) params.append('q', q);
-    const qs = params.toString();
-    return httpRequest<{ articles: AdviceArticle[] }>(`/advice${qs ? `?${qs}` : ''}`);
-  },
+  getAdvice: (category?: string, q?: string) =>
+    httpRequest<{ articles: AdviceArticle[] }>(`/advice${buildOptionalQuery({ category, q })}`),
 };
