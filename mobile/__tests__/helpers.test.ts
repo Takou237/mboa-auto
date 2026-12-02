@@ -8,6 +8,11 @@ import {
   getTransmissionLabel,
 } from '../src/lib/format';
 import {
+  buildActiveFilterChips,
+  countActiveFilters,
+  removeFilterKey,
+} from '../src/lib/searchFilters';
+import {
   getExpenseCategoryLabel,
   getExpiryBadge,
   getWorkCategoryLabel,
@@ -59,5 +64,34 @@ describe('userSpace helpers', () => {
     expect(getExpiryBadge(past, 'en')?.label).toContain('Expired');
     const far = new Date(Date.now() + 90 * 86400000).toISOString();
     expect(getExpiryBadge(far, 'en')?.label).toBe(far.slice(0, 10));
+  });
+});
+
+describe('searchFilters helpers', () => {
+  it('counts active filters excluding sort', () => {
+    expect(countActiveFilters({ brand_id: '1', city: 'Douala', sort: 'price_asc' })).toBe(2);
+    expect(countActiveFilters({ sort: 'recent' })).toBe(0);
+  });
+
+  it('removes dependent model when removing brand filter', () => {
+    const next = removeFilterKey(
+      { brand_id: '1', car_model_id: '10', city: 'Yaoundé' },
+      'brand_id',
+    );
+    expect(next).toEqual({ city: 'Yaoundé' });
+  });
+
+  it('builds localized active filter chips', () => {
+    const chips = buildActiveFilterChips(
+      { vehicle_type: 'car', price_max: '5000000', ev: '1' },
+      null,
+      'en',
+      translations.en,
+    );
+    expect(chips.map((c) => c.label)).toEqual([
+      'Cars',
+      '≤ 5 000 000 FCFA',
+      'Hybrid / Electric',
+    ]);
   });
 });

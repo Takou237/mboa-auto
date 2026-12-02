@@ -1,21 +1,28 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ArrowUpDown, Bookmark, SlidersHorizontal } from 'lucide-react-native';
+import { ArrowUpDown, Bookmark, SlidersHorizontal, X } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal } from '../components/SelectModal';
 import { VehicleCard } from '../components/VehicleCard';
+import {
+  buildActiveFilterChips,
+  countActiveFilters,
+  removeFilterKey,
+} from '../lib/searchFilters';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useMeta } from '../providers/MetaProvider';
 import { favoritesService } from '../services/favoritesService';
 import { vehicleService } from '../services/vehicleService';
 import type { RootStackParamList } from '../navigation/types';
@@ -26,7 +33,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'SearchResults'>;
 
 export function SearchResultsScreen({ navigation, route }: Props) {
   const { token } = useAuth();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const { meta } = useMeta();
+  const insets = useSafeAreaInsets();
   const [filters, setFilters] = useState<VehicleSearchFilters>(route.params.filters ?? {});
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [page, setPage] = useState(1);
@@ -35,6 +44,12 @@ export function SearchResultsScreen({ navigation, route }: Props) {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
+
+  const activeCount = useMemo(() => countActiveFilters(filters), [filters]);
+  const activeChips = useMemo(
+    () => buildActiveFilterChips(filters, meta, lang, t),
+    [filters, meta, lang, t],
+  );
 
   const fetchResults = useCallback(
     async (pageNum: number, append: boolean) => {
@@ -108,7 +123,7 @@ export function SearchResultsScreen({ navigation, route }: Props) {
         }
       />
 
-      {/* Action Bar: Filtres + Tri */}
+      {/* Action Bar: Filtres + Tri + Enregistrer */}
       <View style={styles.actionBar}>
         <TouchableOpacity
           style={styles.actionBtn}
@@ -116,15 +131,52 @@ export function SearchResultsScreen({ navigation, route }: Props) {
         >
           <SlidersHorizontal size={15} color={COLORS.orange} />
           <Text style={styles.actionBtnText}>{t.search.filters}</Text>
+          {activeCount > 0 && (
+            <View style={styles.filterBadge}>
+              <Text style={styles.filterBadgeText}>{activeCount}</Text>
+            </View>
+          )}
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.actionBtn} onPress={() => setSortOpen(true)}>
           <ArrowUpDown size={15} color={COLORS.textSecondary} />
-          <Text style={styles.actionBtnText}>
+          <Text style={styles.actionBtnText} numberOfLines={1}>
             {sortOptions.find((s) => s.value === (filters.sort || 'recent'))?.label}
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity style={styles.saveActionBtn} onPress={handleSaveSearch}>
+          <Bookmark size={15} color={COLORS.orange} />
+          <Text style={styles.saveActionText}>{t.search.saveSearch}</Text>
+        </TouchableOpacity>
       </View>
+
+      {/* Active Filter Chips */}
+      {activeChips.length > 0 && (
+        <View style={styles.chipsBar}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipsContent}
+          >
+            {activeChips.map((chip) => (
+              <TouchableOpacity
+                key={chip.key}
+                style={styles.chip}
+                onPress={() => setFilters((prev) => removeFilterKey(prev, chip.key))}
+              >
+                <Text style={styles.chipText}>{chip.label}</Text>
+                <X size={13} color={COLORS.muted} />
+              </TouchableOpacity>
+            ))}
+            {activeChips.length >= 2 && (
+              <TouchableOpacity style={styles.clearChip} onPress={() => setFilters({})}>
+                <Text style={styles.clearChipText}>{t.search.clearAll}</Text>
+              </TouchableOpacity>
+            )}
+          </ScrollView>
+        </View>
+      )}
 
       {loading ? (
         <View style={styles.center}>
@@ -134,7 +186,7 @@ export function SearchResultsScreen({ navigation, route }: Props) {
         <FlatList
           data={vehicles}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: Math.max(insets.bottom, 12) + 14 }]}
           renderItem={({ item }) => (
             <VehicleCard
               vehicle={item}
@@ -199,7 +251,7 @@ const styles = StyleSheet.create({
   },
   actionBar: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
     backgroundColor: COLORS.surface,
@@ -213,6 +265,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     height: 38,
+    paddingHorizontal: 8,
     borderRadius: 10,
     backgroundColor: COLORS.card,
     borderWidth: 1,
@@ -222,6 +275,77 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 13,
     fontWeight: '600',
+    flexShrink: 1,
+  },
+  filterBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: COLORS.orange,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 5,
+  },
+  filterBadgeText: {
+    color: COLORS.white,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  saveActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    height: 38,
+    paddingHorizontal: 11,
+    borderRadius: 10,
+    backgroundColor: COLORS.orangeSoft,
+    borderWidth: 1,
+    borderColor: COLORS.orange,
+  },
+  saveActionText: {
+    color: COLORS.orange,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  chipsBar: {
+    backgroundColor: COLORS.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  chipsContent: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  chipText: {
+    color: COLORS.text,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  clearChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 16,
+    backgroundColor: COLORS.orangeSoft,
+  },
+  clearChipText: {
+    color: COLORS.orange,
+    fontSize: 12,
+    fontWeight: '700',
   },
   center: {
     flex: 1,

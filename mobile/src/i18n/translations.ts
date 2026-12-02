@@ -77,6 +77,8 @@ export const translations = {
       condition: 'État / Origine',
       sellerType: 'Type de vendeur',
       applyFilters: 'Appliquer les filtres',
+      saveSearch: 'Enregistrer',
+      clearAll: 'Tout effacer',
     },
     detail: {
       contactWhatsapp: 'WhatsApp',
@@ -330,6 +332,8 @@ export const translations = {
       condition: 'Condition',
       sellerType: 'Seller type',
       applyFilters: 'Apply filters',
+      saveSearch: 'Save search',
+      clearAll: 'Clear all',
     },
     detail: {
       contactWhatsapp: 'WhatsApp',
