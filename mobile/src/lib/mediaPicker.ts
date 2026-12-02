@@ -74,8 +74,8 @@ export function pickPhotos(options: {
       lang === 'fr' ? 'Ajouter une photo' : 'Add a photo',
       lang === 'fr' ? 'Choisissez la source' : 'Choose source',
       [
-        { text: lang === 'fr' ? 'Galerie' : 'Gallery', onPress: () => void runLibrary() },
-        { text: lang === 'fr' ? 'Appareil photo' : 'Camera', onPress: () => void runCamera() },
+        { text: lang === 'fr' ? 'Galerie' : 'Gallery', onPress: () => { runLibrary(); } },
+        { text: lang === 'fr' ? 'Appareil photo' : 'Camera', onPress: () => { runCamera(); } },
         { text: lang === 'fr' ? 'Annuler' : 'Cancel', style: 'cancel', onPress: () => resolve([]) },
       ],
       { cancelable: true, onDismiss: () => resolve([]) },

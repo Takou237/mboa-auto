@@ -79,7 +79,7 @@ export function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const selectedBrand = useMemo(
-    () => meta?.brands.find((b) => String(b.id) === brandId),
+    () => meta?.brands?.find((b) => String(b.id) === brandId),
     [meta, brandId],
   );
 

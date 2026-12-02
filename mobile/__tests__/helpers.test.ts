@@ -1,0 +1,63 @@
+import { translations } from '../src/i18n/translations';
+import {
+  formatFcfa,
+  formatKm,
+  getConditionLabel,
+  getFuelLabel,
+  getPriceRatingInfo,
+  getTransmissionLabel,
+} from '../src/lib/format';
+import {
+  getExpenseCategoryLabel,
+  getExpiryBadge,
+  getWorkCategoryLabel,
+} from '../src/lib/userSpace';
+
+function collectKeys(obj: Record<string, unknown>, prefix = ''): string[] {
+  return Object.entries(obj).flatMap(([k, v]) => {
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object') {
+      return collectKeys(v as Record<string, unknown>, key);
+    }
+    return [key];
+  });
+}
+
+describe('i18n translations parity', () => {
+  it('has identical keys in FR and EN dictionaries', () => {
+    const frKeys = collectKeys(translations.fr).sort();
+    const enKeys = collectKeys(translations.en).sort();
+    expect(enKeys).toEqual(frKeys);
+  });
+});
+
+describe('format helpers', () => {
+  it('formats FCFA and kilometers with space grouping', () => {
+    expect(formatFcfa(12500000)).toBe('12 500 000 FCFA');
+    expect(formatKm(85000)).toBe('85 000 km');
+  });
+
+  it('returns localized labels for fuel, transmission, condition, and price rating', () => {
+    expect(getFuelLabel('essence', 'fr')).toBe('Essence');
+    expect(getFuelLabel('essence', 'en')).toBe('Petrol');
+    expect(getTransmissionLabel('automatique', 'en')).toBe('Automatic');
+    expect(getConditionLabel('import_europe', 'en')).toBe('Europe Import');
+    expect(getPriceRatingInfo('very_good', 'en').label).toBe('Great price');
+  });
+});
+
+describe('userSpace helpers', () => {
+  it('returns localized work and expense category labels', () => {
+    expect(getWorkCategoryLabel('mecanique', 'fr')).toBe('Mécanique générale');
+    expect(getWorkCategoryLabel('mecanique', 'en')).toBe('General mechanics');
+    expect(getExpenseCategoryLabel('carburant', 'en')).toBe('Fuel');
+  });
+
+  it('computes expiry badge states accurately', () => {
+    expect(getExpiryBadge(null, 'fr')).toBeNull();
+    const past = new Date(Date.now() - 5 * 86400000).toISOString();
+    expect(getExpiryBadge(past, 'en')?.label).toContain('Expired');
+    const far = new Date(Date.now() + 90 * 86400000).toISOString();
+    expect(getExpiryBadge(far, 'en')?.label).toBe(far.slice(0, 10));
+  });
+});

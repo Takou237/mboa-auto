@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Camera, ChevronDown, PlusCircle, X } from 'lucide-react-native';
+import { Camera, ChevronDown, X } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { CAMEROON_NEIGHBORHOODS_BY_CITY, getNeighborhoodsForCity } from '../data/cameroonLocations';
@@ -41,7 +41,7 @@ type PickerKind =
 
 export function SellVehicleScreen() {
   const navigation = useNavigation<NavProp>();
-  const { token, user } = useAuth();
+  const { user } = useAuth();
   const { lang, t } = useLanguage();
   const { meta } = useMeta();
 
@@ -79,7 +79,7 @@ export function SellVehicleScreen() {
     [meta, vehicleType],
   );
   const selectedBrand = useMemo(
-    () => meta?.brands.find((b) => String(b.id) === brandId),
+    () => meta?.brands?.find((b) => String(b.id) === brandId),
     [meta, brandId],
   );
   const models = useMemo(
@@ -166,7 +166,7 @@ export function SellVehicleScreen() {
       default:
         return { title: '', options: [], searchable: false };
     }
-  }, [picker, meta, models, lang, city, t]);
+  }, [picker, meta, filteredBrands, models, lang, city, t]);
 
   const handleSubmit = async () => {
     if (!brandId || !modelId || !title.trim() || !priceFcfa || !year || !mileageKm) {
@@ -368,7 +368,7 @@ export function SellVehicleScreen() {
             >
               <Text style={styles.label}>{t.search.bodyType}</Text>
               <Text style={styles.selectVal}>
-                {meta?.body_types.find((b) => b.value === bodyType)?.[
+                {meta?.body_types?.find((b) => b.value === bodyType)?.[
                   lang === 'fr' ? 'label_fr' : 'label_en'
                 ] || bodyType}
               </Text>
@@ -379,7 +379,7 @@ export function SellVehicleScreen() {
             >
               <Text style={styles.label}>{t.search.condition}</Text>
               <Text style={styles.selectVal}>
-                {meta?.conditions.find((c) => c.value === condition)?.[
+                {meta?.conditions?.find((c) => c.value === condition)?.[
                   lang === 'fr' ? 'label_fr' : 'label_en'
                 ] || condition}
               </Text>

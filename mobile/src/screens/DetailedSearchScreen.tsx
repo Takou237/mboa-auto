@@ -41,7 +41,7 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
   const [picker, setPicker] = useState<PickerKind>(null);
 
   const selectedBrand = useMemo(
-    () => meta?.brands.find((b) => String(b.id) === filters.brand_id),
+    () => meta?.brands?.find((b) => String(b.id) === filters.brand_id),
     [meta, filters.brand_id],
   );
 
@@ -277,28 +277,28 @@ export function DetailedSearchScreen({ navigation, route }: Props) {
         <View style={styles.card}>
           {renderSelectField(
             t.search.fuel,
-            meta?.fuel_types.find((f) => f.value === filters.fuel_type)?.[
+            meta?.fuel_types?.find((f) => f.value === filters.fuel_type)?.[
               lang === 'fr' ? 'label_fr' : 'label_en'
             ],
             'fuel_type',
           )}
           {renderSelectField(
             t.search.transmission,
-            meta?.transmissions.find((tr) => tr.value === filters.transmission)?.[
+            meta?.transmissions?.find((tr) => tr.value === filters.transmission)?.[
               lang === 'fr' ? 'label_fr' : 'label_en'
             ],
             'transmission',
           )}
           {renderSelectField(
             t.search.bodyType,
-            meta?.body_types.find((b) => b.value === filters.body_type)?.[
+            meta?.body_types?.find((b) => b.value === filters.body_type)?.[
               lang === 'fr' ? 'label_fr' : 'label_en'
             ],
             'body_type',
           )}
           {renderSelectField(
             t.search.condition,
-            meta?.conditions.find((c) => c.value === filters.condition)?.[
+            meta?.conditions?.find((c) => c.value === filters.condition)?.[
               lang === 'fr' ? 'label_fr' : 'label_en'
             ],
             'condition',
