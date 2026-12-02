@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import {
   Calendar,
   Fuel,
@@ -10,10 +10,12 @@ import {
   ShieldCheck,
 } from 'lucide-react-native';
 import { PriceRatingBadge } from './PriceRatingBadge';
+import { SafeImage } from './SafeImage';
 import { resolveMediaUrl } from '../lib/config';
 import {
   formatFcfa,
   formatKm,
+  getConditionLabel,
   getFuelLabel,
   getTransmissionLabel,
 } from '../lib/format';
@@ -66,13 +68,7 @@ export function VehicleCard({
       style={[styles.card, compact && styles.cardCompact]}
     >
       <View style={[styles.imageWrap, compact && styles.imageWrapCompact]}>
-        <Image source={{ uri: coverUrl }} style={styles.image} resizeMode="cover" />
-
-        {vehicle.is_featured && (
-          <View style={styles.topBadge}>
-            <Text style={styles.topBadgeText}>TOP</Text>
-          </View>
-        )}
+        <SafeImage uri={coverUrl} style={styles.image} resizeMode="cover" />
 
         {(vehicle.images?.length ?? 0) > 1 && (
           <View style={styles.photoCountBadge}>
@@ -95,49 +91,54 @@ export function VehicleCard({
       </View>
 
       <View style={styles.body}>
-        <Text style={styles.title} numberOfLines={2}>
+        <Text style={styles.title} numberOfLines={compact ? 1 : 2}>
           {vehicle.title}
         </Text>
 
-        <View style={styles.priceRow}>
-          <Text style={styles.price}>{formatFcfa(vehicle.price_fcfa)}</Text>
+        <Text style={styles.price}>{formatFcfa(vehicle.price_fcfa)}</Text>
+
+        <View style={styles.badgesRow}>
+          {vehicle.is_featured && (
+            <View style={styles.dealPill}>
+              <View style={styles.dealDot} />
+              <Text style={styles.dealPillText}>{t.home.topDealsBadge}</Text>
+            </View>
+          )}
           <PriceRatingBadge rating={vehicle.price_rating} lang={lang} />
         </View>
 
-        <View style={styles.specsGrid}>
-          <View style={styles.specItem}>
-            <Calendar size={13} color={colors.muted} />
-            <Text style={styles.specText}>{vehicle.year}</Text>
-          </View>
-          <View style={styles.specItem}>
-            <Gauge size={13} color={colors.muted} />
-            <Text style={styles.specText}>{formatKm(vehicle.mileage_km)}</Text>
-          </View>
-          <View style={styles.specItem}>
-            <Fuel size={13} color={colors.muted} />
+        <View style={styles.metaLine}>
+          <Text style={styles.metaText} numberOfLines={1}>
+            {getConditionLabel(vehicle.condition, lang)} • {sellerName}
+          </Text>
+          {vehicle.user?.is_verified && <ShieldCheck size={13} color={colors.emerald} />}
+        </View>
+
+        <View style={styles.specsWrap}>
+          <View style={styles.specChip}>
+            <Fuel size={12} color={colors.muted} />
             <Text style={styles.specText}>{getFuelLabel(vehicle.fuel_type, lang)}</Text>
           </View>
-          <View style={styles.specItem}>
-            <Settings2 size={13} color={colors.muted} />
+          <View style={styles.specChip}>
+            <Calendar size={12} color={colors.muted} />
+            <Text style={styles.specText}>{vehicle.year}</Text>
+          </View>
+          <View style={styles.specChip}>
+            <Gauge size={12} color={colors.muted} />
+            <Text style={styles.specText}>{formatKm(vehicle.mileage_km)}</Text>
+          </View>
+          <View style={styles.specChip}>
+            <Settings2 size={12} color={colors.muted} />
             <Text style={styles.specText}>{getTransmissionLabel(vehicle.transmission, lang)}</Text>
           </View>
         </View>
 
-        <View style={styles.footer}>
-          <View style={styles.locationRow}>
-            <MapPin size={13} color={colors.orange} />
-            <Text style={styles.cityText} numberOfLines={1}>
-              {vehicle.city}
-              {vehicle.neighborhood ? `, ${vehicle.neighborhood}` : ''}
-            </Text>
-          </View>
-
-          <View style={styles.sellerRow}>
-            {vehicle.user?.is_verified && <ShieldCheck size={13} color={colors.emerald} />}
-            <Text style={styles.sellerText} numberOfLines={1}>
-              {sellerName}
-            </Text>
-          </View>
+        <View style={styles.locationRow}>
+          <MapPin size={13} color={colors.muted} />
+          <Text style={styles.cityText} numberOfLines={1}>
+            {vehicle.city}
+            {vehicle.neighborhood ? `, ${vehicle.neighborhood}` : ''}
+          </Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -147,43 +148,28 @@ export function VehicleCard({
 const createStyles = (colors: ThemePalette) => ({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden' as const,
-    marginBottom: 12,
+    marginBottom: 14,
   },
   cardCompact: {
-    width: 270,
+    width: 262,
     marginRight: 12,
     marginBottom: 0,
   },
   imageWrap: {
-    height: 190,
+    height: 196,
     backgroundColor: colors.surface,
     position: 'relative' as const,
   },
   imageWrapCompact: {
-    height: 150,
+    height: 156,
   },
   image: {
     width: '100%' as const,
     height: '100%' as const,
-  },
-  topBadge: {
-    position: 'absolute' as const,
-    top: 10,
-    left: 10,
-    backgroundColor: colors.orange,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  topBadgeText: {
-    color: colors.white,
-    fontSize: 11,
-    fontWeight: '800' as const,
-    letterSpacing: 0.5,
   },
   photoCountBadge: {
     position: 'absolute' as const,
@@ -203,16 +189,16 @@ const createStyles = (colors: ThemePalette) => ({
     position: 'absolute' as const,
     top: 10,
     right: 10,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: 'rgba(18,19,22,0.72)',
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
   body: {
     padding: 12,
-    gap: 8,
+    gap: 7,
   },
   title: {
     fontSize: 15,
@@ -220,62 +206,79 @@ const createStyles = (colors: ThemePalette) => ({
     color: colors.heading,
     lineHeight: 20,
   },
-  priceRow: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'space-between' as const,
-    flexWrap: 'wrap' as const,
-    gap: 6,
-  },
   price: {
     fontSize: 18,
     fontWeight: '800' as const,
     color: colors.heading,
   },
-  specsGrid: {
+  badgesRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    flexWrap: 'wrap' as const,
+    gap: 6,
+  },
+  dealPill: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 5,
+    backgroundColor: '#FB8C6F',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  dealDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#121316',
+  },
+  dealPillText: {
+    color: '#121316',
+    fontSize: 11,
+    fontWeight: '800' as const,
+    letterSpacing: 0.4,
+  },
+  metaLine: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 5,
+  },
+  metaText: {
+    fontSize: 12,
+    color: colors.muted,
+    flexShrink: 1,
+  },
+  specsWrap: {
     flexDirection: 'row' as const,
     flexWrap: 'wrap' as const,
-    gap: 10,
+    gap: 6,
     paddingTop: 2,
   },
-  specItem: {
+  specChip: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 4,
+    backgroundColor: colors.inputBg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   specText: {
-    fontSize: 12,
+    fontSize: 11,
+    fontWeight: '600' as const,
     color: colors.textSecondary,
-  },
-  footer: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'space-between' as const,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: 8,
-    marginTop: 2,
-    gap: 8,
   },
   locationRow: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 4,
-    flex: 1,
+    paddingTop: 2,
   },
   cityText: {
     fontSize: 12,
     color: colors.muted,
     flex: 1,
-  },
-  sellerRow: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 4,
-    maxWidth: '45%' as const,
-  },
-  sellerText: {
-    fontSize: 12,
-    color: colors.muted,
   },
 });

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -36,6 +35,7 @@ import {
   X,
   Zap,
 } from 'lucide-react-native';
+import { SafeImage } from '../components/SafeImage';
 import { VehicleCard } from '../components/VehicleCard';
 import type { SelectOption } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
@@ -443,9 +443,7 @@ export function HomeScreen() {
             style={styles.heroCard}
             onPress={() => setQuickSearchOpen(true)}
           >
-            {heroBgImage ? (
-              <Image source={{ uri: heroBgImage }} style={styles.heroImage} resizeMode="cover" />
-            ) : null}
+            <SafeImage uri={heroBgImage} style={styles.heroImage} resizeMode="cover" />
             <View style={styles.heroScrim} />
             <View style={styles.heroGlow} />
             <View style={styles.heroContent}>
@@ -580,8 +578,8 @@ export function HomeScreen() {
                     activeOpacity={0.86}
                     onPress={() => openCategorySearch(cat.filters, cat.title)}
                   >
-                    <Image
-                      source={{ uri: cat.image }}
+                    <SafeImage
+                      uri={cat.image}
                       style={styles.featuredCatBgImage}
                       resizeMode="cover"
                     />
@@ -621,8 +619,8 @@ export function HomeScreen() {
                   onPress={() => openCategorySearch(cat.filters, cat.title)}
                 >
                   <View style={[styles.popularCatVisual, { backgroundColor: cat.accent }]}>
-                    <Image
-                      source={{ uri: cat.image }}
+                    <SafeImage
+                      uri={cat.image}
                       style={styles.popularCatImage}
                       resizeMode="cover"
                     />
@@ -689,6 +687,9 @@ export function HomeScreen() {
             ) : recentVehicles.length === 0 ? (
               <View style={styles.emptyBox}>
                 <Text style={styles.emptyText}>{t.home.emptyHint}</Text>
+                <TouchableOpacity style={styles.retryBtn} onPress={onRefresh}>
+                  <Text style={styles.retryBtnText}>{t.common.retry}</Text>
+                </TouchableOpacity>
               </View>
             ) : (
               <View style={{ paddingHorizontal: 14 }}>
@@ -1045,14 +1046,18 @@ const createStyles = (colors: ThemePalette) => ({
   },
   heroImage: {
     position: 'absolute' as const,
-    inset: 0,
-    width: '100%' as const,
-    height: '100%' as const,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   heroScrim: {
     position: 'absolute' as const,
-    inset: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.44)',
   },
   heroGlow: {
     position: 'absolute' as const,
@@ -1261,14 +1266,18 @@ const createStyles = (colors: ThemePalette) => ({
   },
   featuredCatBgImage: {
     position: 'absolute' as const,
-    inset: 0,
-    width: '100%' as const,
-    height: '100%' as const,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   featuredCatScrim: {
     position: 'absolute' as const,
-    inset: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.58)',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.42)',
   },
   featuredCatIconBox: {
     width: 38,
@@ -1371,12 +1380,25 @@ const createStyles = (colors: ThemePalette) => ({
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
+    alignItems: 'center' as const,
+    gap: 12,
   },
   emptyText: {
     color: colors.muted,
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center' as const,
+  },
+  retryBtn: {
+    backgroundColor: colors.orange,
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
+  retryBtnText: {
+    color: colors.white,
+    fontSize: 13,
+    fontWeight: '700' as const,
   },
   modalSafe: {
     flex: 1,
