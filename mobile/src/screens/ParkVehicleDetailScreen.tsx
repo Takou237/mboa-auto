@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Plus, X } from 'lucide-react-native';
+import { Edit3, Plus, X } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { formatDateFr, formatFcfa, formatKm } from '../lib/format';
 import { getExpiryBadge } from '../lib/userSpace';
@@ -36,6 +36,11 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
   const [constatModal, setConstatModal] = useState(false);
   const [constatTitle, setConstatTitle] = useState('');
   const [constatDesc, setConstatDesc] = useState('');
+  const [editModal, setEditModal] = useState(false);
+  const [mileageInput, setMileageInput] = useState('');
+  const [insInput, setInsInput] = useState('');
+  const [tvInput, setTvInput] = useState('');
+  const [vigInput, setVigInput] = useState('');
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -43,6 +48,10 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
     try {
       const res = await userSpaceService.getParkVehicleDetail(parkVehicleId);
       setVehicle(res.vehicle);
+      setMileageInput(String(res.vehicle.mileage_km ?? 0));
+      setInsInput(res.vehicle.insurance_expires_at ?? '');
+      setTvInput(res.vehicle.technical_visit_expires_at ?? '');
+      setVigInput(res.vehicle.vignette_expires_at ?? '');
       setQuotes(res.quotes ?? []);
       setConstats(res.constats ?? []);
       setExpenses(res.expenses ?? []);
@@ -81,6 +90,24 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
     }
   };
 
+  const handleUpdateVehicle = async () => {
+    setSaving(true);
+    try {
+      await userSpaceService.updateParkVehicle(parkVehicleId, {
+        mileage_km: Number(mileageInput) || 0,
+        insurance_expires_at: insInput.trim() || null,
+        technical_visit_expires_at: tvInput.trim() || null,
+        vignette_expires_at: vigInput.trim() || null,
+      });
+      setEditModal(false);
+      load();
+    } catch (err) {
+      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (loading || !vehicle) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -102,6 +129,11 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
         title={`${vehicle.brand_name} ${vehicle.model_name}`}
         subtitle={vehicle.vehicle_code}
         onBack={() => navigation.goBack()}
+        rightElement={
+          <TouchableOpacity style={styles.smallBtn} onPress={() => setEditModal(true)}>
+            <Edit3 size={14} color={COLORS.white} />
+          </TouchableOpacity>
+        }
       />
 
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -212,6 +244,59 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
               style={[styles.input, { height: 84, textAlignVertical: 'top', paddingTop: 10 }]}
             />
             <TouchableOpacity style={styles.saveBtn} onPress={handleAddConstat} disabled={saving}>
+              {saving ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text style={styles.saveBtnText}>{t.common.save}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={editModal} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.sectionTitle}>Échéances & Kilométrage</Text>
+              <TouchableOpacity onPress={() => setEditModal(false)}>
+                <X size={20} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              value={mileageInput}
+              onChangeText={setMileageInput}
+              placeholder="Kilométrage (km)"
+              keyboardType="numeric"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TextInput
+              value={insInput}
+              onChangeText={setInsInput}
+              placeholder="Expiration assurance (YYYY-MM-DD)"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TextInput
+              value={tvInput}
+              onChangeText={setTvInput}
+              placeholder="Expiration visite technique (YYYY-MM-DD)"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TextInput
+              value={vigInput}
+              onChangeText={setVigInput}
+              placeholder="Expiration vignette (YYYY-MM-DD)"
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+            <TouchableOpacity
+              style={styles.saveBtn}
+              onPress={handleUpdateVehicle}
+              disabled={saving}
+            >
               {saving ? (
                 <ActivityIndicator color={COLORS.white} />
               ) : (

@@ -14,31 +14,40 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Plus, Trash2, X } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { SelectModal } from '../components/SelectModal';
 import { formatDateFr, formatFcfa } from '../lib/format';
-import { getExpenseCategoryLabel } from '../lib/userSpace';
+import { EXPENSE_CATEGORIES, getExpenseCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
 import { userSpaceService } from '../services/userSpaceService';
 import { COLORS } from '../theme/colors';
-import type { Expense } from '../types';
+import type { Expense, ParkVehicle } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Expenses'>;
 
 export function ExpensesScreen({ navigation }: Props) {
   const { t } = useLanguage();
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
   const [totalFcfa, setTotalFcfa] = useState(0);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [category, setCategory] = useState('carburant');
+  const [parkVehicleId, setParkVehicleId] = useState('');
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
+  const [picker, setPicker] = useState<'cat' | 'veh' | null>(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await userSpaceService.getExpenses();
+      const [res, pRes] = await Promise.all([
+        userSpaceService.getExpenses(),
+        userSpaceService.getParkVehicles().catch(() => ({ vehicles: [] })),
+      ]);
       setExpenses(res.expenses ?? []);
+      setParkVehicles(pRes.vehicles ?? []);
       setTotalFcfa(
         res.summary?.total_fcfa ??
           (res.expenses ?? []).reduce((sum, e) => sum + e.amount_fcfa, 0),
@@ -62,7 +71,8 @@ export function ExpensesScreen({ navigation }: Props) {
     setSaving(true);
     try {
       await userSpaceService.createExpense({
-        category: 'carburant',
+        category,
+        park_vehicle_id: parkVehicleId ? Number(parkVehicleId) : null,
         title: title.trim(),
         amount_fcfa: Number(amount),
         expense_date: new Date().toISOString().slice(0, 10),
@@ -137,6 +147,20 @@ export function ExpensesScreen({ navigation }: Props) {
                 <X size={20} color={COLORS.text} />
               </TouchableOpacity>
             </View>
+            <TouchableOpacity style={styles.input} onPress={() => setPicker('cat')}>
+              <Text style={{ color: COLORS.text, lineHeight: 42 }}>
+                Catégorie : {getExpenseCategoryLabel(category)}
+              </Text>
+            </TouchableOpacity>
+            {parkVehicles.length > 0 && (
+              <TouchableOpacity style={styles.input} onPress={() => setPicker('veh')}>
+                <Text style={{ color: COLORS.text, lineHeight: 42 }}>
+                  Véhicule :{' '}
+                  {parkVehicles.find((v) => String(v.id) === parkVehicleId)?.brand_name ||
+                    'Optionnel'}
+                </Text>
+              </TouchableOpacity>
+            )}
             <TextInput
               value={title}
               onChangeText={setTitle}
@@ -162,6 +186,31 @@ export function ExpensesScreen({ navigation }: Props) {
           </View>
         </View>
       </Modal>
+
+      <SelectModal
+        visible={picker === 'cat'}
+        title="Catégorie de dépense"
+        options={EXPENSE_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))}
+        selectedValue={category}
+        searchable={false}
+        allowClear={false}
+        onSelect={setCategory}
+        onClose={() => setPicker(null)}
+      />
+
+      <SelectModal
+        visible={picker === 'veh'}
+        title="Véhicule du parc"
+        options={parkVehicles.map((v) => ({
+          value: String(v.id),
+          label: `${v.brand_name} ${v.model_name}`,
+          subtitle: v.vehicle_code,
+        }))}
+        selectedValue={parkVehicleId}
+        clearLabel="Aucun"
+        onSelect={setParkVehicleId}
+        onClose={() => setPicker(null)}
+      />
     </SafeAreaView>
   );
 }

@@ -26,6 +26,11 @@ export const userSpaceService = {
       method: 'POST',
       body: payload instanceof FormData ? payload : JSON.stringify(payload),
     }),
+  updateParkVehicle: (id: number, payload: Record<string, unknown>) =>
+    httpRequest<{ vehicle: ParkVehicle }>(`/park/vehicles/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
   deleteParkVehicle: (id: number) =>
     httpRequest(`/park/vehicles/${id}`, { method: 'DELETE' }),
   lookupPark: (clientCode: string, vehicleCode: string) =>
