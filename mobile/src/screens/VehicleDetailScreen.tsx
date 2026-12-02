@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -22,21 +22,25 @@ import {
   Gauge,
   Heart,
   MapPin,
+  Maximize2,
   MessageCircle,
   MessageSquare,
   Phone,
   Settings2,
   ShieldCheck,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react-native';
+import { PriceRatingBadge } from '../components/PriceRatingBadge';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { VehicleCard } from '../components/VehicleCard';
 import { resolveMediaUrl } from '../lib/config';
 import {
   formatFcfa,
   formatKm,
   getConditionLabel,
   getFuelLabel,
-  getPriceRatingInfo,
   getTransmissionLabel,
 } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
@@ -48,7 +52,7 @@ import { COLORS } from '../theme/colors';
 import type { Vehicle } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'VehicleDetail'>;
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export function VehicleDetailScreen({ navigation, route }: Props) {
   const { vehicleId } = route.params;
@@ -57,8 +61,13 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
   const { favoriteIds, toggleFavorite } = useFavorites();
 
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  const [similar, setSimilar] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryIdx, setGalleryIdx] = useState(0);
+  const [zoomed, setZoomed] = useState(false);
+  const fullscreenListRef = useRef<FlatList<string> | null>(null);
 
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [senderName, setSenderName] = useState(user?.name ?? '');
@@ -67,11 +76,18 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
+    setLoading(true);
+    setActiveImageIdx(0);
     vehicleService
       .getById(vehicleId)
       .then((res) => {
-        const v = 'vehicle' in res ? res.vehicle : res;
-        setVehicle(v);
+        if ('vehicle' in res) {
+          setVehicle(res.vehicle);
+          setSimilar(res.similar ?? []);
+        } else {
+          setVehicle(res);
+          setSimilar([]);
+        }
       })
       .catch(() => {
         Alert.alert(t.common.error, t.common.noResults);
@@ -145,11 +161,22 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
   const images = vehicle.images?.length
     ? vehicle.images.map((img) => resolveMediaUrl(img.path))
     : [resolveMediaUrl(null)];
-  const rating = getPriceRatingInfo(vehicle.price_rating, lang);
   const sellerName =
     vehicle.user?.account_type === 'concessionnaire'
       ? vehicle.user.company_name || vehicle.user.name
       : vehicle.user?.name || t.detail.privateSeller;
+
+  const openFullscreenGallery = (index: number) => {
+    setGalleryIdx(index);
+    setZoomed(false);
+    setGalleryOpen(true);
+  };
+
+  const selectGalleryThumb = (index: number) => {
+    setGalleryIdx(index);
+    setZoomed(false);
+    fullscreenListRef.current?.scrollToIndex({ index, animated: true });
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -181,10 +208,18 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
               setActiveImageIdx(idx);
             }}
-            renderItem={({ item }) => (
-              <Image source={{ uri: item }} style={styles.galleryImg} resizeMode="cover" />
+            renderItem={({ item, index }) => (
+              <TouchableOpacity activeOpacity={0.92} onPress={() => openFullscreenGallery(index)}>
+                <Image source={{ uri: item }} style={styles.galleryImg} resizeMode="cover" />
+              </TouchableOpacity>
             )}
           />
+          <TouchableOpacity
+            style={styles.expandBtn}
+            onPress={() => openFullscreenGallery(activeImageIdx)}
+          >
+            <Maximize2 size={15} color={COLORS.white} />
+          </TouchableOpacity>
           <View style={styles.counterBadge}>
             <Text style={styles.counterText}>
               {activeImageIdx + 1} / {images.length}
@@ -197,9 +232,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
           <Text style={styles.title}>{vehicle.title}</Text>
           <View style={styles.priceRow}>
             <Text style={styles.price}>{formatFcfa(vehicle.price_fcfa)}</Text>
-            <View style={[styles.ratingPill, { backgroundColor: rating.bg }]}>
-              <Text style={[styles.ratingText, { color: rating.color }]}>{rating.label}</Text>
-            </View>
+            <PriceRatingBadge rating={vehicle.price_rating} lang={lang} size="md" />
           </View>
           <View style={styles.locationRow}>
             <MapPin size={14} color={COLORS.orange} />
@@ -292,6 +325,28 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
             </View>
           </View>
         </View>
+
+        {/* Similar Listings */}
+        {similar.length > 0 && (
+          <View style={styles.similarSection}>
+            <Text style={styles.similarTitle}>{t.detail.similarTitle}</Text>
+            <FlatList
+              data={similar}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(item) => String(item.id)}
+              contentContainerStyle={styles.similarList}
+              renderItem={({ item }) => (
+                <VehicleCard
+                  vehicle={item}
+                  compact
+                  onPress={() => navigation.push('VehicleDetail', { vehicleId: item.id })}
+                  onAuthRequired={() => navigation.navigate('Login')}
+                />
+              )}
+            />
+          </View>
+        )}
       </ScrollView>
 
       {/* Sticky mobile.de Bottom Action Bar */}
@@ -310,6 +365,98 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
           <MessageSquare size={18} color={COLORS.text} />
         </TouchableOpacity>
       </View>
+
+      {/* Fullscreen Photo Gallery Modal */}
+      <Modal
+        visible={galleryOpen}
+        animationType="fade"
+        transparent={false}
+        onRequestClose={() => setGalleryOpen(false)}
+      >
+        <SafeAreaView style={styles.fsSafe} edges={['top', 'bottom']}>
+          <View style={styles.fsHeader}>
+            <Text style={styles.fsCounter}>
+              {galleryIdx + 1} / {images.length}
+            </Text>
+            <View style={styles.fsActions}>
+              <TouchableOpacity
+                style={styles.fsIconBtn}
+                onPress={() => setZoomed((prev) => !prev)}
+              >
+                {zoomed ? (
+                  <ZoomOut size={20} color={COLORS.white} />
+                ) : (
+                  <ZoomIn size={20} color={COLORS.white} />
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.fsIconBtn} onPress={() => setGalleryOpen(false)}>
+                <X size={20} color={COLORS.white} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <FlatList
+            ref={fullscreenListRef}
+            data={images}
+            horizontal
+            pagingEnabled
+            scrollEnabled={!zoomed}
+            initialScrollIndex={galleryIdx}
+            getItemLayout={(_, index) => ({
+              length: SCREEN_WIDTH,
+              offset: SCREEN_WIDTH * index,
+              index,
+            })}
+            showsHorizontalScrollIndicator={false}
+            keyExtractor={(_, idx) => String(idx)}
+            onMomentumScrollEnd={(e) => {
+              const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+              setGalleryIdx(idx);
+              setZoomed(false);
+            }}
+            renderItem={({ item }) => (
+              <View style={styles.fsSlide}>
+                <ScrollView
+                  horizontal={zoomed}
+                  showsHorizontalScrollIndicator={false}
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={styles.fsZoomContainer}
+                >
+                  <TouchableOpacity
+                    activeOpacity={1}
+                    onPress={() => setZoomed((prev) => !prev)}
+                  >
+                    <Image
+                      source={{ uri: item }}
+                      style={zoomed ? styles.fsImageZoomed : styles.fsImage}
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+                </ScrollView>
+              </View>
+            )}
+          />
+
+          {images.length > 1 && (
+            <FlatList
+              data={images}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(_, idx) => String(idx)}
+              style={styles.fsThumbBar}
+              contentContainerStyle={styles.fsThumbContent}
+              renderItem={({ item, index }) => (
+                <TouchableOpacity
+                  onPress={() => selectGalleryThumb(index)}
+                  style={[styles.fsThumbWrap, index === galleryIdx && styles.fsThumbActive]}
+                >
+                  <Image source={{ uri: item }} style={styles.fsThumbImg} resizeMode="cover" />
+                </TouchableOpacity>
+              )}
+            />
+          )}
+        </SafeAreaView>
+      </Modal>
 
       {/* Inquiry Modal */}
       <Modal visible={inquiryOpen} animationType="slide" transparent>
@@ -396,6 +543,17 @@ const styles = StyleSheet.create({
   },
   galleryWrap: { height: 250, backgroundColor: COLORS.surface, position: 'relative' },
   galleryImg: { width: SCREEN_WIDTH, height: 250 },
+  expandBtn: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(18,19,22,0.72)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   counterBadge: {
     position: 'absolute',
     bottom: 12,
@@ -417,10 +575,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   title: { fontSize: 18, fontWeight: '800', color: COLORS.white, lineHeight: 24 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   price: { fontSize: 22, fontWeight: '900', color: COLORS.orange },
-  ratingPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
-  ratingText: { fontSize: 12, fontWeight: '700' },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   locationText: { color: COLORS.muted, fontSize: 13 },
   sectionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.white },
@@ -468,10 +624,20 @@ const styles = StyleSheet.create({
   sellerAvatarText: { color: COLORS.orange, fontSize: 18, fontWeight: '800' },
   sellerName: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
   sellerMeta: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
+  similarSection: { marginTop: 18, gap: 10 },
+  similarTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.white,
+    paddingHorizontal: 14,
+  },
+  similarList: { paddingHorizontal: 14 },
   stickyBar: {
     flexDirection: 'row',
     gap: 10,
-    padding: 12,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 14,
     backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
@@ -547,4 +713,39 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   sendBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  fsSafe: { flex: 1, backgroundColor: '#000000' },
+  fsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  fsCounter: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  fsActions: { flexDirection: 'row', gap: 10 },
+  fsIconBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fsSlide: { width: SCREEN_WIDTH, flex: 1, justifyContent: 'center', alignItems: 'center' },
+  fsZoomContainer: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
+  fsImage: { width: SCREEN_WIDTH, height: SCREEN_HEIGHT * 0.68 },
+  fsImageZoomed: { width: SCREEN_WIDTH * 1.85, height: SCREEN_HEIGHT * 0.78 },
+  fsThumbBar: { maxHeight: 72, flexGrow: 0 },
+  fsThumbContent: { paddingHorizontal: 14, paddingVertical: 10, gap: 8 },
+  fsThumbWrap: {
+    width: 60,
+    height: 46,
+    borderRadius: 8,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: 'transparent',
+    opacity: 0.6,
+  },
+  fsThumbActive: { borderColor: COLORS.orange, opacity: 1 },
+  fsThumbImg: { width: '100%', height: '100%' },
 });

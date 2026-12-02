@@ -15,6 +15,7 @@ import {
   Settings2,
   ShieldCheck,
 } from 'lucide-react-native';
+import { PriceRatingBadge } from './PriceRatingBadge';
 import { useFavorites } from '../providers/FavoritesProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { resolveMediaUrl } from '../lib/config';
@@ -22,7 +23,6 @@ import {
   formatFcfa,
   formatKm,
   getFuelLabel,
-  getPriceRatingInfo,
   getTransmissionLabel,
 } from '../lib/format';
 import { COLORS } from '../theme/colors';
@@ -41,16 +41,15 @@ export function VehicleCard({
   onAuthRequired,
   compact = false,
 }: VehicleCardProps) {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const { favoriteIds, toggleFavorite } = useFavorites();
   const isFav = favoriteIds.includes(vehicle.id);
-  const rating = getPriceRatingInfo(vehicle.price_rating, lang);
   const coverUrl = resolveMediaUrl(vehicle.images?.[0]?.path);
 
   const sellerName =
     vehicle.user?.account_type === 'concessionnaire'
       ? vehicle.user.company_name || vehicle.user.name
-      : vehicle.user?.name || 'Particulier';
+      : vehicle.user?.name || t.detail.privateSeller;
 
   const handleToggleFav = async () => {
     try {
@@ -104,22 +103,7 @@ export function VehicleCard({
 
         <View style={styles.priceRow}>
           <Text style={styles.price}>{formatFcfa(vehicle.price_fcfa)}</Text>
-          <View style={[styles.ratingPill, { backgroundColor: rating.bg }]}>
-            <View style={styles.bars}>
-              {[1, 2, 3, 4, 5].map((idx) => (
-                <View
-                  key={idx}
-                  style={[
-                    styles.bar,
-                    {
-                      backgroundColor: idx <= rating.bars ? rating.color : COLORS.border,
-                    },
-                  ]}
-                />
-              ))}
-            </View>
-            <Text style={[styles.ratingText, { color: rating.color }]}>{rating.label}</Text>
-          </View>
+          <PriceRatingBadge rating={vehicle.price_rating} lang={lang} />
         </View>
 
         <View style={styles.specsGrid}>
@@ -249,27 +233,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
     color: COLORS.white,
-  },
-  ratingPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  bars: {
-    flexDirection: 'row',
-    gap: 2,
-  },
-  bar: {
-    width: 5,
-    height: 10,
-    borderRadius: 2,
-  },
-  ratingText: {
-    fontSize: 11,
-    fontWeight: '700',
   },
   specsGrid: {
     flexDirection: 'row',

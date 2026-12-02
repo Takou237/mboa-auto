@@ -28,7 +28,7 @@ export const vehicleService = {
     ),
 
   getById: (vehicleId: number) =>
-    httpRequest<{ vehicle: Vehicle } | Vehicle>(`/vehicles/${vehicleId}`),
+    httpRequest<{ vehicle: Vehicle; similar?: Vehicle[] } | Vehicle>(`/vehicles/${vehicleId}`),
 
   getMyVehicles: () =>
     httpRequest<{ vehicles?: Vehicle[]; data?: Vehicle[] }>('/my-vehicles'),
