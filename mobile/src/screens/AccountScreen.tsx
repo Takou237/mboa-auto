@@ -1,9 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  Modal,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -14,29 +18,109 @@ import {
   Bell,
   BookOpen,
   Car,
+  ChevronDown,
   ChevronRight,
   FileText,
   Globe,
   LogOut,
   Mail,
+  Pencil,
+  Share2,
   User as UserIcon,
   Wallet,
   Wrench,
+  X,
 } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { SelectModal } from '../components/SelectModal';
+import { CAMEROON_NEIGHBORHOODS_BY_CITY } from '../data/cameroonLocations';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useMeta } from '../providers/MetaProvider';
 import { useNotifications } from '../providers/NotificationsProvider';
+import { authService } from '../services/authService';
 import { COLORS } from '../theme/colors';
+import type { User } from '../types';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function AccountScreen() {
   const navigation = useNavigation<NavProp>();
-  const { user, token, logout } = useAuth();
+  const { user, token, setUser, logout } = useAuth();
   const { lang, setLang, t } = useLanguage();
+  const { meta } = useMeta();
   const { unreadCount } = useNotifications();
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [cityPickerOpen, setCityPickerOpen] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [city, setCity] = useState('Douala');
+  const [accountType, setAccountType] = useState<User['account_type']>('particulier');
+  const [companyName, setCompanyName] = useState('');
+
+  useEffect(() => {
+    if (!user) return;
+    setName(user.name || '');
+    setPhone(user.phone || '');
+    setWhatsapp(user.whatsapp_number || '');
+    setCity(user.city || 'Douala');
+    setAccountType(user.account_type || 'particulier');
+    setCompanyName(user.company_name || '');
+  }, [user]);
+
+  const openEditProfile = () => {
+    if (user) {
+      setName(user.name || '');
+      setPhone(user.phone || '');
+      setWhatsapp(user.whatsapp_number || '');
+      setCity(user.city || 'Douala');
+      setAccountType(user.account_type || 'particulier');
+      setCompanyName(user.company_name || '');
+    }
+    setEditOpen(true);
+  };
+
+  const handleSaveProfile = async () => {
+    if (!name.trim()) {
+      Alert.alert(t.common.error, t.auth.missingName);
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      const res = await authService.updateProfile({
+        name: name.trim(),
+        phone: phone.trim() || null,
+        whatsapp_number: whatsapp.trim() || null,
+        city: city.trim() || 'Douala',
+        account_type: accountType,
+        company_name: accountType === 'concessionnaire' ? companyName.trim() || null : null,
+      });
+      setUser(res.user);
+      setEditOpen(false);
+      Alert.alert(t.common.success, t.account.profileUpdated);
+    } catch (err) {
+      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleShareClientCode = () => {
+    if (!user?.client_code) return;
+    Share.share({
+      message: `${t.account.clientCode}: ${user.client_code}`,
+    }).catch(() => {});
+  };
+
+  const cityOptions = (
+    meta?.cities?.length
+      ? meta.cities.map((c) => c.name)
+      : Object.keys(CAMEROON_NEIGHBORHOODS_BY_CITY)
+  ).map((c) => ({ value: c, label: c }));
 
   const handleLogout = () => {
     Alert.alert(t.account.logout, t.account.logoutConfirm, [
@@ -53,20 +137,32 @@ export function AccountScreen() {
         {/* User Profile or Guest Card */}
         {token && user ? (
           <View style={styles.profileCard}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{user.name.slice(0, 1).toUpperCase()}</Text>
+            <View style={styles.profileTopRow}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{user.name.slice(0, 1).toUpperCase()}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.userName}>{user.company_name || user.name}</Text>
+                <Text style={styles.userMeta}>
+                  {user.email} • {user.city}
+                </Text>
+                {!!user.client_code && (
+                  <TouchableOpacity style={styles.codeBadge} onPress={handleShareClientCode}>
+                    <Text style={styles.codeText}>
+                      {t.account.clientCode}: {user.client_code}
+                    </Text>
+                    <Share2 size={12} color="#C4B5FD" />
+                  </TouchableOpacity>
+                )}
+              </View>
+              <TouchableOpacity style={styles.editIconBtn} onPress={openEditProfile}>
+                <Pencil size={16} color={COLORS.orange} />
+              </TouchableOpacity>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.userName}>{user.company_name || user.name}</Text>
-              <Text style={styles.userMeta}>{user.email}</Text>
-              {!!user.client_code && (
-                <View style={styles.codeBadge}>
-                  <Text style={styles.codeText}>
-                    {t.account.clientCode}: {user.client_code}
-                  </Text>
-                </View>
-              )}
-            </View>
+            <TouchableOpacity style={styles.editProfileBtn} onPress={openEditProfile}>
+              <Pencil size={14} color={COLORS.text} />
+              <Text style={styles.editProfileBtnText}>{t.account.editProfile}</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.guestCard}>
@@ -171,6 +267,115 @@ export function AccountScreen() {
             )}
           </>
       </ScrollView>
+
+      {/* Edit Profile Modal */}
+      <Modal visible={editOpen} animationType="slide" transparent onRequestClose={() => setEditOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{t.account.editProfile}</Text>
+              <TouchableOpacity onPress={() => setEditOpen(false)}>
+                <X size={20} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.fieldLabel}>{t.auth.accountType}</Text>
+            <View style={styles.typeRow}>
+              <TouchableOpacity
+                style={[styles.typeBtn, accountType === 'particulier' && styles.typeBtnActive]}
+                onPress={() => setAccountType('particulier')}
+              >
+                <Text style={[styles.typeText, accountType === 'particulier' && styles.typeTextActive]}>
+                  {t.auth.private}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.typeBtn, accountType === 'concessionnaire' && styles.typeBtnActive]}
+                onPress={() => setAccountType('concessionnaire')}
+              >
+                <Text style={[styles.typeText, accountType === 'concessionnaire' && styles.typeTextActive]}>
+                  {t.auth.pro}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.fieldLabel}>{t.auth.fullName}</Text>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder={t.auth.fullName}
+              placeholderTextColor={COLORS.muted}
+              style={styles.input}
+            />
+
+            {accountType === 'concessionnaire' && (
+              <>
+                <Text style={styles.fieldLabel}>{t.auth.companyName}</Text>
+                <TextInput
+                  value={companyName}
+                  onChangeText={setCompanyName}
+                  placeholder={t.auth.companyName}
+                  placeholderTextColor={COLORS.muted}
+                  style={styles.input}
+                />
+              </>
+            )}
+
+            <View style={styles.row2}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.fieldLabel}>{t.auth.phone}</Text>
+                <TextInput
+                  value={phone}
+                  onChangeText={setPhone}
+                  placeholder="+237 6XX XX XX XX"
+                  placeholderTextColor={COLORS.muted}
+                  keyboardType="phone-pad"
+                  style={styles.input}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.fieldLabel}>{t.auth.whatsapp}</Text>
+                <TextInput
+                  value={whatsapp}
+                  onChangeText={setWhatsapp}
+                  placeholder="2376XXXXXXXX"
+                  placeholderTextColor={COLORS.muted}
+                  keyboardType="phone-pad"
+                  style={styles.input}
+                />
+              </View>
+            </View>
+
+            <Text style={styles.fieldLabel}>{t.auth.city}</Text>
+            <TouchableOpacity style={styles.selectBox} onPress={() => setCityPickerOpen(true)}>
+              <Text style={styles.selectVal}>{city}</Text>
+              <ChevronDown size={16} color={COLORS.muted} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.saveBtn}
+              onPress={handleSaveProfile}
+              disabled={savingProfile}
+            >
+              {savingProfile ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text style={styles.saveBtnText}>{t.common.save}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <SelectModal
+        visible={cityPickerOpen}
+        title={t.auth.city}
+        options={cityOptions}
+        selectedValue={city}
+        allowClear={false}
+        onSelect={(val) => setCity(val)}
+        onClose={() => setCityPickerOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -208,15 +413,34 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bg },
   scroll: { padding: 14, gap: 14, paddingBottom: 32 },
   profileCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
     backgroundColor: COLORS.card,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 16,
+    gap: 12,
   },
+  profileTopRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  editIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    backgroundColor: COLORS.orangeSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editProfileBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 38,
+    borderRadius: 9,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  editProfileBtnText: { color: COLORS.text, fontSize: 13, fontWeight: '700' },
   avatar: {
     width: 54,
     height: 54,
@@ -230,6 +454,9 @@ const styles = StyleSheet.create({
   userMeta: { color: COLORS.muted, fontSize: 13, marginTop: 2 },
   codeBadge: {
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginTop: 6,
     backgroundColor: COLORS.purpleSoft,
     paddingHorizontal: 10,
@@ -338,4 +565,72 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(239,68,68,0.35)',
   },
   logoutText: { color: COLORS.red, fontSize: 14, fontWeight: '700' },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    justifyContent: 'flex-end',
+  },
+  modalCard: {
+    backgroundColor: COLORS.card,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderTopWidth: 1,
+    borderColor: COLORS.border,
+    padding: 16,
+    gap: 10,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  modalTitle: { color: COLORS.white, fontSize: 16, fontWeight: '800' },
+  fieldLabel: { color: COLORS.muted, fontSize: 11, fontWeight: '700', marginTop: 2 },
+  typeRow: { flexDirection: 'row', gap: 8 },
+  typeBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  typeBtnActive: { borderColor: COLORS.orange, backgroundColor: COLORS.orangeSoft },
+  typeText: { color: COLORS.muted, fontSize: 13, fontWeight: '600' },
+  typeTextActive: { color: COLORS.orange, fontWeight: '700' },
+  row2: { flexDirection: 'row', gap: 8 },
+  input: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    height: 44,
+    paddingHorizontal: 12,
+    color: COLORS.text,
+    fontSize: 14,
+  },
+  selectBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.surface,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    height: 44,
+    paddingHorizontal: 12,
+  },
+  selectVal: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
+  saveBtn: {
+    backgroundColor: COLORS.orange,
+    borderRadius: 10,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+  },
+  saveBtnText: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
 });

@@ -39,6 +39,22 @@ export const vehicleService = {
       body: payload instanceof FormData ? payload : JSON.stringify(payload),
     }),
 
+  updateVehicle: (
+    vehicleId: number,
+    payload: {
+      title?: string;
+      description?: string | null;
+      price_fcfa?: number;
+      status?: Vehicle['status'];
+      city?: string;
+      neighborhood?: string | null;
+    },
+  ) =>
+    httpRequest<{ vehicle: Vehicle }>(`/vehicles/${vehicleId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
   deleteVehicle: (vehicleId: number) =>
     httpRequest(`/vehicles/${vehicleId}`, { method: 'DELETE' }),
 
