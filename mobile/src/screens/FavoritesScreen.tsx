@@ -65,6 +65,8 @@ export function FavoritesScreen() {
     }
   };
 
+  // TODO(auth): réactiver lorsque l'authentification sera finalisée
+  /*
   if (!token) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -83,6 +85,7 @@ export function FavoritesScreen() {
       </SafeAreaView>
     );
   }
+  */
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

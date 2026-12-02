@@ -95,6 +95,8 @@ export function ParkScreen() {
     }
   };
 
+  // TODO(auth): réactiver lorsque l'authentification sera finalisée
+  /*
   if (!token) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -113,6 +115,7 @@ export function ParkScreen() {
       </SafeAreaView>
     );
   }
+  */
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

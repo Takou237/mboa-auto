@@ -176,6 +176,8 @@ export function SellVehicleScreen() {
     }
   };
 
+  // TODO(auth): réactiver le blocage lorsque l'authentification sera finalisée
+  /*
   if (!token) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -194,6 +196,7 @@ export function SellVehicleScreen() {
       </SafeAreaView>
     );
   }
+  */
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

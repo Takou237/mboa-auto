@@ -116,9 +116,9 @@ export function AccountScreen() {
           </View>
         </View>
 
-        {token && (
-          <>
-            {/* Marketplace Menu */}
+        {/* TODO(auth): conditionner avec {token && (...)} lorsque l'authentification sera finalisée */}
+        <>
+          {/* Marketplace Menu */}
             <View style={styles.menuCard}>
               <MenuRow
                 icon={Car}
@@ -163,12 +163,13 @@ export function AccountScreen() {
               />
             </View>
 
-            <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-              <LogOut size={18} color={COLORS.red} />
-              <Text style={styles.logoutText}>{t.account.logout}</Text>
-            </TouchableOpacity>
+            {token && (
+              <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+                <LogOut size={18} color={COLORS.red} />
+                <Text style={styles.logoutText}>{t.account.logout}</Text>
+              </TouchableOpacity>
+            )}
           </>
-        )}
       </ScrollView>
     </SafeAreaView>
   );
