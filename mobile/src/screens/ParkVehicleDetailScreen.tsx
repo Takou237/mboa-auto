@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
+  Camera,
   Car,
   Edit3,
   FileText,
@@ -35,6 +36,7 @@ import {
   getFuelLabel,
   getTransmissionLabel,
 } from '../lib/format';
+import { appendPhotoToFormData, pickPhotos, type PickedPhoto } from '../lib/mediaPicker';
 import {
   getExpenseCategoryLabel,
   getExpiryBadge,
@@ -80,6 +82,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
   const [tvInput, setTvInput] = useState('');
   const [vigInput, setVigInput] = useState('');
   const [notesInput, setNotesInput] = useState('');
+  const [photoInput, setPhotoInput] = useState<PickedPhoto | null>(null);
 
   const [payingQuote, setPayingQuote] = useState<Quote | null>(null);
   const [paymentAmount, setPaymentAmount] = useState('');
@@ -157,17 +160,37 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
     );
   };
 
+  const handlePickPhoto = async () => {
+    const picked = await pickPhotos({ lang, selectionLimit: 1 });
+    if (picked[0]) setPhotoInput(picked[0]);
+  };
+
   const handleUpdateVehicle = async () => {
     setSaving(true);
     try {
-      await userSpaceService.updateParkVehicle(parkVehicleId, {
-        mileage_km: Number(mileageInput) || 0,
-        plate_number: plateInput.trim() || null,
-        insurance_expires_at: insInput.trim() || null,
-        technical_visit_expires_at: tvInput.trim() || null,
-        vignette_expires_at: vigInput.trim() || null,
-        notes: notesInput.trim() || null,
-      });
+      let payload: Record<string, unknown> | FormData;
+      if (photoInput) {
+        const fd = new FormData();
+        fd.append('mileage_km', String(Number(mileageInput) || 0));
+        if (plateInput.trim()) fd.append('plate_number', plateInput.trim());
+        if (insInput.trim()) fd.append('insurance_expires_at', insInput.trim());
+        if (tvInput.trim()) fd.append('technical_visit_expires_at', tvInput.trim());
+        if (vigInput.trim()) fd.append('vignette_expires_at', vigInput.trim());
+        if (notesInput.trim()) fd.append('notes', notesInput.trim());
+        appendPhotoToFormData(fd, 'photo', photoInput);
+        payload = fd;
+      } else {
+        payload = {
+          mileage_km: Number(mileageInput) || 0,
+          plate_number: plateInput.trim() || null,
+          insurance_expires_at: insInput.trim() || null,
+          technical_visit_expires_at: tvInput.trim() || null,
+          vignette_expires_at: vigInput.trim() || null,
+          notes: notesInput.trim() || null,
+        };
+      }
+      await userSpaceService.updateParkVehicle(parkVehicleId, payload);
+      setPhotoInput(null);
       setEditModal(false);
       load();
     } catch (err) {
@@ -644,6 +667,26 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
+            <View style={styles.photoPickerRow}>
+              {(photoInput?.uri || vehicle.photo_path) ? (
+                <Image
+                  source={{ uri: photoInput?.uri || resolveMediaUrl(vehicle.photo_path) }}
+                  style={styles.photoPreview}
+                />
+              ) : null}
+              <TouchableOpacity style={styles.photoPickerBtn} onPress={handlePickPhoto}>
+                <Camera size={16} color={COLORS.orange} />
+                <Text style={styles.photoPickerText}>
+                  {photoInput || vehicle.photo_path
+                    ? lang === 'fr'
+                      ? 'Changer la photo'
+                      : 'Change photo'
+                    : lang === 'fr'
+                      ? 'Ajouter une photo'
+                      : 'Add photo'}
+                </Text>
+              </TouchableOpacity>
+            </View>
             <TouchableOpacity style={styles.saveBtn} onPress={handleUpdateVehicle} disabled={saving}>
               {saving ? (
                 <ActivityIndicator color={COLORS.white} />
@@ -806,5 +849,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  photoPickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  photoPreview: { width: 64, height: 48, borderRadius: 8, backgroundColor: COLORS.surface },
+  photoPickerBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: COLORS.orange,
+    backgroundColor: COLORS.orangeSoft,
+    paddingHorizontal: 10,
+  },
+  photoPickerText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' },
   saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
 });

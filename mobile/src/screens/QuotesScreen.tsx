@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -15,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Building2,
+  Camera,
   CheckCircle2,
   Plus,
   Search,
@@ -23,7 +25,9 @@ import {
 } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal } from '../components/SelectModal';
+import { resolveMediaUrl } from '../lib/config';
 import { formatDate, formatFcfa } from '../lib/format';
+import { appendPhotoToFormData, pickPhotos, type PickedPhoto } from '../lib/mediaPicker';
 import { getWorkCategories, getWorkCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
@@ -65,6 +69,8 @@ export function QuotesScreen({ navigation, route }: Props) {
   const [headerPhone, setHeaderPhone] = useState('');
   const [headerCity, setHeaderCity] = useState('');
   const [headerTaxId, setHeaderTaxId] = useState('');
+  const [headerLogo, setHeaderLogo] = useState<PickedPhoto | null>(null);
+  const [existingLogoPath, setExistingLogoPath] = useState<string | null>(null);
 
   // Validate / Payment modal
   const [validateQuote, setValidateQuote] = useState<Quote | null>(null);
@@ -98,11 +104,18 @@ export function QuotesScreen({ navigation, route }: Props) {
         setHeaderPhone(res.header.phone || '');
         setHeaderCity(res.header.city || '');
         setHeaderTaxId(res.header.tax_id || '');
+        setExistingLogoPath(res.header.logo_path || null);
       }
+      setHeaderLogo(null);
     } catch {
       // ignore
     }
     setHeaderOpen(true);
+  };
+
+  const handlePickHeaderLogo = async () => {
+    const picked = await pickPhotos({ lang, selectionLimit: 1 });
+    if (picked[0]) setHeaderLogo(picked[0]);
   };
 
   const handleSaveHeader = async () => {
@@ -112,13 +125,26 @@ export function QuotesScreen({ navigation, route }: Props) {
     }
     setSaving(true);
     try {
-      await userSpaceService.upsertQuoteHeader({
-        company_name: companyName.trim(),
-        activity_label: activityLabel.trim() || null,
-        phone: headerPhone.trim() || null,
-        city: headerCity.trim() || null,
-        tax_id: headerTaxId.trim() || null,
-      });
+      let payload: Record<string, unknown> | FormData;
+      if (headerLogo) {
+        const fd = new FormData();
+        fd.append('company_name', companyName.trim());
+        if (activityLabel.trim()) fd.append('activity_label', activityLabel.trim());
+        if (headerPhone.trim()) fd.append('phone', headerPhone.trim());
+        if (headerCity.trim()) fd.append('city', headerCity.trim());
+        if (headerTaxId.trim()) fd.append('tax_id', headerTaxId.trim());
+        appendPhotoToFormData(fd, 'logo', headerLogo);
+        payload = fd;
+      } else {
+        payload = {
+          company_name: companyName.trim(),
+          activity_label: activityLabel.trim() || null,
+          phone: headerPhone.trim() || null,
+          city: headerCity.trim() || null,
+          tax_id: headerTaxId.trim() || null,
+        };
+      }
+      await userSpaceService.upsertQuoteHeader(payload);
       setHeaderOpen(false);
       Alert.alert(t.common.success, t.quotes.headerSaved);
     } catch (err) {
@@ -605,6 +631,26 @@ export function QuotesScreen({ navigation, route }: Props) {
               placeholderTextColor={COLORS.muted}
               style={styles.input}
             />
+            <View style={styles.logoPickerRow}>
+              {(headerLogo?.uri || existingLogoPath) ? (
+                <Image
+                  source={{ uri: headerLogo?.uri || resolveMediaUrl(existingLogoPath) }}
+                  style={styles.logoPreview}
+                />
+              ) : null}
+              <TouchableOpacity style={styles.logoPickerBtn} onPress={handlePickHeaderLogo}>
+                <Camera size={16} color={COLORS.orange} />
+                <Text style={styles.logoPickerText}>
+                  {headerLogo || existingLogoPath
+                    ? lang === 'fr'
+                      ? 'Changer le logo'
+                      : 'Change logo'
+                    : lang === 'fr'
+                      ? 'Logo du garage (optionnel)'
+                      : 'Garage logo (optional)'}
+                </Text>
+              </TouchableOpacity>
+            </View>
             <TouchableOpacity style={styles.saveBtn} onPress={handleSaveHeader} disabled={saving}>
               {saving ? (
                 <ActivityIndicator color={COLORS.white} />
@@ -801,6 +847,23 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   draftTotal: { color: COLORS.white, fontSize: 16, fontWeight: '800', textAlign: 'right' },
+  logoPickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logoPreview: { width: 48, height: 48, borderRadius: 8, backgroundColor: COLORS.surface },
+  logoPickerBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: COLORS.orange,
+    backgroundColor: COLORS.orangeSoft,
+    paddingHorizontal: 10,
+  },
+  logoPickerText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' },
   saveBtn: {
     backgroundColor: COLORS.orange,
     borderRadius: 12,

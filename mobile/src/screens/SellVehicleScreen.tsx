@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,11 +13,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronDown, PlusCircle } from 'lucide-react-native';
+import { Camera, ChevronDown, PlusCircle, X } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { CAMEROON_NEIGHBORHOODS_BY_CITY, getNeighborhoodsForCity } from '../data/cameroonLocations';
 import { getFuelLabel, getTransmissionLabel } from '../lib/format';
+import { appendPhotoToFormData, pickPhotos, type PickedPhoto } from '../lib/mediaPicker';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
@@ -57,8 +59,17 @@ export function SellVehicleScreen() {
   const [city, setCity] = useState(user?.city || 'Douala');
   const [neighborhood, setNeighborhood] = useState('');
   const [description, setDescription] = useState('');
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [picker, setPicker] = useState<PickerKind>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const handlePickPhotos = async () => {
+    const remaining = Math.max(1, 8 - photos.length);
+    const picked = await pickPhotos({ lang, selectionLimit: remaining });
+    if (picked.length > 0) {
+      setPhotos((prev) => [...prev, ...picked].slice(0, 8));
+    }
+  };
 
   const filteredBrands = useMemo(
     () =>
@@ -165,22 +176,44 @@ export function SellVehicleScreen() {
 
     setSubmitting(true);
     try {
-      const res = await vehicleService.createVehicle({
-        vehicle_type: vehicleType,
-        brand_id: Number(brandId),
-        car_model_id: Number(modelId),
-        title: title.trim(),
-        price_fcfa: Number(priceFcfa),
-        year: Number(year),
-        mileage_km: Number(mileageKm),
-        fuel_type: fuelType,
-        transmission,
-        body_type: bodyType,
-        condition,
-        city,
-        neighborhood: neighborhood || null,
-        description: description.trim() || null,
-      });
+      let payload: Record<string, unknown> | FormData;
+      if (photos.length > 0) {
+        const fd = new FormData();
+        fd.append('vehicle_type', vehicleType);
+        fd.append('brand_id', String(Number(brandId)));
+        fd.append('car_model_id', String(Number(modelId)));
+        fd.append('title', title.trim());
+        fd.append('price_fcfa', String(Number(priceFcfa)));
+        fd.append('year', String(Number(year)));
+        fd.append('mileage_km', String(Number(mileageKm)));
+        fd.append('fuel_type', fuelType);
+        fd.append('transmission', transmission);
+        fd.append('body_type', bodyType);
+        fd.append('condition', condition);
+        fd.append('city', city);
+        if (neighborhood) fd.append('neighborhood', neighborhood);
+        if (description.trim()) fd.append('description', description.trim());
+        photos.forEach((p) => appendPhotoToFormData(fd, 'images[]', p));
+        payload = fd;
+      } else {
+        payload = {
+          vehicle_type: vehicleType,
+          brand_id: Number(brandId),
+          car_model_id: Number(modelId),
+          title: title.trim(),
+          price_fcfa: Number(priceFcfa),
+          year: Number(year),
+          mileage_km: Number(mileageKm),
+          fuel_type: fuelType,
+          transmission,
+          body_type: bodyType,
+          condition,
+          city,
+          neighborhood: neighborhood || null,
+          description: description.trim() || null,
+        };
+      }
+      const res = await vehicleService.createVehicle(payload);
       Alert.alert(t.common.success, t.sell.published);
       navigation.navigate('VehicleDetail', { vehicleId: res.vehicle.id });
     } catch (err) {
@@ -380,6 +413,33 @@ export function SellVehicleScreen() {
             placeholderTextColor={COLORS.muted}
             style={[styles.input, { height: 90, textAlignVertical: 'top', paddingTop: 10 }]}
           />
+
+          <Text style={styles.label}>
+            {t.sell.photos} ({photos.length}/8)
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.photosRow}
+          >
+            {photos.length < 8 && (
+              <TouchableOpacity style={styles.addPhotoBox} onPress={handlePickPhotos}>
+                <Camera size={22} color={COLORS.orange} />
+                <Text style={styles.addPhotoText}>{t.sell.addPhotos}</Text>
+              </TouchableOpacity>
+            )}
+            {photos.map((p, idx) => (
+              <View key={`${p.uri}-${idx}`} style={styles.photoThumbWrap}>
+                <Image source={{ uri: p.uri }} style={styles.photoThumb} />
+                <TouchableOpacity
+                  style={styles.removePhotoBtn}
+                  onPress={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                >
+                  <X size={12} color={COLORS.white} />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </ScrollView>
         </View>
 
         <TouchableOpacity
@@ -485,6 +545,34 @@ const styles = StyleSheet.create({
   selectRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   selectVal: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
   row2: { flexDirection: 'row', gap: 10 },
+  photosRow: { flexDirection: 'row', gap: 10, paddingVertical: 4 },
+  addPhotoBox: {
+    width: 96,
+    height: 82,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: COLORS.orange,
+    backgroundColor: COLORS.orangeSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 6,
+  },
+  addPhotoText: { color: COLORS.orange, fontSize: 11, fontWeight: '700', textAlign: 'center' },
+  photoThumbWrap: { position: 'relative', width: 96, height: 82 },
+  photoThumb: { width: 96, height: 82, borderRadius: 10, backgroundColor: COLORS.surface },
+  removePhotoBtn: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   submitBtn: {
     backgroundColor: COLORS.orange,
     borderRadius: 12,

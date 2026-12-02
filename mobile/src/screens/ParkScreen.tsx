@@ -19,6 +19,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   Bell,
   BookOpen,
+  Camera,
   Car,
   FileText,
   Plus,
@@ -32,6 +33,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
 import { formatKm, getFuelLabel, getTransmissionLabel } from '../lib/format';
+import { appendPhotoToFormData, pickPhotos, type PickedPhoto } from '../lib/mediaPicker';
 import { getExpiryBadge } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
@@ -61,6 +63,7 @@ export function ParkScreen() {
   const [techVisitExp, setTechVisitExp] = useState('');
   const [vignetteExp, setVignetteExp] = useState('');
   const [notes, setNotes] = useState('');
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [picker, setPicker] = useState<'fuel' | 'transmission' | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -93,6 +96,12 @@ export function ParkScreen() {
     setTechVisitExp('');
     setVignetteExp('');
     setNotes('');
+    setPhoto(null);
+  };
+
+  const handlePickPhoto = async () => {
+    const picked = await pickPhotos({ lang, selectionLimit: 1 });
+    if (picked[0]) setPhoto(picked[0]);
   };
 
   const handleAdd = async () => {
@@ -102,19 +111,38 @@ export function ParkScreen() {
     }
     setSaving(true);
     try {
-      await userSpaceService.createParkVehicle({
-        brand_name: brandName.trim(),
-        model_name: modelName.trim(),
-        plate_number: plateNumber.trim() || null,
-        year: year ? Number(year) : null,
-        mileage_km: Number(mileageKm) || 0,
-        fuel_type: fuelType,
-        transmission,
-        insurance_expires_at: insuranceExp.trim() || null,
-        technical_visit_expires_at: techVisitExp.trim() || null,
-        vignette_expires_at: vignetteExp.trim() || null,
-        notes: notes.trim() || null,
-      });
+      let payload: Record<string, unknown> | FormData;
+      if (photo) {
+        const fd = new FormData();
+        fd.append('brand_name', brandName.trim());
+        fd.append('model_name', modelName.trim());
+        if (plateNumber.trim()) fd.append('plate_number', plateNumber.trim());
+        if (year) fd.append('year', String(Number(year)));
+        fd.append('mileage_km', String(Number(mileageKm) || 0));
+        fd.append('fuel_type', fuelType);
+        fd.append('transmission', transmission);
+        if (insuranceExp.trim()) fd.append('insurance_expires_at', insuranceExp.trim());
+        if (techVisitExp.trim()) fd.append('technical_visit_expires_at', techVisitExp.trim());
+        if (vignetteExp.trim()) fd.append('vignette_expires_at', vignetteExp.trim());
+        if (notes.trim()) fd.append('notes', notes.trim());
+        appendPhotoToFormData(fd, 'photo', photo);
+        payload = fd;
+      } else {
+        payload = {
+          brand_name: brandName.trim(),
+          model_name: modelName.trim(),
+          plate_number: plateNumber.trim() || null,
+          year: year ? Number(year) : null,
+          mileage_km: Number(mileageKm) || 0,
+          fuel_type: fuelType,
+          transmission,
+          insurance_expires_at: insuranceExp.trim() || null,
+          technical_visit_expires_at: techVisitExp.trim() || null,
+          vignette_expires_at: vignetteExp.trim() || null,
+          notes: notes.trim() || null,
+        };
+      }
+      await userSpaceService.createParkVehicle(payload);
       setModalOpen(false);
       resetForm();
       loadPark();
@@ -377,6 +405,31 @@ export function ParkScreen() {
                 placeholderTextColor={COLORS.muted}
                 style={styles.input}
               />
+              <View style={styles.photoPickerRow}>
+                {photo ? (
+                  <View style={styles.photoPreviewWrap}>
+                    <Image source={{ uri: photo.uri }} style={styles.photoPreview} />
+                    <TouchableOpacity
+                      style={styles.removePhotoBtn}
+                      onPress={() => setPhoto(null)}
+                    >
+                      <X size={12} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+                <TouchableOpacity style={styles.photoPickerBtn} onPress={handlePickPhoto}>
+                  <Camera size={16} color={COLORS.orange} />
+                  <Text style={styles.photoPickerText}>
+                    {photo
+                      ? lang === 'fr'
+                        ? 'Changer la photo'
+                        : 'Change photo'
+                      : lang === 'fr'
+                        ? 'Photo du véhicule (optionnel)'
+                        : 'Vehicle photo (optional)'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
               <TouchableOpacity style={styles.saveBtn} onPress={handleAdd} disabled={saving}>
                 {saving ? (
                   <ActivityIndicator color={COLORS.white} />
@@ -547,6 +600,35 @@ const styles = StyleSheet.create({
   },
   selectInput: { justifyContent: 'center' },
   selectText: { color: COLORS.text, fontSize: 14 },
+  photoPickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  photoPreviewWrap: { position: 'relative', width: 64, height: 48 },
+  photoPreview: { width: 64, height: 48, borderRadius: 8, backgroundColor: COLORS.surface },
+  removePhotoBtn: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: COLORS.red,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoPickerBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: COLORS.orange,
+    backgroundColor: COLORS.orangeSoft,
+    paddingHorizontal: 10,
+  },
+  photoPickerText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' },
   saveBtn: {
     backgroundColor: COLORS.orange,
     borderRadius: 12,
