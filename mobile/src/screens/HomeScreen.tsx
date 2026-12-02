@@ -2,39 +2,60 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Image,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { type CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  ArrowLeft,
+  ArrowRight,
   Bell,
+  Bike,
   Car,
+  Check,
   ChevronDown,
+  Mail,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Tag,
   Truck,
-  Bike,
+  User as UserIcon,
+  X,
   Zap,
 } from 'lucide-react-native';
-import { SelectModal } from '../components/SelectModal';
 import { VehicleCard } from '../components/VehicleCard';
+import type { SelectOption } from '../components/SelectModal';
+import { resolveMediaUrl } from '../lib/config';
+import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
 import { useNotifications } from '../providers/NotificationsProvider';
+import { useTheme } from '../providers/ThemeProvider';
 import { vehicleService } from '../services/vehicleService';
-import type { RootStackParamList } from '../navigation/types';
-import { COLORS } from '../theme/colors';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Vehicle, VehicleSearchFilters } from '../types';
 
-type NavProp = NativeStackNavigationProp<RootStackParamList>;
+type NavProp = CompositeNavigationProp<
+  BottomTabNavigationProp<MainTabParamList, 'SearchTab'>,
+  NativeStackNavigationProp<RootStackParamList>
+>;
+
+type PickerKind = 'brand' | 'model' | 'price' | 'city' | null;
 
 export function HomeScreen() {
   const navigation = useNavigation<NavProp>();
@@ -42,6 +63,8 @@ export function HomeScreen() {
   const { meta, refreshMeta } = useMeta();
   const { unreadCount } = useNotifications();
   const { user } = useAuth();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const VEHICLE_TABS = useMemo(
     () =>
@@ -66,13 +89,17 @@ export function HomeScreen() {
     [lang],
   );
 
+  const [keyword, setKeyword] = useState('');
   const [vehicleType, setVehicleType] = useState<'car' | 'pickup' | 'moto' | 'utility'>('car');
   const [brandId, setBrandId] = useState('');
   const [modelId, setModelId] = useState('');
   const [priceMax, setPriceMax] = useState('');
   const [city, setCity] = useState('');
 
-  const [modalKind, setModalKind] = useState<'brand' | 'model' | 'price' | 'city' | null>(null);
+  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+  const [pickerKind, setPickerKind] = useState<PickerKind>(null);
+  const [pickerQuery, setPickerQuery] = useState('');
+
   const [featuredVehicles, setFeaturedVehicles] = useState<Vehicle[]>([]);
   const [recentVehicles, setRecentVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,580 +147,1415 @@ export function HomeScreen() {
     await Promise.all([refreshMeta(), loadHomeData()]);
   };
 
+  const buildCurrentFilters = (): VehicleSearchFilters => ({
+    ...(keyword.trim() ? { q: keyword.trim() } : {}),
+    vehicle_type: vehicleType,
+    ...(brandId ? { brand_id: brandId } : {}),
+    ...(modelId ? { car_model_id: modelId } : {}),
+    ...(priceMax ? { price_max: priceMax } : {}),
+    ...(city ? { city } : {}),
+  });
+
   const handleSearch = () => {
-    const filters: VehicleSearchFilters = {
-      vehicle_type: vehicleType,
-      ...(brandId ? { brand_id: brandId } : {}),
-      ...(modelId ? { car_model_id: modelId } : {}),
-      ...(priceMax ? { price_max: priceMax } : {}),
-      ...(city ? { city } : {}),
-    };
+    const filters = buildCurrentFilters();
+    setQuickSearchOpen(false);
+    setPickerKind(null);
     navigation.navigate('SearchResults', { filters });
+  };
+
+  const handleResetQuickSearch = () => {
+    setKeyword('');
+    setVehicleType('car');
+    setBrandId('');
+    setModelId('');
+    setPriceMax('');
+    setCity('');
   };
 
   const openAuth = () => navigation.navigate('Login');
 
+  const openCategorySearch = (filters: VehicleSearchFilters, title: string) => {
+    navigation.navigate('SearchResults', { filters, title });
+  };
+
+  const dealsList = featuredVehicles.length > 0 ? featuredVehicles : recentVehicles.slice(0, 6);
+  const heroBgImage = resolveMediaUrl(dealsList[0]?.images?.[0]?.path);
+
+  const searchBarSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (selectedBrand) parts.push(selectedBrand.name);
+    if (selectedModel) parts.push(selectedModel.name);
+    if (city) parts.push(city);
+    if (priceMax) {
+      const found = priceOptions.find((p) => p.value === priceMax);
+      if (found) parts.push(found.label);
+    }
+    return {
+      title: keyword.trim() || t.home.searchPlaceholder,
+      meta: parts.length ? parts.join(' • ') : t.home.searchMetaPlaceholder,
+    };
+  }, [keyword, selectedBrand, selectedModel, city, priceMax, priceOptions, t]);
+
+  const featuredCategories = useMemo(
+    () => [
+      {
+        key: 'ev',
+        title: t.home.evHybrid,
+        subtitle: t.home.catElectricSub,
+        icon: Zap,
+        bg: '#1D2B53',
+        iconBg: 'rgba(255,255,255,0.18)',
+        iconColor: '#93C5FD',
+        image:
+          'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=500&q=75',
+        filters: { ev: '1' } as VehicleSearchFilters,
+      },
+      {
+        key: 'budget',
+        title: t.home.under5m,
+        subtitle: t.home.catBudgetSub,
+        icon: Tag,
+        bg: '#1A342B',
+        iconBg: 'rgba(16,185,129,0.25)',
+        iconColor: '#34D399',
+        image:
+          'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=500&q=75',
+        filters: { price_max: '5000000' } as VehicleSearchFilters,
+      },
+      {
+        key: 'import',
+        title: t.home.europeImport,
+        subtitle: t.home.catImportSub,
+        icon: Sparkles,
+        bg: '#2D1D16',
+        iconBg: 'rgba(250,60,0,0.28)',
+        iconColor: '#FB923C',
+        image:
+          'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=500&q=75',
+        filters: { condition: 'import_europe' } as VehicleSearchFilters,
+      },
+      {
+        key: 'verified',
+        title: t.home.verifiedSellers,
+        subtitle: t.home.catVerifiedSub,
+        icon: ShieldCheck,
+        bg: '#2A2142',
+        iconBg: 'rgba(139,92,246,0.28)',
+        iconColor: '#C4B5FD',
+        image:
+          'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=500&q=75',
+        filters: { verified: '1' } as VehicleSearchFilters,
+      },
+    ],
+    [t],
+  );
+
+  const popularCategories = useMemo(
+    () => [
+      {
+        key: 'family',
+        title: t.home.popFamily,
+        accent: '#23325C',
+        icon: Car,
+        image:
+          'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=600&q=75',
+        pills:
+          lang === 'fr'
+            ? ['SUV / 4x4', 'Dès 2014', '5+ places']
+            : ['SUV / 4x4', 'From 2014', '5+ seats'],
+        filters: { body_type: 'suv', year_min: '2014' } as VehicleSearchFilters,
+      },
+      {
+        key: 'first',
+        title: t.home.popFirstCar,
+        accent: '#1F3A30',
+        icon: Tag,
+        image:
+          'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=75',
+        pills:
+          lang === 'fr'
+            ? ['≤ 4,5M FCFA', '≤ 160 000 km', 'Essence']
+            : ['≤ 4.5M FCFA', '≤ 160,000 km', 'Petrol'],
+        filters: { price_max: '4500000', mileage_max: '160000' } as VehicleSearchFilters,
+      },
+      {
+        key: 'pickup',
+        title: t.home.popPickup,
+        accent: '#3B231A',
+        icon: Truck,
+        image:
+          'https://images.unsplash.com/photo-1559416523-140ddc3d238c?auto=format&fit=crop&w=600&q=75',
+        pills:
+          lang === 'fr'
+            ? ['4x4 / Pick-up', 'Diesel', 'Tout terrain']
+            : ['4x4 / Pick-up', 'Diesel', 'All-terrain'],
+        filters: { vehicle_type: 'pickup' } as VehicleSearchFilters,
+      },
+      {
+        key: 'city',
+        title: t.home.popCity,
+        accent: '#2A2142',
+        icon: Zap,
+        image:
+          'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=75',
+        pills:
+          lang === 'fr'
+            ? ['Citadine', '≤ 6M FCFA', 'Économique']
+            : ['City car', '≤ 6M FCFA', 'Fuel saver'],
+        filters: { body_type: 'citadine', price_max: '6000000' } as VehicleSearchFilters,
+      },
+    ],
+    [t, lang],
+  );
+
+  const pickerConfig = useMemo(() => {
+    switch (pickerKind) {
+      case 'brand':
+        return {
+          title: t.home.brand,
+          selectedValue: brandId,
+          clearLabel: t.common.all,
+          searchable: true,
+          options: (meta?.brands ?? []).map((b): SelectOption => ({
+            value: String(b.id),
+            label: b.name,
+            subtitle: b.vehicles_count !== undefined ? `${b.vehicles_count}` : undefined,
+          })),
+          onSelect: (val: string) => {
+            setBrandId(val);
+            setModelId('');
+          },
+        };
+      case 'model':
+        return {
+          title: t.home.model,
+          selectedValue: modelId,
+          clearLabel: t.common.allModels,
+          searchable: true,
+          options: availableModels.map((m): SelectOption => ({
+            value: String(m.id),
+            label: m.name,
+          })),
+          onSelect: (val: string) => setModelId(val),
+        };
+      case 'price':
+        return {
+          title: t.home.maxPrice,
+          selectedValue: priceMax,
+          clearLabel: t.common.allPrices,
+          searchable: false,
+          options: priceOptions as SelectOption[],
+          onSelect: (val: string) => setPriceMax(val),
+        };
+      case 'city':
+        return {
+          title: t.home.city,
+          selectedValue: city,
+          clearLabel: t.common.allCameroon,
+          searchable: true,
+          options: (meta?.cities ?? []).map((c): SelectOption => ({
+            value: c.name,
+            label: c.name,
+            subtitle: `${c.count}`,
+          })),
+          onSelect: (val: string) => setCity(val),
+        };
+      default:
+        return null;
+    }
+  }, [pickerKind, t, brandId, modelId, priceMax, city, meta, availableModels, priceOptions]);
+
+  const filteredPickerOptions = useMemo(() => {
+    if (!pickerConfig) return [];
+    const q = pickerQuery.trim().toLowerCase();
+    if (!q) return pickerConfig.options;
+    return pickerConfig.options.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) ||
+        (opt.subtitle && opt.subtitle.toLowerCase().includes(q)),
+    );
+  }, [pickerConfig, pickerQuery]);
+
+  const closePicker = () => {
+    setPickerKind(null);
+    setPickerQuery('');
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* Top Bar mobile.de style */}
-      <View style={styles.topBar}>
-        <View style={styles.logoRow}>
-          <View style={styles.logoMark}>
-            <Text style={styles.logoMarkText}>M</Text>
-          </View>
-          <View>
-            <Text style={styles.logoTitle}>
-              MboaAuto<Text style={{ color: COLORS.orange }}>.cm</Text>
-            </Text>
-            <Text style={styles.logoSub}>{t.home.subtitle}</Text>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          style={styles.bellBtn}
-          onPress={() => (user ? navigation.navigate('Notifications') : openAuth())}
-        >
-          <Bell size={20} color={COLORS.text} />
-          {unreadCount > 0 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </Text>
-            </View>
-          )}
-        </TouchableOpacity>
-      </View>
-
       <ScrollView
+        stickyHeaderIndices={[1]}
         contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={COLORS.orange}
+            tintColor={colors.orange}
           />
         }
       >
-        {/* Quick Search Box (style mobile.de) */}
-        <View style={styles.searchCard}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.typeTabs}
-          >
-            {VEHICLE_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = vehicleType === tab.key;
-              return (
-                <TouchableOpacity
-                  key={tab.key}
-                  style={[styles.typeTab, active && styles.typeTabActive]}
-                  onPress={() => {
-                    setVehicleType(tab.key);
-                    setModelId('');
-                  }}
-                >
-                  <Icon size={16} color={active ? COLORS.white : COLORS.muted} />
-                  <Text style={[styles.typeTabText, active && styles.typeTabTextActive]}>
-                    {tab.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-
-          <View style={styles.fields}>
-            <View style={styles.row2}>
-              <TouchableOpacity
-                style={[styles.selectBox, { flex: 1 }]}
-                onPress={() => setModalKind('brand')}
-              >
-                <Text style={styles.selectLabel}>{t.home.brand}</Text>
-                <View style={styles.selectValRow}>
-                  <Text style={styles.selectVal} numberOfLines={1}>
-                    {selectedBrand?.name || t.common.all}
-                  </Text>
-                  <ChevronDown size={16} color={COLORS.muted} />
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.selectBox, { flex: 1 }, !brandId && { opacity: 0.55 }]}
-                disabled={!brandId}
-                onPress={() => setModalKind('model')}
-              >
-                <Text style={styles.selectLabel}>{t.home.model}</Text>
-                <View style={styles.selectValRow}>
-                  <Text style={styles.selectVal} numberOfLines={1}>
-                    {selectedModel?.name || t.common.allModels}
-                  </Text>
-                  <ChevronDown size={16} color={COLORS.muted} />
-                </View>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.row2}>
-              <TouchableOpacity
-                style={[styles.selectBox, { flex: 1 }]}
-                onPress={() => setModalKind('price')}
-              >
-                <Text style={styles.selectLabel}>{t.home.maxPrice}</Text>
-                <View style={styles.selectValRow}>
-                  <Text style={styles.selectVal} numberOfLines={1}>
-                    {priceOptions.find((p) => p.value === priceMax)?.label || t.common.allPrices}
-                  </Text>
-                  <ChevronDown size={16} color={COLORS.muted} />
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.selectBox, { flex: 1 }]}
-                onPress={() => setModalKind('city')}
-              >
-                <Text style={styles.selectLabel}>{t.home.city}</Text>
-                <View style={styles.selectValRow}>
-                  <Text style={styles.selectVal} numberOfLines={1}>
-                    {city || t.common.allCameroon}
-                  </Text>
-                  <ChevronDown size={16} color={COLORS.muted} />
-                </View>
-              </TouchableOpacity>
-            </View>
-
-            <TouchableOpacity style={styles.searchBtn} onPress={handleSearch} activeOpacity={0.85}>
-              <Search size={18} color={COLORS.white} />
-              <Text style={styles.searchBtnText}>
-                {meta?.total_active
-                  ? t.home.showCountOffers.replace('{count}', String(meta.total_active))
-                  : t.home.showOffers}
+        {/* Child 0: Top Bar + Hero Banner (scrolls away cleanly) */}
+        <View>
+          <View style={styles.topBar}>
+            <View style={styles.logoRow}>
+              <View style={styles.logoMark}>
+                <Text style={styles.logoMarkText}>M</Text>
+              </View>
+              <Text style={styles.logoTitle}>
+                MboaAuto<Text style={{ color: colors.orange }}>.cm</Text>
               </Text>
+            </View>
+
+            <View style={styles.topActions}>
+              <TouchableOpacity
+                style={styles.iconBtn}
+                onPress={() => (user ? navigation.navigate('Inquiries') : openAuth())}
+              >
+                <Mail size={19} color={colors.text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.iconBtn}
+                onPress={() => (user ? navigation.navigate('Notifications') : openAuth())}
+              >
+                <Bell size={19} color={colors.text} />
+                {unreadCount > 0 && (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.iconBtn}
+                onPress={() => navigation.navigate('AccountTab')}
+              >
+                <UserIcon size={19} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            activeOpacity={0.92}
+            style={styles.heroCard}
+            onPress={() => setQuickSearchOpen(true)}
+          >
+            {heroBgImage ? (
+              <Image source={{ uri: heroBgImage }} style={styles.heroImage} resizeMode="cover" />
+            ) : null}
+            <View style={styles.heroScrim} />
+            <View style={styles.heroGlow} />
+            <View style={styles.heroContent}>
+              <View style={styles.heroPill}>
+                <Text style={styles.heroPillText}>{t.home.subtitle}</Text>
+              </View>
+              <Text style={styles.heroTitle}>{t.home.heroTitle}</Text>
+              <Text style={styles.heroSubtitle} numberOfLines={2}>
+                {t.home.heroSubtitle}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* Child 1: Sticky mobile.de-style Search Bar */}
+        <View style={styles.stickySearchWrap}>
+          <View style={styles.stickySearchBar}>
+            <TouchableOpacity
+              style={styles.stickySearchMain}
+              activeOpacity={0.85}
+              onPress={() => setQuickSearchOpen(true)}
+            >
+              <View style={styles.searchIconWrap}>
+                <Search size={19} color={colors.heading} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.stickySearchTitle} numberOfLines={1}>
+                  {searchBarSummary.title}
+                </Text>
+                <Text style={styles.stickySearchMeta} numberOfLines={1}>
+                  {searchBarSummary.meta}
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.detailedLink}
+              style={styles.stickyFilterBtn}
               onPress={() =>
                 navigation.navigate('DetailedSearch', {
-                  initialFilters: {
-                    vehicle_type: vehicleType,
-                    brand_id: brandId || undefined,
-                    car_model_id: modelId || undefined,
-                    price_max: priceMax || undefined,
-                    city: city || undefined,
-                  },
+                  initialFilters: buildCurrentFilters(),
                 })
               }
             >
-              <SlidersHorizontal size={15} color={COLORS.orange} />
-              <Text style={styles.detailedLinkText}>{t.home.detailedSearch}</Text>
+              <SlidersHorizontal size={17} color={colors.orange} />
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Quick Shortcuts */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsScroll}
-        >
-          <TouchableOpacity
-            style={styles.quickChip}
-            onPress={() =>
-              navigation.navigate('SearchResults', {
-                filters: { price_max: '5000000' },
-                title: t.home.under5m,
-              })
-            }
-          >
-            <Sparkles size={14} color={COLORS.orange} />
-            <Text style={styles.quickChipText}>{t.home.under5m}</Text>
-          </TouchableOpacity>
+        {/* Child 2: Feed Content */}
+        <View>
+          {/* Top DEALS for you */}
+          {dealsList.length > 0 && (
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <View style={styles.dealsTitleRow}>
+                  <Text style={styles.sectionTitle}>{t.home.topDealsPrefix}</Text>
+                  <View style={styles.dealsBadge}>
+                    <View style={styles.dealsDot} />
+                    <Text style={styles.dealsBadgeText}>{t.home.topDealsBadge}</Text>
+                  </View>
+                  <Text style={styles.sectionTitle}>{t.home.topDealsSuffix}</Text>
+                </View>
 
-          <TouchableOpacity
-            style={styles.quickChip}
-            onPress={() =>
-              navigation.navigate('SearchResults', {
-                filters: { condition: 'import_europe' },
-                title: t.home.europeImport,
-              })
-            }
-          >
-            <Text style={styles.quickChipText}>{t.home.europeImport}</Text>
-          </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.seeAllRow}
+                  onPress={() =>
+                    openCategorySearch(
+                      featuredVehicles.length > 0 ? { featured: '1' } : {},
+                      t.home.featuredTitle,
+                    )
+                  }
+                >
+                  <Text style={styles.seeAll}>{t.common.seeAll}</Text>
+                  <ArrowRight size={15} color={colors.purple} />
+                </TouchableOpacity>
+              </View>
 
-          <TouchableOpacity
-            style={styles.quickChip}
-            onPress={() =>
-              navigation.navigate('SearchResults', {
-                filters: { ev: '1' },
-                title: t.home.evHybrid,
-              })
-            }
-          >
-            <Zap size={14} color={COLORS.emerald} />
-            <Text style={styles.quickChipText}>{t.home.evHybrid}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.quickChip}
-            onPress={() =>
-              navigation.navigate('SearchResults', {
-                filters: { verified: '1' },
-                title: t.home.verifiedSellers,
-              })
-            }
-          >
-            <Text style={styles.quickChipText}>{t.home.verifiedSellers}</Text>
-          </TouchableOpacity>
-        </ScrollView>
-
-        {/* Featured Carousel */}
-        {featuredVehicles.length > 0 && (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>{t.home.featuredTitle}</Text>
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate('SearchResults', {
-                    filters: { featured: '1' },
-                    title: t.home.featuredTitle,
-                  })
-                }
-              >
-                <Text style={styles.seeAll}>{t.common.seeAll}</Text>
-              </TouchableOpacity>
+              <FlatList
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                data={dealsList}
+                keyExtractor={(item) => `deal-${item.id}`}
+                contentContainerStyle={{ paddingHorizontal: 14 }}
+                renderItem={({ item }) => (
+                  <VehicleCard
+                    vehicle={item}
+                    compact
+                    onPress={() => navigation.navigate('VehicleDetail', { vehicleId: item.id })}
+                    onAuthRequired={openAuth}
+                  />
+                )}
+              />
             </View>
-            <FlatList
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              data={featuredVehicles}
-              keyExtractor={(item) => `feat-${item.id}`}
-              contentContainerStyle={{ paddingHorizontal: 14 }}
-              renderItem={({ item }) => (
-                <VehicleCard
-                  vehicle={item}
-                  compact
-                  onPress={() => navigation.navigate('VehicleDetail', { vehicleId: item.id })}
-                  onAuthRequired={openAuth}
-                />
-              )}
-            />
-          </View>
-        )}
+          )}
 
-        {/* Recent Vehicles */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{t.home.recentTitle}</Text>
+          {/* Mboa Guide Promo Card (inspired by mobee Beta) */}
+          <View style={styles.adviceBanner}>
+            <View style={styles.adviceHeader}>
+              <Sparkles size={18} color={colors.purple} />
+              <Text style={styles.adviceTitle}>{t.home.adviceCardTitle}</Text>
+              <View style={styles.adviceBadge}>
+                <Text style={styles.adviceBadgeText}>{t.home.adviceCardBadge}</Text>
+              </View>
+            </View>
+            <Text style={styles.adviceSub}>{t.home.adviceCardSub}</Text>
             <TouchableOpacity
-              onPress={() => navigation.navigate('SearchResults', { filters: {} })}
+              style={styles.adviceBtn}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('Advice')}
             >
-              <Text style={styles.seeAll}>{t.common.seeAll}</Text>
+              <Text style={styles.adviceBtnText}>{t.home.adviceCardCta}</Text>
+              <ArrowRight size={16} color={colors.white} />
             </TouchableOpacity>
           </View>
 
-          {loading ? (
-            <ActivityIndicator color={COLORS.orange} style={{ marginVertical: 24 }} />
-          ) : recentVehicles.length === 0 ? (
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyText}>{t.home.emptyHint}</Text>
+          {/* Featured Categories */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>{t.home.featuredCategories}</Text>
             </View>
-          ) : (
-            <View style={{ paddingHorizontal: 14 }}>
-              {recentVehicles.map((v) => (
-                <VehicleCard
-                  key={v.id}
-                  vehicle={v}
-                  onPress={() => navigation.navigate('VehicleDetail', { vehicleId: v.id })}
-                  onAuthRequired={openAuth}
-                />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalList}
+            >
+              {featuredCategories.map((cat) => {
+                const Icon = cat.icon;
+                return (
+                  <TouchableOpacity
+                    key={cat.key}
+                    style={[styles.featuredCatCard, { backgroundColor: cat.bg }]}
+                    activeOpacity={0.86}
+                    onPress={() => openCategorySearch(cat.filters, cat.title)}
+                  >
+                    <Image
+                      source={{ uri: cat.image }}
+                      style={styles.featuredCatBgImage}
+                      resizeMode="cover"
+                    />
+                    <View style={styles.featuredCatScrim} />
+                    <View style={[styles.featuredCatIconBox, { backgroundColor: cat.iconBg }]}>
+                      <Icon size={20} color={cat.iconColor} />
+                    </View>
+                    <View style={{ gap: 2 }}>
+                      <Text style={styles.featuredCatTitle} numberOfLines={2}>
+                        {cat.title}
+                      </Text>
+                      <Text style={styles.featuredCatSub} numberOfLines={1}>
+                        {cat.subtitle}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* Popular Categories */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>{t.home.popularCategories}</Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalList}
+            >
+              {popularCategories.map((cat) => (
+                <TouchableOpacity
+                  key={cat.key}
+                  style={styles.popularCatCard}
+                  activeOpacity={0.88}
+                  onPress={() => openCategorySearch(cat.filters, cat.title)}
+                >
+                  <View style={[styles.popularCatVisual, { backgroundColor: cat.accent }]}>
+                    <Image
+                      source={{ uri: cat.image }}
+                      style={styles.popularCatImage}
+                      resizeMode="cover"
+                    />
+                  </View>
+                  <View style={styles.popularCatBody}>
+                    <Text style={styles.popularCatTitle}>{cat.title}</Text>
+                    <View style={styles.popularPills}>
+                      {cat.pills.map((pill) => (
+                        <View key={pill} style={styles.popularPill}>
+                          <Text style={styles.popularPillText}>{pill}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                </TouchableOpacity>
               ))}
+            </ScrollView>
+          </View>
+
+          {/* Vehicle Types */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>{t.home.vehicleTypesTitle}</Text>
             </View>
-          )}
+            <View style={styles.vehicleTypesGrid}>
+              {VEHICLE_TABS.map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <TouchableOpacity
+                    key={tab.key}
+                    style={styles.vehicleTypeCard}
+                    activeOpacity={0.85}
+                    onPress={() =>
+                      openCategorySearch({ vehicle_type: tab.key }, tab.label)
+                    }
+                  >
+                    <View style={styles.vehicleTypeIcon}>
+                      <Icon size={20} color={colors.orange} />
+                    </View>
+                    <Text style={styles.vehicleTypeLabel} numberOfLines={1}>
+                      {tab.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Recent Vehicles Feed */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>{t.home.recentTitle}</Text>
+              <TouchableOpacity
+                style={styles.seeAllRow}
+                onPress={() => navigation.navigate('SearchResults', { filters: {} })}
+              >
+                <Text style={styles.seeAll}>{t.common.seeAll}</Text>
+                <ArrowRight size={15} color={colors.purple} />
+              </TouchableOpacity>
+            </View>
+
+            {loading ? (
+              <ActivityIndicator color={colors.orange} style={{ marginVertical: 24 }} />
+            ) : recentVehicles.length === 0 ? (
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyText}>{t.home.emptyHint}</Text>
+              </View>
+            ) : (
+              <View style={{ paddingHorizontal: 14 }}>
+                {recentVehicles.map((v) => (
+                  <VehicleCard
+                    key={v.id}
+                    vehicle={v}
+                    onPress={() => navigation.navigate('VehicleDetail', { vehicleId: v.id })}
+                    onAuthRequired={openAuth}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
         </View>
       </ScrollView>
 
-      <SelectModal
-        visible={modalKind === 'brand'}
-        title={t.home.brand}
-        options={(meta?.brands ?? []).map((b) => ({
-          value: String(b.id),
-          label: b.name,
-          subtitle: b.vehicles_count !== undefined ? `${b.vehicles_count}` : undefined,
-        }))}
-        selectedValue={brandId}
-        clearLabel={t.common.all}
-        onSelect={(val) => {
-          setBrandId(val);
-          setModelId('');
+      {/* Quick Search Modal (mobile.de search experience + inline picker) */}
+      <Modal
+        visible={quickSearchOpen}
+        animationType="slide"
+        onRequestClose={() => {
+          if (pickerKind) closePicker();
+          else setQuickSearchOpen(false);
         }}
-        onClose={() => setModalKind(null)}
-      />
+      >
+        <SafeAreaView style={styles.modalSafe} edges={['top', 'bottom']}>
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            {pickerKind && pickerConfig ? (
+              <>
+                <View style={styles.modalHeader}>
+                  <TouchableOpacity onPress={closePicker} style={styles.modalBackBtn} hitSlop={8}>
+                    <ArrowLeft size={20} color={colors.heading} />
+                  </TouchableOpacity>
+                  <Text style={styles.modalTitle}>{pickerConfig.title}</Text>
+                  <View style={{ width: 34 }} />
+                </View>
 
-      <SelectModal
-        visible={modalKind === 'model'}
-        title={t.home.model}
-        options={availableModels.map((m) => ({
-          value: String(m.id),
-          label: m.name,
-        }))}
-        selectedValue={modelId}
-        clearLabel={t.common.allModels}
-        onSelect={setModelId}
-        onClose={() => setModalKind(null)}
-      />
+                {pickerConfig.searchable && (
+                  <View style={styles.pickerSearchBox}>
+                    <Search size={16} color={colors.muted} />
+                    <TextInput
+                      value={pickerQuery}
+                      onChangeText={setPickerQuery}
+                      placeholder={t.home.searchPlaceholder}
+                      placeholderTextColor={colors.muted}
+                      style={styles.pickerSearchInput}
+                      autoCorrect={false}
+                    />
+                    {pickerQuery.length > 0 && (
+                      <TouchableOpacity onPress={() => setPickerQuery('')}>
+                        <X size={16} color={colors.muted} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
 
-      <SelectModal
-        visible={modalKind === 'price'}
-        title={t.home.maxPrice}
-        options={priceOptions}
-        selectedValue={priceMax}
-        searchable={false}
-        clearLabel={t.common.allPrices}
-        onSelect={setPriceMax}
-        onClose={() => setModalKind(null)}
-      />
+                <FlatList
+                  data={filteredPickerOptions}
+                  keyExtractor={(item) => item.value}
+                  keyboardShouldPersistTaps="handled"
+                  ListHeaderComponent={
+                    <TouchableOpacity
+                      style={[
+                        styles.pickerRow,
+                        !pickerConfig.selectedValue && styles.pickerRowSelected,
+                      ]}
+                      onPress={() => {
+                        pickerConfig.onSelect('');
+                        closePicker();
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.pickerRowLabel,
+                          !pickerConfig.selectedValue && styles.pickerRowLabelSelected,
+                        ]}
+                      >
+                        {pickerConfig.clearLabel}
+                      </Text>
+                      {!pickerConfig.selectedValue && <Check size={18} color={colors.orange} />}
+                    </TouchableOpacity>
+                  }
+                  renderItem={({ item }) => {
+                    const isSelected = item.value === pickerConfig.selectedValue;
+                    return (
+                      <TouchableOpacity
+                        style={[styles.pickerRow, isSelected && styles.pickerRowSelected]}
+                        onPress={() => {
+                          pickerConfig.onSelect(item.value);
+                          closePicker();
+                        }}
+                      >
+                        <View style={{ flex: 1 }}>
+                          <Text
+                            style={[
+                              styles.pickerRowLabel,
+                              isSelected && styles.pickerRowLabelSelected,
+                            ]}
+                          >
+                            {item.label}
+                          </Text>
+                          {!!item.subtitle && (
+                            <Text style={styles.pickerRowSub}>{item.subtitle}</Text>
+                          )}
+                        </View>
+                        {isSelected && <Check size={18} color={colors.orange} />}
+                      </TouchableOpacity>
+                    );
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                <View style={styles.modalHeader}>
+                  <TouchableOpacity
+                    onPress={() => setQuickSearchOpen(false)}
+                    style={styles.modalBackBtn}
+                    hitSlop={8}
+                  >
+                    <X size={20} color={colors.heading} />
+                  </TouchableOpacity>
+                  <Text style={styles.modalTitle}>{t.home.quickSearchTitle}</Text>
+                  <TouchableOpacity onPress={handleResetQuickSearch} hitSlop={8}>
+                    <Text style={styles.resetText}>{t.home.reset}</Text>
+                  </TouchableOpacity>
+                </View>
 
-      <SelectModal
-        visible={modalKind === 'city'}
-        title={t.home.city}
-        options={(meta?.cities ?? []).map((c) => ({
-          value: c.name,
-          label: c.name,
-          subtitle: `${c.count}`,
-        }))}
-        selectedValue={city}
-        clearLabel={t.common.allCameroon}
-        onSelect={setCity}
-        onClose={() => setModalKind(null)}
-      />
+                <ScrollView
+                  contentContainerStyle={styles.modalBody}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {/* Keyword Input */}
+                  <View style={styles.keywordBox}>
+                    <Search size={18} color={colors.muted} />
+                    <TextInput
+                      value={keyword}
+                      onChangeText={setKeyword}
+                      placeholder={t.home.searchKeywordPh}
+                      placeholderTextColor={colors.muted}
+                      style={styles.keywordInput}
+                      returnKeyType="search"
+                      onSubmitEditing={handleSearch}
+                    />
+                    {keyword.length > 0 && (
+                      <TouchableOpacity onPress={() => setKeyword('')}>
+                        <X size={16} color={colors.muted} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  {/* Vehicle Types */}
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.typeTabs}
+                  >
+                    {VEHICLE_TABS.map((tab) => {
+                      const Icon = tab.icon;
+                      const active = vehicleType === tab.key;
+                      return (
+                        <TouchableOpacity
+                          key={tab.key}
+                          style={[styles.typeTab, active && styles.typeTabActive]}
+                          onPress={() => {
+                            setVehicleType(tab.key);
+                            setModelId('');
+                          }}
+                        >
+                          <Icon size={16} color={active ? colors.white : colors.muted} />
+                          <Text style={[styles.typeTabText, active && styles.typeTabTextActive]}>
+                            {tab.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+
+                  {/* 2x2 Filter Selectors */}
+                  <View style={styles.row2}>
+                    <TouchableOpacity
+                      style={[styles.selectBox, { flex: 1 }]}
+                      onPress={() => setPickerKind('brand')}
+                    >
+                      <Text style={styles.selectLabel}>{t.home.brand}</Text>
+                      <View style={styles.selectValRow}>
+                        <Text style={styles.selectVal} numberOfLines={1}>
+                          {selectedBrand?.name || t.common.all}
+                        </Text>
+                        <ChevronDown size={16} color={colors.muted} />
+                      </View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.selectBox, { flex: 1 }, !brandId && { opacity: 0.55 }]}
+                      disabled={!brandId}
+                      onPress={() => setPickerKind('model')}
+                    >
+                      <Text style={styles.selectLabel}>{t.home.model}</Text>
+                      <View style={styles.selectValRow}>
+                        <Text style={styles.selectVal} numberOfLines={1}>
+                          {selectedModel?.name || t.common.allModels}
+                        </Text>
+                        <ChevronDown size={16} color={colors.muted} />
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+
+                  <View style={styles.row2}>
+                    <TouchableOpacity
+                      style={[styles.selectBox, { flex: 1 }]}
+                      onPress={() => setPickerKind('price')}
+                    >
+                      <Text style={styles.selectLabel}>{t.home.maxPrice}</Text>
+                      <View style={styles.selectValRow}>
+                        <Text style={styles.selectVal} numberOfLines={1}>
+                          {priceOptions.find((p) => p.value === priceMax)?.label ||
+                            t.common.allPrices}
+                        </Text>
+                        <ChevronDown size={16} color={colors.muted} />
+                      </View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.selectBox, { flex: 1 }]}
+                      onPress={() => setPickerKind('city')}
+                    >
+                      <Text style={styles.selectLabel}>{t.home.city}</Text>
+                      <View style={styles.selectValRow}>
+                        <Text style={styles.selectVal} numberOfLines={1}>
+                          {city || t.common.allCameroon}
+                        </Text>
+                        <ChevronDown size={16} color={colors.muted} />
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+
+                  <TouchableOpacity
+                    style={styles.searchBtn}
+                    onPress={handleSearch}
+                    activeOpacity={0.85}
+                  >
+                    <Search size={18} color={colors.white} />
+                    <Text style={styles.searchBtnText}>
+                      {meta?.total_active
+                        ? t.home.showCountOffers.replace('{count}', String(meta.total_active))
+                        : t.home.showOffers}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.detailedLink}
+                    onPress={() => {
+                      const filters = buildCurrentFilters();
+                      setQuickSearchOpen(false);
+                      navigation.navigate('DetailedSearch', { initialFilters: filters });
+                    }}
+                  >
+                    <SlidersHorizontal size={15} color={colors.orange} />
+                    <Text style={styles.detailedLinkText}>{t.home.detailedSearch}</Text>
+                  </TouchableOpacity>
+                </ScrollView>
+              </>
+            )}
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemePalette) => ({
   safe: {
     flex: 1,
-    backgroundColor: COLORS.bg,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: COLORS.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  logoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  logoMark: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
-    backgroundColor: COLORS.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoMarkText: {
-    color: COLORS.white,
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  logoTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: COLORS.white,
-  },
-  logoSub: {
-    fontSize: 11,
-    color: COLORS.muted,
-  },
-  bellBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  badge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: COLORS.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  badgeText: {
-    color: COLORS.white,
-    fontSize: 10,
-    fontWeight: '800',
+    backgroundColor: colors.bg,
   },
   scroll: {
-    paddingBottom: 24,
+    paddingBottom: 28,
   },
-  searchCard: {
-    margin: 14,
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    overflow: 'hidden',
+  topBar: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 10,
   },
-  typeTabs: {
-    flexDirection: 'row',
+  logoRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 8,
-    padding: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
-  typeTab: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+  logoMark: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: colors.orange,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  logoMarkText: {
+    color: colors.white,
+    fontSize: 16,
+    fontWeight: '900' as const,
+  },
+  logoTitle: {
+    fontSize: 20,
+    fontWeight: '800' as const,
+    color: colors.heading,
+    letterSpacing: -0.3,
+  },
+  topActions: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 8,
+  },
+  iconBtn: {
+    width: 36,
+    height: 36,
     borderRadius: 10,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    position: 'relative' as const,
   },
-  typeTabActive: {
-    backgroundColor: COLORS.orange,
-    borderColor: COLORS.orange,
+  badge: {
+    position: 'absolute' as const,
+    top: 2,
+    right: 2,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.orange,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    paddingHorizontal: 3,
   },
-  typeTabText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.muted,
+  badgeText: {
+    color: colors.white,
+    fontSize: 9,
+    fontWeight: '800' as const,
   },
-  typeTabTextActive: {
-    color: COLORS.white,
-    fontWeight: '700',
+  heroCard: {
+    marginHorizontal: 14,
+    marginTop: 2,
+    marginBottom: 4,
+    height: 148,
+    borderRadius: 18,
+    backgroundColor: '#1B2234',
+    overflow: 'hidden' as const,
+    justifyContent: 'flex-end' as const,
   },
-  fields: {
-    padding: 12,
-    gap: 10,
+  heroImage: {
+    position: 'absolute' as const,
+    inset: 0,
+    width: '100%' as const,
+    height: '100%' as const,
   },
-  row2: {
-    flexDirection: 'row',
-    gap: 10,
+  heroScrim: {
+    position: 'absolute' as const,
+    inset: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
   },
-  selectBox: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+  heroGlow: {
+    position: 'absolute' as const,
+    top: -40,
+    right: -30,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(250, 60, 0, 0.24)',
   },
-  selectLabel: {
-    fontSize: 11,
-    color: COLORS.muted,
-    marginBottom: 2,
-  },
-  selectValRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  heroContent: {
+    padding: 16,
     gap: 4,
   },
-  selectVal: {
-    color: COLORS.text,
+  heroPill: {
+    alignSelf: 'flex-start' as const,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginBottom: 2,
+  },
+  heroPillText: {
+    color: '#F3F4F6',
+    fontSize: 10,
+    fontWeight: '700' as const,
+    letterSpacing: 0.3,
+  },
+  heroTitle: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '900' as const,
+    letterSpacing: -0.6,
+  },
+  heroSubtitle: {
+    color: '#E5E7EB',
     fontSize: 13,
-    fontWeight: '600',
-    flex: 1,
+    lineHeight: 18,
+    fontWeight: '500' as const,
   },
-  searchBtn: {
-    backgroundColor: COLORS.orange,
-    borderRadius: 12,
-    height: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 2,
-  },
-  searchBtnText: {
-    color: COLORS.white,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  detailedLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 6,
-  },
-  detailedLinkText: {
-    color: COLORS.orange,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  chipsScroll: {
+  stickySearchWrap: {
+    backgroundColor: colors.bg,
     paddingHorizontal: 14,
-    gap: 8,
-    marginBottom: 8,
-  },
-  quickChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 20,
-    paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  quickChipText: {
-    color: COLORS.textSecondary,
+  stickySearchBar: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 10,
+    paddingLeft: 12,
+    paddingRight: 8,
+    gap: 8,
+  },
+  stickySearchMain: {
+    flex: 1,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 10,
+  },
+  searchIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: colors.inputBg,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  stickySearchTitle: {
+    fontSize: 15,
+    fontWeight: '700' as const,
+    color: colors.heading,
+  },
+  stickySearchMeta: {
     fontSize: 12,
-    fontWeight: '600',
+    color: colors.muted,
+    marginTop: 1,
+  },
+  stickyFilterBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: colors.orangeSoft,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   section: {
-    marginTop: 14,
+    marginTop: 16,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 14,
     marginBottom: 10,
   },
+  dealsTitleRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 6,
+  },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: COLORS.white,
+    fontSize: 18,
+    fontWeight: '800' as const,
+    color: colors.heading,
+  },
+  dealsBadge: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 5,
+    backgroundColor: '#FB8C6F',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
+  },
+  dealsDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#121316',
+  },
+  dealsBadgeText: {
+    color: '#121316',
+    fontSize: 12,
+    fontWeight: '900' as const,
+    letterSpacing: 0.4,
+  },
+  seeAllRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 4,
   },
   seeAll: {
-    color: COLORS.orange,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700' as const,
+    color: colors.purple,
+  },
+  adviceBanner: {
+    marginHorizontal: 14,
+    marginTop: 18,
+    padding: 16,
+    borderRadius: 18,
+    backgroundColor: colors.purpleSoft,
+    borderWidth: 1,
+    borderColor: colors.purple,
+    gap: 8,
+  },
+  adviceHeader: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 8,
+  },
+  adviceTitle: {
+    fontSize: 19,
+    fontWeight: '900' as const,
+    color: colors.heading,
+  },
+  adviceBadge: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  adviceBadgeText: {
+    fontSize: 11,
+    fontWeight: '700' as const,
+    color: colors.textSecondary,
+  },
+  adviceSub: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textSecondary,
+  },
+  adviceBtn: {
+    marginTop: 4,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: colors.purple,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+  },
+  adviceBtnText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '700' as const,
+  },
+  horizontalList: {
+    paddingHorizontal: 14,
+    gap: 10,
+  },
+  featuredCatCard: {
+    width: 152,
+    height: 150,
+    borderRadius: 16,
+    padding: 12,
+    justifyContent: 'space-between' as const,
+    overflow: 'hidden' as const,
+    position: 'relative' as const,
+  },
+  featuredCatBgImage: {
+    position: 'absolute' as const,
+    inset: 0,
+    width: '100%' as const,
+    height: '100%' as const,
+  },
+  featuredCatScrim: {
+    position: 'absolute' as const,
+    inset: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.58)',
+  },
+  featuredCatIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  featuredCatTitle: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800' as const,
+    lineHeight: 18,
+  },
+  featuredCatSub: {
+    color: 'rgba(255,255,255,0.82)',
+    fontSize: 11,
+    fontWeight: '500' as const,
+  },
+  popularCatCard: {
+    width: 220,
+    borderRadius: 16,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden' as const,
+  },
+  popularCatVisual: {
+    height: 102,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    overflow: 'hidden' as const,
+  },
+  popularCatImage: {
+    width: '100%' as const,
+    height: '100%' as const,
+  },
+  popularCatBody: {
+    padding: 12,
+    gap: 8,
+  },
+  popularCatTitle: {
+    fontSize: 15,
+    fontWeight: '800' as const,
+    color: colors.heading,
+  },
+  popularPills: {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    gap: 6,
+  },
+  popularPill: {
+    backgroundColor: colors.inputBg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  popularPillText: {
+    fontSize: 11,
+    fontWeight: '600' as const,
+    color: colors.textSecondary,
+  },
+  vehicleTypesGrid: {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    paddingHorizontal: 14,
+    gap: 10,
+  },
+  vehicleTypeCard: {
+    width: '48.5%' as const,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 10,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    padding: 12,
+  },
+  vehicleTypeIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: colors.orangeSoft,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  vehicleTypeLabel: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700' as const,
+    color: colors.heading,
   },
   emptyBox: {
     marginHorizontal: 14,
-    padding: 16,
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
+    padding: 20,
+    borderRadius: 14,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
   emptyText: {
-    color: COLORS.muted,
+    color: colors.muted,
     fontSize: 13,
     lineHeight: 19,
+    textAlign: 'center' as const,
+  },
+  modalSafe: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  modalHeader: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  modalBackBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: '800' as const,
+    color: colors.heading,
+  },
+  resetText: {
+    fontSize: 13,
+    fontWeight: '700' as const,
+    color: colors.orange,
+  },
+  modalBody: {
+    padding: 14,
+    gap: 12,
+  },
+  keywordBox: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 8,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 48,
+  },
+  keywordInput: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 15,
+    paddingVertical: 0,
+  },
+  typeTabs: {
+    flexDirection: 'row' as const,
+    gap: 8,
+    paddingVertical: 2,
+  },
+  typeTab: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  typeTabActive: {
+    backgroundColor: colors.orange,
+    borderColor: colors.orange,
+  },
+  typeTabText: {
+    fontSize: 12,
+    fontWeight: '600' as const,
+    color: colors.muted,
+  },
+  typeTabTextActive: {
+    color: colors.white,
+    fontWeight: '700' as const,
+  },
+  row2: {
+    flexDirection: 'row' as const,
+    gap: 10,
+  },
+  selectBox: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  selectLabel: {
+    fontSize: 11,
+    color: colors.muted,
+    marginBottom: 4,
+  },
+  selectValRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    gap: 4,
+  },
+  selectVal: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600' as const,
+    color: colors.heading,
+  },
+  searchBtn: {
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: colors.orange,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    marginTop: 4,
+  },
+  searchBtnText: {
+    color: colors.white,
+    fontSize: 15,
+    fontWeight: '800' as const,
+  },
+  detailedLink: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 6,
+    paddingVertical: 8,
+  },
+  detailedLinkText: {
+    color: colors.orange,
+    fontSize: 13,
+    fontWeight: '700' as const,
+  },
+  pickerSearchBox: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 8,
+    margin: 12,
+    paddingHorizontal: 12,
+    height: 42,
+    borderRadius: 10,
+    backgroundColor: colors.inputBg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  pickerSearchInput: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 14,
+    paddingVertical: 0,
+  },
+  pickerRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  pickerRowSelected: {
+    backgroundColor: colors.orangeSoft,
+  },
+  pickerRowLabel: {
+    fontSize: 15,
+    color: colors.text,
+  },
+  pickerRowLabelSelected: {
+    color: colors.orange,
+    fontWeight: '600' as const,
+  },
+  pickerRowSub: {
+    fontSize: 12,
+    color: colors.muted,
+    marginTop: 2,
   },
 });

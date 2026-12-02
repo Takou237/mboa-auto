@@ -1,11 +1,5 @@
 import React from 'react';
-import {
-  Image,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Image, Text, TouchableOpacity, View } from 'react-native';
 import {
   Calendar,
   Fuel,
@@ -16,8 +10,6 @@ import {
   ShieldCheck,
 } from 'lucide-react-native';
 import { PriceRatingBadge } from './PriceRatingBadge';
-import { useFavorites } from '../providers/FavoritesProvider';
-import { useLanguage } from '../providers/LanguageProvider';
 import { resolveMediaUrl } from '../lib/config';
 import {
   formatFcfa,
@@ -25,7 +17,11 @@ import {
   getFuelLabel,
   getTransmissionLabel,
 } from '../lib/format';
-import { COLORS } from '../theme/colors';
+import { useFavorites } from '../providers/FavoritesProvider';
+import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
+import type { ThemePalette } from '../theme/colors';
+import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Vehicle } from '../types';
 
 interface VehicleCardProps {
@@ -42,6 +38,8 @@ export function VehicleCard({
   compact = false,
 }: VehicleCardProps) {
   const { lang, t } = useLanguage();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { favoriteIds, toggleFavorite } = useFavorites();
   const isFav = favoriteIds.includes(vehicle.id);
   const coverUrl = resolveMediaUrl(vehicle.images?.[0]?.path);
@@ -90,8 +88,8 @@ export function VehicleCard({
         >
           <Heart
             size={18}
-            color={isFav ? COLORS.orange : COLORS.white}
-            fill={isFav ? COLORS.orange : 'transparent'}
+            color={isFav ? colors.orange : colors.white}
+            fill={isFav ? colors.orange : 'transparent'}
           />
         </TouchableOpacity>
       </View>
@@ -108,26 +106,26 @@ export function VehicleCard({
 
         <View style={styles.specsGrid}>
           <View style={styles.specItem}>
-            <Calendar size={13} color={COLORS.muted} />
+            <Calendar size={13} color={colors.muted} />
             <Text style={styles.specText}>{vehicle.year}</Text>
           </View>
           <View style={styles.specItem}>
-            <Gauge size={13} color={COLORS.muted} />
+            <Gauge size={13} color={colors.muted} />
             <Text style={styles.specText}>{formatKm(vehicle.mileage_km)}</Text>
           </View>
           <View style={styles.specItem}>
-            <Fuel size={13} color={COLORS.muted} />
+            <Fuel size={13} color={colors.muted} />
             <Text style={styles.specText}>{getFuelLabel(vehicle.fuel_type, lang)}</Text>
           </View>
           <View style={styles.specItem}>
-            <Settings2 size={13} color={COLORS.muted} />
+            <Settings2 size={13} color={colors.muted} />
             <Text style={styles.specText}>{getTransmissionLabel(vehicle.transmission, lang)}</Text>
           </View>
         </View>
 
         <View style={styles.footer}>
           <View style={styles.locationRow}>
-            <MapPin size={13} color={COLORS.orange} />
+            <MapPin size={13} color={colors.orange} />
             <Text style={styles.cityText} numberOfLines={1}>
               {vehicle.city}
               {vehicle.neighborhood ? `, ${vehicle.neighborhood}` : ''}
@@ -135,7 +133,7 @@ export function VehicleCard({
           </View>
 
           <View style={styles.sellerRow}>
-            {vehicle.user?.is_verified && <ShieldCheck size={13} color={COLORS.emerald} />}
+            {vehicle.user?.is_verified && <ShieldCheck size={13} color={colors.emerald} />}
             <Text style={styles.sellerText} numberOfLines={1}>
               {sellerName}
             </Text>
@@ -146,13 +144,13 @@ export function VehicleCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemePalette) => ({
   card: {
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    overflow: 'hidden',
+    borderColor: colors.border,
+    overflow: 'hidden' as const,
     marginBottom: 12,
   },
   cardCompact: {
@@ -162,33 +160,33 @@ const styles = StyleSheet.create({
   },
   imageWrap: {
     height: 190,
-    backgroundColor: COLORS.surface,
-    position: 'relative',
+    backgroundColor: colors.surface,
+    position: 'relative' as const,
   },
   imageWrapCompact: {
     height: 150,
   },
   image: {
-    width: '100%',
-    height: '100%',
+    width: '100%' as const,
+    height: '100%' as const,
   },
   topBadge: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: 10,
     left: 10,
-    backgroundColor: COLORS.orange,
+    backgroundColor: colors.orange,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   topBadgeText: {
-    color: COLORS.white,
+    color: colors.white,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '800' as const,
     letterSpacing: 0.5,
   },
   photoCountBadge: {
-    position: 'absolute',
+    position: 'absolute' as const,
     bottom: 10,
     left: 10,
     backgroundColor: 'rgba(18,19,22,0.78)',
@@ -197,20 +195,20 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   photoCountText: {
-    color: COLORS.white,
+    color: colors.white,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '600' as const,
   },
   favBtn: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: 10,
     right: 10,
     width: 36,
     height: 36,
     borderRadius: 18,
     backgroundColor: 'rgba(18,19,22,0.72)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   body: {
     padding: 12,
@@ -218,66 +216,66 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.text,
+    fontWeight: '700' as const,
+    color: colors.heading,
     lineHeight: 20,
   },
   priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    flexWrap: 'wrap' as const,
     gap: 6,
   },
   price: {
     fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.white,
+    fontWeight: '800' as const,
+    color: colors.heading,
   },
   specsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: 10,
     paddingTop: 2,
   },
   specItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 4,
   },
   specText: {
     fontSize: 12,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: colors.border,
     paddingTop: 8,
     marginTop: 2,
     gap: 8,
   },
   locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 4,
     flex: 1,
   },
   cityText: {
     fontSize: 12,
-    color: COLORS.muted,
+    color: colors.muted,
     flex: 1,
   },
   sellerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 4,
-    maxWidth: '45%',
+    maxWidth: '45%' as const,
   },
   sellerText: {
     fontSize: 12,
-    color: COLORS.muted,
+    color: colors.muted,
   },
 });
