@@ -104,6 +104,7 @@ export function HomeScreen() {
   const [recentVehicles, setRecentVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const selectedBrand = useMemo(
     () => meta?.brands?.find((b) => String(b.id) === brandId),
@@ -124,14 +125,15 @@ export function HomeScreen() {
 
   const loadHomeData = useCallback(async () => {
     try {
+      setLoadError(null);
       const [featRes, recRes] = await Promise.all([
         vehicleService.search({ featured: '1' }, 1, 8),
         vehicleService.search({}, 1, 10),
       ]);
       setFeaturedVehicles(featRes.data ?? []);
       setRecentVehicles(recRes.data ?? []);
-    } catch {
-      // ignore offline
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : null);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -574,26 +576,29 @@ export function HomeScreen() {
                 return (
                   <TouchableOpacity
                     key={cat.key}
-                    style={[styles.featuredCatCard, { backgroundColor: cat.bg }]}
+                    style={styles.featuredCatCard}
                     activeOpacity={0.86}
                     onPress={() => openCategorySearch(cat.filters, cat.title)}
                   >
-                    <SafeImage
-                      uri={cat.image}
-                      style={styles.featuredCatBgImage}
-                      resizeMode="cover"
-                    />
-                    <View style={styles.featuredCatScrim} />
-                    <View style={[styles.featuredCatIconBox, { backgroundColor: cat.iconBg }]}>
-                      <Icon size={20} color={cat.iconColor} />
+                    <View style={[styles.featuredCatVisual, { backgroundColor: cat.bg }]}>
+                      <SafeImage
+                        uri={cat.image}
+                        style={styles.featuredCatImage}
+                        resizeMode="cover"
+                      />
                     </View>
-                    <View style={{ gap: 2 }}>
-                      <Text style={styles.featuredCatTitle} numberOfLines={2}>
-                        {cat.title}
-                      </Text>
-                      <Text style={styles.featuredCatSub} numberOfLines={1}>
-                        {cat.subtitle}
-                      </Text>
+                    <View style={styles.featuredCatBody}>
+                      <View style={[styles.featuredCatIconBox, { backgroundColor: cat.iconBg }]}>
+                        <Icon size={18} color={cat.iconColor} />
+                      </View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={styles.featuredCatTitle} numberOfLines={1}>
+                          {cat.title}
+                        </Text>
+                        <Text style={styles.featuredCatSub} numberOfLines={1}>
+                          {cat.subtitle}
+                        </Text>
+                      </View>
                     </View>
                   </TouchableOpacity>
                 );
@@ -687,6 +692,9 @@ export function HomeScreen() {
             ) : recentVehicles.length === 0 ? (
               <View style={styles.emptyBox}>
                 <Text style={styles.emptyText}>{t.home.emptyHint}</Text>
+                {loadError ? (
+                  <Text style={styles.emptyErrorDetail}>{loadError}</Text>
+                ) : null}
                 <TouchableOpacity style={styles.retryBtn} onPress={onRefresh}>
                   <Text style={styles.retryBtnText}>{t.common.retry}</Text>
                 </TouchableOpacity>
@@ -1256,44 +1264,41 @@ const createStyles = (colors: ThemePalette) => ({
     gap: 10,
   },
   featuredCatCard: {
-    width: 152,
-    height: 150,
+    width: 196,
     borderRadius: 16,
-    padding: 12,
-    justifyContent: 'space-between' as const,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
     overflow: 'hidden' as const,
-    position: 'relative' as const,
   },
-  featuredCatBgImage: {
-    position: 'absolute' as const,
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  featuredCatVisual: {
+    height: 88,
+    overflow: 'hidden' as const,
   },
-  featuredCatScrim: {
-    position: 'absolute' as const,
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.42)',
+  featuredCatImage: {
+    width: '100%' as const,
+    height: '100%' as const,
+  },
+  featuredCatBody: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 10,
+    padding: 12,
   },
   featuredCatIconBox: {
-    width: 38,
-    height: 38,
+    width: 36,
+    height: 36,
     borderRadius: 10,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
   featuredCatTitle: {
-    color: '#FFFFFF',
-    fontSize: 14,
+    color: colors.heading,
+    fontSize: 13,
     fontWeight: '800' as const,
-    lineHeight: 18,
   },
   featuredCatSub: {
-    color: 'rgba(255,255,255,0.82)',
+    color: colors.muted,
     fontSize: 11,
     fontWeight: '500' as const,
   },
@@ -1387,6 +1392,11 @@ const createStyles = (colors: ThemePalette) => ({
     color: colors.muted,
     fontSize: 13,
     lineHeight: 19,
+    textAlign: 'center' as const,
+  },
+  emptyErrorDetail: {
+    color: colors.orange,
+    fontSize: 11,
     textAlign: 'center' as const,
   },
   retryBtn: {

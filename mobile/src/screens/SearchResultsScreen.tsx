@@ -46,6 +46,7 @@ export function SearchResultsScreen({ navigation, route }: Props) {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [sortOpen, setSortOpen] = useState(false);
 
   const activeCount = useMemo(() => countActiveFilters(filters), [filters]);
@@ -59,19 +60,22 @@ export function SearchResultsScreen({ navigation, route }: Props) {
       if (append) setLoadingMore(true);
       else setLoading(true);
       try {
+        setLoadError(null);
         const res = await vehicleService.search(filters, pageNum, 12);
         setVehicles((prev) => (append ? [...prev, ...res.data] : res.data));
         setPage(res.current_page);
         setLastPage(res.last_page);
         setTotal(res.total);
-      } catch {
-        // ignore
+      } catch (err) {
+        if (!append) {
+          setLoadError(err instanceof Error ? err.message : t.common.error);
+        }
       } finally {
         setLoading(false);
         setLoadingMore(false);
       }
     },
-    [filters],
+    [filters, t.common.error],
   );
 
   useEffect(() => {
@@ -209,16 +213,29 @@ export function SearchResultsScreen({ navigation, route }: Props) {
             ) : undefined
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>{t.search.emptyTitle}</Text>
-              <Text style={styles.emptySub}>{t.search.emptySub}</Text>
-              <TouchableOpacity
-                style={styles.resetBtn}
-                onPress={() => setFilters({})}
-              >
-                <Text style={styles.resetBtnText}>{t.common.resetFilters}</Text>
-              </TouchableOpacity>
-            </View>
+            loadError ? (
+              <View style={styles.empty}>
+                <Text style={styles.emptyTitle}>{t.common.error}</Text>
+                <Text style={styles.emptySub}>{loadError}</Text>
+                <TouchableOpacity
+                  style={styles.resetBtn}
+                  onPress={() => fetchResults(1, false)}
+                >
+                  <Text style={styles.resetBtnText}>{t.common.retry}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.empty}>
+                <Text style={styles.emptyTitle}>{t.search.emptyTitle}</Text>
+                <Text style={styles.emptySub}>{t.search.emptySub}</Text>
+                <TouchableOpacity
+                  style={styles.resetBtn}
+                  onPress={() => setFilters({})}
+                >
+                  <Text style={styles.resetBtnText}>{t.common.resetFilters}</Text>
+                </TouchableOpacity>
+              </View>
+            )
           }
         />
       )}

@@ -1,5 +1,13 @@
 import { translations } from '../src/i18n/translations';
 import {
+  ANDROID_EMULATOR_ORIGIN,
+  API_ORIGIN,
+  getActiveApiOrigin,
+  getApiOrigins,
+  resolveMediaUrl,
+  setActiveApiOrigin,
+} from '../src/lib/config';
+import {
   formatFcfa,
   formatKm,
   getConditionLabel,
@@ -115,5 +123,22 @@ describe('theme resolution', () => {
     expect(getPriceRatingInfo('very_good', 'fr', DARK_COLORS).color).toBe(DARK_COLORS.emerald);
     const past = new Date(Date.now() - 5 * 86400000).toISOString();
     expect(getExpiryBadge(past, 'fr', LIGHT_COLORS)?.color).toBe(LIGHT_COLORS.red);
+  });
+});
+
+describe('API origin & media resolution', () => {
+  it('resolves relative media URLs against active origin and keeps full URLs', () => {
+    setActiveApiOrigin(API_ORIGIN);
+    expect(getActiveApiOrigin()).toBe(API_ORIGIN);
+    expect(resolveMediaUrl('storage/vehicles/car.jpg')).toBe(
+      `${API_ORIGIN}/storage/vehicles/car.jpg`,
+    );
+    expect(resolveMediaUrl('https://cdn.example.com/car.jpg')).toBe(
+      'https://cdn.example.com/car.jpg',
+    );
+    setActiveApiOrigin(ANDROID_EMULATOR_ORIGIN);
+    expect(resolveMediaUrl('/storage/a.jpg')).toBe(`${ANDROID_EMULATOR_ORIGIN}/storage/a.jpg`);
+    expect(getApiOrigins()).toContain(API_ORIGIN);
+    setActiveApiOrigin(API_ORIGIN);
   });
 });

@@ -8,6 +8,7 @@ import {
   MapPin,
   Settings2,
   ShieldCheck,
+  Zap,
 } from 'lucide-react-native';
 import { PriceRatingBadge } from './PriceRatingBadge';
 import { SafeImage } from './SafeImage';
@@ -119,6 +120,14 @@ export function VehicleCard({
             <Fuel size={12} color={colors.muted} />
             <Text style={styles.specText}>{getFuelLabel(vehicle.fuel_type, lang)}</Text>
           </View>
+          {vehicle.power_hp ? (
+            <View style={styles.specChip}>
+              <Zap size={12} color={colors.muted} />
+              <Text style={styles.specText}>
+                {vehicle.power_hp} {lang === 'fr' ? 'ch' : 'HP'}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.specChip}>
             <Calendar size={12} color={colors.muted} />
             <Text style={styles.specText}>{vehicle.year}</Text>
