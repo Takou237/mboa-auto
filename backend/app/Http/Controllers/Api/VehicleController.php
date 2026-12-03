@@ -33,8 +33,37 @@ class VehicleController extends Controller
         if ($request->filled('brand_id')) {
             $query->where('brand_id', (int) $request->input('brand_id'));
         }
+        if ($request->filled('exclude_brand_id')) {
+            $query->where('brand_id', '!=', (int) $request->input('exclude_brand_id'));
+        }
         if ($request->filled('car_model_id')) {
-            $query->where('car_model_id', (int) $request->input('car_model_id'));
+            $modelIds = array_values(array_filter(array_map(
+                'intval',
+                explode(',', $request->string('car_model_id')->toString()),
+            )));
+            if (count($modelIds) === 1) {
+                $query->where('car_model_id', $modelIds[0]);
+            } elseif (count($modelIds) > 1) {
+                $query->whereIn('car_model_id', $modelIds);
+            }
+        }
+        if ($request->filled('exclude_car_model_id')) {
+            $excludedModelIds = array_values(array_filter(array_map(
+                'intval',
+                explode(',', $request->string('exclude_car_model_id')->toString()),
+            )));
+            if (count($excludedModelIds) === 1) {
+                $query->where('car_model_id', '!=', $excludedModelIds[0]);
+            } elseif (count($excludedModelIds) > 1) {
+                $query->whereNotIn('car_model_id', $excludedModelIds);
+            }
+        }
+        if ($request->filled('variant')) {
+            $variant = $request->string('variant')->trim()->toString();
+            $query->where(function ($q) use ($variant) {
+                $q->where('title', 'like', "%{$variant}%")
+                    ->orWhere('description', 'like', "%{$variant}%");
+            });
         }
         if ($request->filled('price_min')) {
             $query->where('price_fcfa', '>=', (int) $request->input('price_min'));
@@ -57,6 +86,9 @@ class VehicleController extends Controller
         if ($request->filled('power_min')) {
             $query->where('power_hp', '>=', (int) $request->input('power_min'));
         }
+        if ($request->filled('power_max')) {
+            $query->where('power_hp', '<=', (int) $request->input('power_max'));
+        }
         if ($request->filled('color')) {
             $color = $request->string('color')->trim()->toString();
             $query->where('color', 'like', "%{$color}%");
@@ -66,8 +98,14 @@ class VehicleController extends Controller
         }
         if ($request->filled('feature')) {
             $feature = $request->string('feature')->trim()->toString();
-            $query->where(function ($q) use ($feature) {
+            // Laravel casts JSON columns without JSON_UNESCAPED_UNICODE, so accented
+            // characters (e.g. "Caméra de recul") are stored as \u00e9 in SQLite/MySQL.
+            $escaped = trim((string) json_encode($feature), '"');
+            $escapedForMysql = str_replace('\\', '\\\\', $escaped);
+            $query->where(function ($q) use ($feature, $escaped, $escapedForMysql) {
                 $q->where('features', 'like', "%{$feature}%")
+                    ->orWhere('features', 'like', "%{$escaped}%")
+                    ->orWhere('features', 'like', "%{$escapedForMysql}%")
                     ->orWhere('description', 'like', "%{$feature}%");
             });
         }
@@ -81,7 +119,15 @@ class VehicleController extends Controller
             $query->where('transmission', $request->string('transmission'));
         }
         if ($request->filled('body_type')) {
-            $query->where('body_type', $request->string('body_type'));
+            $bodyTypes = array_values(array_filter(array_map(
+                'trim',
+                explode(',', $request->string('body_type')->toString()),
+            )));
+            if (count($bodyTypes) === 1) {
+                $query->where('body_type', $bodyTypes[0]);
+            } elseif (count($bodyTypes) > 1) {
+                $query->whereIn('body_type', $bodyTypes);
+            }
         }
         if ($request->filled('condition')) {
             $query->where('condition', $request->string('condition'));
@@ -148,9 +194,9 @@ class VehicleController extends Controller
             'price_fcfa' => ['required', 'integer', 'min:100000'],
             'year' => ['required', 'integer', 'min:1980', 'max:2027'],
             'mileage_km' => ['required', 'integer', 'min:0', 'max:2000000'],
-            'fuel_type' => ['required', 'in:essence,diesel,hybride,electrique'],
-            'transmission' => ['required', 'in:manuelle,automatique'],
-            'body_type' => ['required', 'in:berline,suv,pickup,citadine,utilitaire,coupe,moto'],
+            'fuel_type' => ['required', 'in:essence,diesel,hybride,electrique,autre'],
+            'transmission' => ['required', 'in:manuelle,automatique,semi_automatique'],
+            'body_type' => ['required', 'in:berline,suv,pickup,citadine,utilitaire,coupe,break,cabriolet,monospace,chopper_cruiser,combination_sidecar,dirt_bike,enduro,lightweight_moto,moped,moto,naked_bike,other_moto,pocketbike,quad,racing,roadster,rally_cross,scooter,sport_touring,super_sport,streetfighter,super_moto,tourer,trike'],
             'power_hp' => ['nullable', 'integer', 'min:10', 'max:1500'],
             'color' => ['nullable', 'string', 'max:50'],
             'condition' => ['required', 'in:occasion_cameroun,import_europe,neuf'],

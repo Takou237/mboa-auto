@@ -22,6 +22,11 @@ class MetaController extends Controller
             ->groupBy('city')
             ->pluck('total', 'city');
 
+        $bodyTypeCounts = Vehicle::where('status', 'active')
+            ->selectRaw('body_type, COUNT(*) as total')
+            ->groupBy('body_type')
+            ->pluck('total', 'body_type');
+
         $cities = [
             'Douala',
             'Yaoundé',
@@ -89,12 +94,14 @@ class MetaController extends Controller
                 ['value' => 'diesel', 'label_fr' => 'Diesel', 'label_en' => 'Diesel'],
                 ['value' => 'hybride', 'label_fr' => 'Hybride', 'label_en' => 'Hybrid'],
                 ['value' => 'electrique', 'label_fr' => 'Électrique', 'label_en' => 'Electric'],
+                ['value' => 'autre', 'label_fr' => 'Autre carburant', 'label_en' => 'Other fuel type'],
             ],
             'transmissions' => [
                 ['value' => 'automatique', 'label_fr' => 'Automatique', 'label_en' => 'Automatic'],
-                ['value' => 'manuelle', 'label_fr' => 'Manuelle', 'label_en' => 'Manual'],
+                ['value' => 'manuelle', 'label_fr' => 'Manuelle', 'label_en' => 'Manual gearbox'],
+                ['value' => 'semi_automatique', 'label_fr' => 'Semi-automatique', 'label_en' => 'Semi-automatic'],
             ],
-            'body_types' => [
+            'body_types' => collect([
                 ['value' => 'suv', 'label_fr' => 'SUV / 4x4', 'label_en' => 'SUV / 4x4'],
                 ['value' => 'berline', 'label_fr' => 'Berline', 'label_en' => 'Sedan'],
                 ['value' => 'pickup', 'label_fr' => 'Pick-up', 'label_en' => 'Pick-up'],
@@ -102,7 +109,36 @@ class MetaController extends Controller
                 ['value' => 'utilitaire', 'label_fr' => 'Utilitaire', 'label_en' => 'Utility'],
                 ['value' => 'coupe', 'label_fr' => 'Coupé / Sport', 'label_en' => 'Coupe / Sport'],
                 ['value' => 'moto', 'label_fr' => 'Moto', 'label_en' => 'Motorbike'],
-            ],
+            ])->map(fn ($bt) => [
+                ...$bt,
+                'count' => (int) ($bodyTypeCounts[$bt['value']] ?? 0),
+            ]),
+            'moto_body_types' => collect([
+                ['value' => 'chopper_cruiser', 'label_fr' => 'Chopper / Cruiser', 'label_en' => 'Chopper/Cruiser'],
+                ['value' => 'combination_sidecar', 'label_fr' => 'Side-car / Attelage', 'label_en' => 'Combination/Sidecar'],
+                ['value' => 'dirt_bike', 'label_fr' => 'Dirt Bike', 'label_en' => 'Dirt Bike'],
+                ['value' => 'enduro', 'label_fr' => 'Enduro / Trail', 'label_en' => 'Enduro/Touring Enduro'],
+                ['value' => 'lightweight_moto', 'label_fr' => 'Moto légère (125cc)', 'label_en' => 'Lightweight Motorcycle/Motorbike'],
+                ['value' => 'moped', 'label_fr' => 'Cyclomoteur / Mobylette', 'label_en' => 'Motor-assisted Bicycle/Small Moped'],
+                ['value' => 'moto', 'label_fr' => 'Moto classique', 'label_en' => 'Motorcycle'],
+                ['value' => 'naked_bike', 'label_fr' => 'Naked Bike', 'label_en' => 'Naked Bike'],
+                ['value' => 'other_moto', 'label_fr' => 'Autre type', 'label_en' => 'Other vehicle type'],
+                ['value' => 'pocketbike', 'label_fr' => 'Pocketbike', 'label_en' => 'Pocketbike'],
+                ['value' => 'quad', 'label_fr' => 'Quad', 'label_en' => 'Quad'],
+                ['value' => 'racing', 'label_fr' => 'Compétition / Racing', 'label_en' => 'Racing'],
+                ['value' => 'roadster', 'label_fr' => 'Roadster', 'label_en' => 'Roadster'],
+                ['value' => 'rally_cross', 'label_fr' => 'Rallye / Cross', 'label_en' => 'Rally/Cross'],
+                ['value' => 'scooter', 'label_fr' => 'Scooter', 'label_en' => 'Scooter'],
+                ['value' => 'sport_touring', 'label_fr' => 'Sport-GT', 'label_en' => 'Sport Touring Motorcycles'],
+                ['value' => 'super_sport', 'label_fr' => 'Sportive / Supersport', 'label_en' => 'Sports/Super Sports Bike'],
+                ['value' => 'streetfighter', 'label_fr' => 'Streetfighter', 'label_en' => 'Streetfighter'],
+                ['value' => 'super_moto', 'label_fr' => 'Supermotard', 'label_en' => 'Super Moto'],
+                ['value' => 'tourer', 'label_fr' => 'Routière / Tourer', 'label_en' => 'Tourer'],
+                ['value' => 'trike', 'label_fr' => 'Trike', 'label_en' => 'Trike'],
+            ])->map(fn ($bt) => [
+                ...$bt,
+                'count' => (int) ($bodyTypeCounts[$bt['value']] ?? 0),
+            ]),
             'conditions' => [
                 ['value' => 'occasion_cameroun', 'label_fr' => 'Occasion Cameroun', 'label_en' => 'Used in Cameroon'],
                 ['value' => 'import_europe', 'label_fr' => 'Arrivage / Import Europe', 'label_en' => 'Europe Import'],
