@@ -1,417 +1,397 @@
-import { ArrowLeft, Upload } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { SearchableSelect } from '../components/SearchableSelect';
+import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { DirectSaleFlow } from '../components/sell/DirectSaleFlow';
+import { ListingHubWizard } from '../components/sell/ListingHubWizard';
+import { SellPreFlow } from '../components/sell/SellPreFlow';
 import { useApp } from '../context/AppContext';
-import { getNeighborhoodsForCity } from '../data/cameroonLocations';
 import { apiRequest } from '../lib/api';
-import type { Vehicle } from '../types';
+import type { Vehicle, VehicleImage } from '../types';
+import { createInitialSellDraft, type SellDraftData } from '../types/sellFlow';
 
-const VEHICLE_TYPE_OPTIONS = [
-  { value: 'car', label: 'Voiture' },
-  { value: 'pickup', label: '4x4 & Pick-up' },
-  { value: 'moto', label: 'Moto' },
-  { value: 'utility', label: 'Utilitaire' },
-];
+type SellStage = 'start' | 'express' | 'seller_type' | 'hub';
 
 export function SellVehiclePage() {
-  const { lang, meta, token, setAuthModalOpen } = useApp();
+  const { meta, user, token, setAuthModalOpen } = useApp();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [form, setForm] = useState({
-    vehicle_type: 'car',
-    brand_id: '',
-    car_model_id: '',
-    title: '',
-    price_fcfa: '',
-    year: '2019',
-    mileage_km: '',
-    fuel_type: 'essence',
-    transmission: 'automatique',
-    body_type: 'suv',
-    power_hp: '',
-    color: '',
-    condition: 'occasion_cameroun',
-    city: 'Douala',
-    neighborhood: '',
-    description: '',
-  });
-  const [files, setFiles] = useState<File[]>([]);
+  const modeParam = searchParams.get('mode');
+  const editIdParam = searchParams.get('id');
+  const parkVehicleId = searchParams.get('park_vehicle_id');
+  const isDirectSaleIntent = searchParams.get('intent') === 'c2b';
+
+  const [stage, setStage] = useState<SellStage>(
+    modeParam === 'edit' && editIdParam ? 'hub' : 'start'
+  );
+  const [draft, setDraft] = useState<SellDraftData>(() =>
+    createInitialSellDraft(user?.name || '', user?.city || 'Douala', user?.phone || '')
+  );
+  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [existingImages, setExistingImages] = useState<VehicleImage[]>([]);
+  const [removedImageIds, setRemovedImageIds] = useState<number[]>([]);
+  const [loadingEdit, setLoadingEdit] = useState(Boolean(modeParam === 'edit' && editIdParam));
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
-  const selectedBrand = meta?.brands.find((b) => String(b.id) === form.brand_id);
-  const models = useMemo(
-    () =>
-      (selectedBrand?.car_models ?? []).filter(
-        (m) => !m.vehicle_type || m.vehicle_type === form.vehicle_type
-      ),
-    [selectedBrand, form.vehicle_type]
-  );
+  // Pre-fill from Mon Parc query params
+  useEffect(() => {
+    const brandName = searchParams.get('brand_name')?.toLowerCase();
+    const modelName = searchParams.get('model_name')?.toLowerCase();
+    if (!brandName || !meta?.brands) return;
+    const matchedBrand = meta.brands.find((b) => b.name.toLowerCase() === brandName);
+    if (!matchedBrand) return;
+    const matchedModel = modelName
+      ? matchedBrand.car_models?.find((m) => m.name.toLowerCase() === modelName)
+      : undefined;
 
-  const conditionOptions = useMemo(
-    () =>
-      (
-        meta?.conditions ?? [
-          { value: 'occasion_cameroun', label_fr: 'Occasion Cameroun', label_en: 'Used in Cameroon' },
-          { value: 'import_europe', label_fr: 'Arrivage / Import Europe', label_en: 'Europe Import' },
-          { value: 'neuf', label_fr: 'Neuf (0 km)', label_en: 'New (0 km)' },
-        ]
-      ).map((c) => ({ value: c.value, label: lang === 'fr' ? c.label_fr : c.label_en })),
-    [meta?.conditions, lang]
-  );
+    setDraft((prev) => ({
+      ...prev,
+      parkVehicleId: parkVehicleId || prev.parkVehicleId,
+      brandId: prev.brandId || String(matchedBrand.id),
+      brandName: prev.brandName || matchedBrand.name,
+      carModelId: prev.carModelId || (matchedModel ? String(matchedModel.id) : ''),
+      modelName: prev.modelName || (matchedModel ? matchedModel.name : ''),
+      vehicleType: matchedModel?.vehicle_type || prev.vehicleType,
+      year: searchParams.get('year') || prev.year,
+      mileageKm: searchParams.get('mileage_km') || prev.mileageKm,
+      fuelType: (searchParams.get('fuel_type') as SellDraftData['fuelType']) || prev.fuelType,
+      transmission:
+        (searchParams.get('transmission') as SellDraftData['transmission']) || prev.transmission,
+      titleSuffix: prev.titleSuffix || matchedModel?.name || '',
+    }));
+  }, [meta?.brands, parkVehicleId, searchParams]);
 
-  const brandOptions = useMemo(
-    () =>
-      (meta?.brands ?? [])
-        .filter((b) =>
-          (b.car_models ?? []).some((m) => !m.vehicle_type || m.vehicle_type === form.vehicle_type)
-        )
-        .map((b) => ({ value: String(b.id), label: b.name })),
-    [meta?.brands, form.vehicle_type]
-  );
+  // Load existing vehicle when editing (?mode=edit&id=...)
+  useEffect(() => {
+    if (modeParam !== 'edit' || !editIdParam) return;
+    setLoadingEdit(true);
+    apiRequest<{ vehicle: Vehicle }>(`/vehicles/${editIdParam}`)
+      .then(({ vehicle }) => {
+        const vd = (vehicle.vehicle_details_json || {}) as Partial<SellDraftData>;
+        const ed = (vehicle.equipment_details_json || {}) as Partial<SellDraftData>;
+        const cd = (vehicle.contact_details_json || {}) as Partial<SellDraftData>;
+        const cs = (vehicle.completed_steps_json || {}) as Partial<SellDraftData['completedSteps']>;
 
-  const modelOptions = useMemo(
-    () => models.map((m) => ({ value: String(m.id), label: m.name })),
-    [models]
-  );
+        const brandPrefix = vehicle.brand?.name ? `${vehicle.brand.name} ` : '';
+        const titleSuffix = vehicle.title.startsWith(brandPrefix)
+          ? vehicle.title.slice(brandPrefix.length)
+          : vehicle.title;
 
-  const fuelOptions = useMemo(
-    () =>
-      (
-        meta?.fuel_types ?? [
-          { value: 'essence', label_fr: 'Essence', label_en: 'Petrol' },
-          { value: 'diesel', label_fr: 'Diesel', label_en: 'Diesel' },
-          { value: 'hybride', label_fr: 'Hybride', label_en: 'Hybrid' },
-          { value: 'electrique', label_fr: 'Électrique', label_en: 'Electric' },
-        ]
-      ).map((f) => ({ value: f.value, label: lang === 'fr' ? f.label_fr : f.label_en })),
-    [meta?.fuel_types, lang]
-  );
+        setDraft((prev) => ({
+          ...prev,
+          ...vd,
+          ...ed,
+          ...cd,
+          vehicleId: vehicle.id,
+          sellerType: vehicle.seller_type || prev.sellerType,
+          vehicleType: vehicle.vehicle_type,
+          brandId: String(vehicle.brand_id),
+          brandName: vehicle.brand?.name || '',
+          carModelId: String(vehicle.car_model_id),
+          modelName: vehicle.car_model?.name || '',
+          year: String(vehicle.year),
+          month: String(vehicle.first_registration_month || 1),
+          mileageKm: String(vehicle.mileage_km),
+          doors: (vehicle.doors as SellDraftData['doors']) || prev.doors,
+          seats: vehicle.seats ? String(vehicle.seats) : prev.seats,
+          bodyType: vehicle.body_type,
+          fuelType: vehicle.fuel_type,
+          powerValue: vehicle.power_hp ? String(vehicle.power_hp) : prev.powerValue,
+          transmission: vehicle.transmission,
+          condition: vehicle.condition,
+          city: vehicle.city,
+          neighborhood: vehicle.neighborhood || '',
+          exteriorColor: vehicle.color || ed.exteriorColor || '',
+          youtubeUrl: vehicle.youtube_url || '',
+          titleSuffix,
+          description: vehicle.description || '',
+          priceFcfa: vehicle.price_fcfa ? String(vehicle.price_fcfa) : '',
+          priceType: vehicle.price_type || 'fixe',
+          completedSteps: {
+            step1: cs.step1 ?? true,
+            step2: cs.step2 ?? Boolean(vehicle.features && vehicle.features.length > 0),
+            step3: cs.step3 ?? vehicle.price_fcfa >= 100000,
+            step4: cs.step4 ?? true,
+          },
+        }));
+        setExistingImages(vehicle.images || []);
+        setStage('hub');
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Impossible de charger cette annonce.');
+      })
+      .finally(() => setLoadingEdit(false));
+  }, [editIdParam, modeParam]);
 
-  const transmissionOptions = useMemo(
-    () =>
-      (
-        meta?.transmissions ?? [
-          { value: 'automatique', label_fr: 'Automatique', label_en: 'Automatic' },
-          { value: 'manuelle', label_fr: 'Manuelle', label_en: 'Manual' },
-        ]
-      ).map((t) => ({ value: t.value, label: lang === 'fr' ? t.label_fr : t.label_en })),
-    [meta?.transmissions, lang]
-  );
+  const buildPayload = (status: 'draft' | 'active'): FormData => {
+    const fd = new FormData();
+    const fullTitle = `${draft.brandName} ${draft.titleSuffix || draft.modelName}`.trim();
+    const powerHp =
+      draft.powerValue && draft.powerUnit === 'kW'
+        ? Math.round(Number(draft.powerValue) * 1.36)
+        : Number(draft.powerValue) || null;
 
-  const bodyTypeOptions = useMemo(
-    () =>
-      (
-        meta?.body_types ?? [
-          { value: 'suv', label_fr: 'SUV / 4x4', label_en: 'SUV / 4x4' },
-          { value: 'berline', label_fr: 'Berline', label_en: 'Sedan' },
-          { value: 'pickup', label_fr: 'Pick-up', label_en: 'Pick-up' },
-          { value: 'citadine', label_fr: 'Citadine', label_en: 'City car' },
-          { value: 'utilitaire', label_fr: 'Utilitaire', label_en: 'Utility' },
-          { value: 'coupe', label_fr: 'Coupé / Sport', label_en: 'Coupe / Sport' },
-          { value: 'moto', label_fr: 'Moto', label_en: 'Motorbike' },
-        ]
-      ).map((b) => ({ value: b.value, label: lang === 'fr' ? b.label_fr : b.label_en })),
-    [meta?.body_types, lang]
-  );
+    const aggregatedFeatures = Array.from(
+      new Set([
+        ...draft.assistSystems,
+        ...(draft.cruiseControl ? [draft.cruiseControl] : []),
+        ...(draft.climatisation ? [draft.climatisation] : []),
+        ...(draft.parkingCamera ? ['Caméra de recul'] : []),
+        ...(draft.parkingCamera360 ? ['Caméra 360°'] : []),
+        ...draft.comfortSeatsOther,
+        ...draft.comfortAdditional,
+        ...draft.infotainmentMultimedia,
+        ...draft.infotainmentControl,
+        ...draft.infotainmentConnectivity,
+        ...draft.infotainmentInstruments,
+        ...draft.extrasTires,
+        ...draft.extrasSpecial,
+        ...draft.extrasOther,
+      ])
+    );
 
-  const cityOptions = useMemo(
-    () =>
-      (
-        meta?.cities.map((c) => c.name) ?? [
-          'Douala',
-          'Yaoundé',
-          'Bafoussam',
-          'Garoua',
-          'Bamenda',
-          'Limbé',
-          'Kribi',
-          'Ngaoundéré',
-          'Maroua',
-          'Bertoua',
-          'Édéa',
-          'Buea',
-        ]
-      ).map((name) => ({ value: name, label: name })),
-    [meta?.cities]
-  );
+    const fields: Record<string, string> = {
+      brand_id: draft.brandId,
+      car_model_id: draft.carModelId,
+      vehicle_type: draft.vehicleType,
+      title: fullTitle || 'Véhicule',
+      description: draft.description,
+      youtube_url: draft.youtubeUrl,
+      price_fcfa: String(Number(draft.priceFcfa) || 0),
+      price_type: draft.priceType,
+      seller_type: draft.sellerType,
+      status,
+      year: draft.year || '2018',
+      first_registration_month: draft.month || '1',
+      mileage_km: String(Number(draft.mileageKm) || 0),
+      fuel_type: draft.fuelType,
+      transmission: draft.transmission,
+      body_type: draft.bodyType,
+      doors: draft.doors,
+      seats: draft.seats,
+      color: draft.exteriorColor,
+      condition: draft.condition,
+      city: draft.city || 'Douala',
+      neighborhood: draft.neighborhood,
+    };
 
-  const neighborhoodOptions = useMemo(
-    () => getNeighborhoodsForCity(form.city).map((n) => ({ value: n, label: n })),
-    [form.city]
-  );
+    if (powerHp) fields.power_hp = String(powerHp);
+    if (draft.parkVehicleId) fields.park_vehicle_id = draft.parkVehicleId;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+    Object.entries(fields).forEach(([k, v]) => {
+      if (v !== '' && v !== undefined && v !== null) fd.append(k, v);
+    });
+
+    fd.append('features', JSON.stringify(aggregatedFeatures));
+    fd.append(
+      'vehicle_details_json',
+      JSON.stringify({
+        slidingDoor: draft.slidingDoor,
+        powerUnit: draft.powerUnit,
+        displacementCc: draft.displacementCc,
+        paddleShifters: draft.paddleShifters,
+        driveType: draft.driveType,
+        emissionClass: draft.emissionClass,
+        ecoBadge: draft.ecoBadge,
+        particulateFilter: draft.particulateFilter,
+        startStop: draft.startStop,
+        consumptionCombined: draft.consumptionCombined,
+        consumptionUrban: draft.consumptionUrban,
+        consumptionExtra: draft.consumptionExtra,
+        co2Emission: draft.co2Emission,
+        ownersCount: draft.ownersCount,
+        damagedVehicle: draft.damagedVehicle,
+        accidentVehicle: draft.accidentVehicle,
+        drivable: draft.drivable,
+        nonSmoker: draft.nonSmoker,
+        huMonth: draft.huMonth,
+        huYear: draft.huYear,
+        fullServiceHistory: draft.fullServiceHistory,
+        warranty: draft.warranty,
+      })
+    );
+    fd.append(
+      'equipment_details_json',
+      JSON.stringify({
+        exteriorColor: draft.exteriorColor,
+        metallic: draft.metallic,
+        interiorMaterial: draft.interiorMaterial,
+        interiorColor: draft.interiorColor,
+        assistSystems: draft.assistSystems,
+        cruiseControl: draft.cruiseControl,
+        speedLimiter: draft.speedLimiter,
+        distanceWarning: draft.distanceWarning,
+        airbags: draft.airbags,
+        isofix: draft.isofix,
+        isofixPassenger: draft.isofixPassenger,
+        headlights: draft.headlights,
+        headlightWasher: draft.headlightWasher,
+        glareFreeHighBeam: draft.glareFreeHighBeam,
+        highBeamAssist: draft.highBeamAssist,
+        daytimeLights: draft.daytimeLights,
+        corneringLights: draft.corneringLights,
+        fogLights: draft.fogLights,
+        alarmSystem: draft.alarmSystem,
+        immobilizer: draft.immobilizer,
+        climatisation: draft.climatisation,
+        auxHeating: draft.auxHeating,
+        heatedWindshield: draft.heatedWindshield,
+        heatedSteeringWheel: draft.heatedSteeringWheel,
+        parkingAuto: draft.parkingAuto,
+        parkingAcousticFront: draft.parkingAcousticFront,
+        parkingAcousticRear: draft.parkingAcousticRear,
+        parkingCamera: draft.parkingCamera,
+        parkingCamera360: draft.parkingCamera360,
+        heatedSeatsFront: draft.heatedSeatsFront,
+        heatedSeatsRear: draft.heatedSeatsRear,
+        electricSeatsFront: draft.electricSeatsFront,
+        electricSeatsRear: draft.electricSeatsRear,
+        comfortSeatsOther: draft.comfortSeatsOther,
+        comfortAdditional: draft.comfortAdditional,
+        infotainmentMultimedia: draft.infotainmentMultimedia,
+        infotainmentControl: draft.infotainmentControl,
+        infotainmentConnectivity: draft.infotainmentConnectivity,
+        infotainmentInstruments: draft.infotainmentInstruments,
+        extrasTires: draft.extrasTires,
+        breakdownAssist: draft.breakdownAssist,
+        tirePressureMonitor: draft.tirePressureMonitor,
+        extrasSpecial: draft.extrasSpecial,
+        towBar: draft.towBar,
+        extrasOther: draft.extrasOther,
+      })
+    );
+    fd.append(
+      'contact_details_json',
+      JSON.stringify({
+        salutation: draft.salutation,
+        firstName: draft.firstName,
+        lastName: draft.lastName,
+        showNameInAd: draft.showNameInAd,
+        postalCode: draft.postalCode,
+        street: draft.street,
+        streetNumber: draft.streetNumber,
+        country: draft.country,
+        phoneCountryCode: draft.phoneCountryCode,
+        phoneNumber: draft.phoneNumber,
+        phoneReachability: draft.phoneReachability,
+        protectedAvailability: draft.protectedAvailability,
+      })
+    );
+    fd.append('completed_steps_json', JSON.stringify(draft.completedSteps));
+
+    if (removedImageIds.length > 0) {
+      fd.append('remove_image_ids', JSON.stringify(removedImageIds));
+    }
+    newFiles.forEach((file) => fd.append('images[]', file));
+
+    return fd;
+  };
+
+  const submitListing = async (targetStatus: 'draft' | 'active') => {
     if (!token) {
       setAuthModalOpen(true);
       return;
     }
-    if (!form.brand_id || !form.car_model_id || !form.city) {
-      setError('Veuillez sélectionner une marque, un modèle et une ville.');
-      return;
-    }
-
     setError('');
-    setSubmitting(true);
-
+    setSaving(true);
     try {
-      const fd = new FormData();
-      Object.entries(form).forEach(([k, v]) => {
-        if (v !== '') fd.append(k, v);
-      });
-      files.forEach((file) => fd.append('images[]', file));
-
-      const res = await apiRequest<{ vehicle: Vehicle }>('/vehicles', {
+      const fd = buildPayload(targetStatus);
+      const endpoint = draft.vehicleId ? `/vehicles/${draft.vehicleId}` : '/vehicles';
+      const res = await apiRequest<{ vehicle: Vehicle }>(endpoint, {
         method: 'POST',
         body: fd,
       });
 
-      navigate(`/vehicule/${res.vehicle.id}`);
+      if (targetStatus === 'draft') {
+        navigate('/compte?tab=listings');
+      } else {
+        navigate(`/vehicule/${res.vehicle.id}`);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de la publication.');
+      setError(err instanceof Error ? err.message : 'Erreur lors de la sauvegarde.');
     } finally {
-      setSubmitting(false);
+      setSaving(false);
     }
   };
 
+  if (loadingEdit) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-gray-400">
+        Chargement de votre annonce...
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <button
         type="button"
-        onClick={() => navigate(-1)}
+        onClick={() => {
+          if (stage === 'express') setStage('start');
+          else if (stage === 'seller_type') setStage('express');
+          else if (stage === 'hub' && !draft.vehicleId) setStage('seller_type');
+          else navigate(-1);
+        }}
         className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-300 transition hover:text-white"
       >
         <ArrowLeft className="h-4 w-4" />
-        <span>{lang === 'fr' ? 'Retour' : 'Back'}</span>
+        <span>Retour</span>
       </button>
 
-      <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6 shadow-lg sm:p-8">
-        <h1 className="text-2xl font-extrabold text-white">
-          {lang === 'fr' ? 'Déposer une annonce gratuite' : 'Post a free vehicle listing'}
-        </h1>
-        <p className="mt-1 text-sm text-[#9CA3AF]">
-          {lang === 'fr'
-            ? 'Vendez votre véhicule rapidement à des acheteurs sérieux partout au Cameroun.'
-            : 'Sell your vehicle fast to serious buyers across Cameroon.'}
-        </p>
+      {parkVehicleId && (
+        <div className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-300">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+          <span>
+            Véhicule issu de votre Mon Parc : le badge « Historique suivi MboaAuto » sera
+            automatiquement affiché sur votre annonce.
+          </span>
+        </div>
+      )}
 
-        {error && (
-          <div className="mt-4 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs font-semibold text-red-400">{error}</div>
-        )}
+      {stage === 'start' && (
+        <SellPreFlow
+          draft={draft}
+          setDraft={setDraft}
+          meta={meta}
+          user={user}
+          isDirectSaleIntent={isDirectSaleIntent}
+          onContinue={() => setStage('express')}
+        />
+      )}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Catégorie</label>
-              <SearchableSelect
-                options={VEHICLE_TYPE_OPTIONS}
-                value={form.vehicle_type}
-                onChange={(val) => {
-                  const nextType = val || 'car';
-                  const defaultBodyByType: Record<string, string> = {
-                    car: 'suv',
-                    pickup: 'pickup',
-                    moto: 'moto',
-                    utility: 'utilitaire',
-                  };
-                  setForm({
-                    ...form,
-                    vehicle_type: nextType,
-                    body_type: defaultBodyByType[nextType] || 'suv',
-                    brand_id: '',
-                    car_model_id: '',
-                  });
-                }}
-                placeholder="Choisir une catégorie..."
-              />
-            </div>
+      {stage === 'express' && (
+        <DirectSaleFlow
+          draft={draft}
+          user={user}
+          token={token}
+          onAuthRequired={() => setAuthModalOpen(true)}
+          onCreateAd={() => setStage('seller_type')}
+          onBack={() => setStage('start')}
+        />
+      )}
 
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Origine / État</label>
-              <SearchableSelect
-                options={conditionOptions}
-                value={form.condition}
-                onChange={(val) => setForm({ ...form, condition: val || 'occasion_cameroun' })}
-                placeholder="Choisir l'origine..."
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Marque *</label>
-              <SearchableSelect
-                required
-                options={brandOptions}
-                value={form.brand_id}
-                onChange={(val) => setForm({ ...form, brand_id: val, car_model_id: '' })}
-                placeholder="Rechercher une marque..."
-                emptyText="Aucune marque trouvée"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Modèle *</label>
-              <SearchableSelect
-                required
-                disabled={!form.brand_id}
-                options={modelOptions}
-                value={form.car_model_id}
-                onChange={(val) => setForm({ ...form, car_model_id: val })}
-                placeholder={form.brand_id ? 'Rechercher un modèle...' : "Choisissez d'abord une marque"}
-                emptyText="Aucun modèle trouvé"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Titre de l’annonce *</label>
-            <input
-              type="text"
-              required
-              placeholder="Ex: Toyota RAV4 Limited 2020 - Dédouané"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="w-full rounded-md border border-[#2B2D35] bg-[#141519] px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-[#FA3C00] focus:outline-none"
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Prix (FCFA) *</label>
-              <input
-                type="number"
-                required
-                min={100000}
-                placeholder="8500000"
-                value={form.price_fcfa}
-                onChange={(e) => setForm({ ...form, price_fcfa: e.target.value })}
-                className="w-full rounded-md border border-[#2B2D35] bg-[#141519] px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-[#FA3C00] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Année *</label>
-              <input
-                type="number"
-                required
-                min={1980}
-                max={2027}
-                value={form.year}
-                onChange={(e) => setForm({ ...form, year: e.target.value })}
-                className="w-full rounded-md border border-[#2B2D35] bg-[#141519] px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-[#FA3C00] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Kilométrage (km) *</label>
-              <input
-                type="number"
-                required
-                min={0}
-                placeholder="75000"
-                value={form.mileage_km}
-                onChange={(e) => setForm({ ...form, mileage_km: e.target.value })}
-                className="w-full rounded-md border border-[#2B2D35] bg-[#141519] px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-[#FA3C00] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Carburant</label>
-              <SearchableSelect
-                options={fuelOptions}
-                value={form.fuel_type}
-                onChange={(val) => setForm({ ...form, fuel_type: val || 'essence' })}
-                placeholder="Carburant..."
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Boîte de vitesses</label>
-              <SearchableSelect
-                options={transmissionOptions}
-                value={form.transmission}
-                onChange={(val) => setForm({ ...form, transmission: val || 'automatique' })}
-                placeholder="Transmission..."
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Carrosserie</label>
-              <SearchableSelect
-                options={bodyTypeOptions}
-                value={form.body_type}
-                onChange={(val) => setForm({ ...form, body_type: val || 'suv' })}
-                placeholder="Carrosserie..."
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Ville *</label>
-              <SearchableSelect
-                required
-                options={cityOptions}
-                value={form.city}
-                onChange={(val) => setForm({ ...form, city: val, neighborhood: '' })}
-                placeholder="Rechercher une ville du Cameroun..."
-                emptyText="Aucune ville trouvée"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Quartier</label>
-              <SearchableSelect
-                allowCustom
-                options={neighborhoodOptions}
-                value={form.neighborhood}
-                onChange={(val) => setForm({ ...form, neighborhood: val })}
-                placeholder={`Rechercher un quartier (${form.city || 'Cameroun'})...`}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Description</label>
-            <textarea
-              rows={4}
-              placeholder="État général, entretien, documents (carte grise, visite technique, dédouanement)..."
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full rounded-md border border-[#2B2D35] bg-[#141519] px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-[#FA3C00] focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Photos du véhicule (jusqu'à 8)</label>
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-[#2B2D35] bg-[#141519] p-6 text-center transition hover:border-[#FA3C00]">
-              <Upload className="h-6 w-6 text-[#FA3C00]" />
-              <span className="mt-2 text-xs font-semibold text-gray-200">
-                {files.length > 0
-                  ? `${files.length} photo(s) sélectionnée(s)`
-                  : 'Cliquez pour ajouter des photos (JPG, PNG)'}
-              </span>
-              <input
-                type="file"
-                multiple
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 8))}
-              />
-            </label>
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-md bg-[#FA3C00] py-3 text-sm font-bold text-white transition hover:bg-[#D93400] disabled:opacity-60"
-          >
-            {submitting
-              ? 'Publication en cours...'
-              : token
-                ? 'Publier l’annonce gratuitement'
-                : 'Se connecter et publier l’annonce'}
-          </button>
-        </form>
-      </div>
+      {(stage === 'seller_type' || stage === 'hub') && (
+        <ListingHubWizard
+          showSellerTypeScreen={stage === 'seller_type'}
+          onConfirmSellerType={() => setStage('hub')}
+          draft={draft}
+          setDraft={setDraft}
+          meta={meta}
+          newFiles={newFiles}
+          setNewFiles={setNewFiles}
+          existingImages={existingImages}
+          onRemoveExistingImage={(id) => {
+            setExistingImages((prev) => prev.filter((img) => img.id !== id));
+            setRemovedImageIds((prev) => [...prev, id]);
+          }}
+          saving={saving}
+          error={error}
+          onSaveDraft={() => submitListing('draft')}
+          onPublishOrUpdate={() => submitListing('active')}
+          isEditMode={Boolean(draft.vehicleId)}
+        />
+      )}
     </div>
   );
 }

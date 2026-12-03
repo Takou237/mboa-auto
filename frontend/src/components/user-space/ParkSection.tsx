@@ -8,15 +8,19 @@ import {
   FileText,
   Mic,
   Plus,
+  Tag,
   Trash2,
   Wallet,
   Wrench,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '../../context/AppContext';
 import { apiRequest } from '../../lib/api';
 import { formatFcfa, formatKm } from '../../lib/format';
 import { DARK_INPUT_CLS, getExpiryBadge, getWorkCategoryLabel, printQuotePdf } from '../../lib/userSpace';
 import type { Expense, ParkVehicle, Quote, QuoteItem, VehicleConstat } from '../../types';
+import { AddParkVehicleModal } from './AddParkVehicleModal';
 
 interface ParkVehicleDetailPayload {
   vehicle: ParkVehicle;
@@ -49,9 +53,12 @@ const emptyForm = {
 };
 
 export function ParkSection({ clientCode }: ParkSectionProps) {
+  const { refreshNotifications } = useApp();
+  const navigate = useNavigate();
   const [vehicles, setVehicles] = useState<ParkVehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<ParkVehicle | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
@@ -64,6 +71,8 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
   const [detailTab, setDetailTab] = useState<'quotes' | 'parts' | 'constats' | 'expenses'>('quotes');
   const [payingQuoteId, setPayingQuoteId] = useState<number | null>(null);
   const [paymentAmount, setPaymentAmount] = useState('');
+  const [quickMileage, setQuickMileage] = useState('');
+  const [mileageSaved, setMileageSaved] = useState(false);
 
   const loadVehicles = async () => {
     setLoading(true);
@@ -86,6 +95,8 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
     try {
       const res = await apiRequest<ParkVehicleDetailPayload>(`/park/vehicles/${vehicleId}`);
       setDetail(res);
+      setQuickMileage(String(res.vehicle.mileage_km ?? 0));
+      setMileageSaved(false);
       setDetailTab('quotes');
     } catch {
       // ignore
@@ -94,18 +105,40 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
     }
   };
 
+  const handleQuickMileage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!detail) return;
+    const res = await apiRequest<{ vehicle: ParkVehicle }>(`/park/vehicles/${detail.vehicle.id}/mileage`, {
+      method: 'PATCH',
+      body: JSON.stringify({ mileage_km: Number(quickMileage) }),
+    });
+    setDetail({ ...detail, vehicle: res.vehicle });
+    setMileageSaved(true);
+    loadVehicles();
+    refreshNotifications();
+  };
+
   const copyText = (val: string) => {
     navigator.clipboard?.writeText(val);
     setCopiedCode(val);
     setTimeout(() => setCopiedCode(null), 1800);
   };
 
+  const sellParkVehicle = (v: ParkVehicle) => {
+    const params = new URLSearchParams({
+      park_vehicle_id: String(v.id),
+      brand_name: v.brand_name,
+      model_name: v.model_name,
+      year: v.year ? String(v.year) : '',
+      mileage_km: String(v.mileage_km ?? 0),
+      fuel_type: v.fuel_type || 'essence',
+      transmission: v.transmission || 'automatique',
+    });
+    navigate(`/vendre?${params.toString()}`);
+  };
+
   const openAddForm = () => {
-    setEditingVehicle(null);
-    setForm(emptyForm);
-    setPhotoFile(null);
-    setError('');
-    setShowForm(true);
+    setShowAddModal(true);
   };
 
   const openEditForm = (v: ParkVehicle) => {
@@ -229,6 +262,14 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
               <Edit3 className="h-3.5 w-3.5" />
               Modifier
             </button>
+            <button
+              type="button"
+              onClick={() => sellParkVehicle(v)}
+              className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
+            >
+              <Tag className="h-3.5 w-3.5" />
+              Mettre en vente
+            </button>
           </div>
         </div>
 
@@ -272,7 +313,38 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
                     Vignette : {getExpiryBadge(v.vignette_expires_at)?.label}
                   </span>
                 )}
+                {v.next_oil_change_km && (
+                  <span
+                    className={`rounded px-2 py-0.5 font-semibold ${
+                      v.next_oil_change_km - v.mileage_km <= 500
+                        ? 'border border-orange-500/30 bg-orange-500/20 text-orange-400'
+                        : 'border border-emerald-500/20 bg-emerald-500/15 text-emerald-400'
+                    }`}
+                  >
+                    Vidange : {formatKm(v.next_oil_change_km)}
+                  </span>
+                )}
               </div>
+              <form onSubmit={handleQuickMileage} className="mt-3 flex flex-wrap items-center gap-2">
+                <label className="text-[11px] font-bold text-[#9CA3AF]">Mise à jour km :</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={quickMileage}
+                  onChange={(e) => {
+                    setQuickMileage(e.target.value);
+                    setMileageSaved(false);
+                  }}
+                  className="w-32 rounded-md border border-[#2B2D35] bg-[#141519] px-2.5 py-1 text-xs text-white"
+                />
+                <button
+                  type="submit"
+                  className="rounded-md bg-[#25262E] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#FA3C00]"
+                >
+                  Actualiser
+                </button>
+                {mileageSaved && <span className="text-[11px] font-semibold text-emerald-400">Kilométrage enregistré</span>}
+              </form>
             </div>
           </div>
         </div>
@@ -483,20 +555,27 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-white">Mon Parc Automobile</h2>
-          <p className="text-xs text-[#9CA3AF]">
-            Enregistrez vos véhicules pour suivre vos devis, pièces changées, constats et alertes d’échéance.
+          <h2 className="text-2xl font-extrabold text-white">Mes véhicules — Mon Parc</h2>
+          <p className="mt-1 text-xs text-[#9CA3AF]">
+            MboaAuto vous offre un espace pour le jumeau numérique de votre véhicule : suivez vos échéances, constats, devis et pièces changées.
           </p>
         </div>
         <button
           type="button"
           onClick={openAddForm}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white hover:bg-[#e03600]"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#7C3AED] px-4 py-2 text-xs font-bold text-white hover:bg-[#6D28D9]"
         >
           <Plus className="h-4 w-4" />
           Ajouter un véhicule
         </button>
       </div>
+
+      {showAddModal && (
+        <AddParkVehicleModal
+          onClose={() => setShowAddModal(false)}
+          onCreated={loadVehicles}
+        />
+      )}
 
       {showForm && (
         <form onSubmit={handleSave} className="space-y-4 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
@@ -613,6 +692,16 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
               />
             </div>
             <div>
+              <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Prochaine vidange (km)</label>
+              <input
+                type="number"
+                placeholder="Ex: 125000"
+                value={form.next_oil_change_km}
+                onChange={(e) => setForm({ ...form, next_oil_change_km: e.target.value })}
+                className={DARK_INPUT_CLS}
+              />
+            </div>
+            <div>
               <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Notes</label>
               <input
                 type="text"
@@ -646,12 +735,37 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
       {loading ? (
         <p className="py-10 text-center text-sm text-[#9CA3AF]">Chargement de votre parc...</p>
       ) : vehicles.length === 0 ? (
-        <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-8 text-center">
-          <Car className="mx-auto h-10 w-10 text-gray-600" />
-          <p className="mt-3 text-sm font-bold text-white">Votre parc est vide</p>
-          <p className="mt-1 text-xs text-[#9CA3AF]">
-            Ajoutez votre premier véhicule pour obtenir son code unique et suivre ses entretiens et échéances.
-          </p>
+        <div className="overflow-hidden rounded-xl border border-[#2B2D35] bg-[#1B1C22]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2B2D35] px-5 py-4">
+            <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+              <Plus className="h-5 w-5 text-gray-300" />
+              <span>Aucun véhicule enregistré pour le moment</span>
+            </div>
+            <button
+              type="button"
+              onClick={openAddForm}
+              className="rounded-lg bg-[#7C3AED] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#6D28D9]"
+            >
+              Ajouter un véhicule
+            </button>
+          </div>
+          <div className="px-5 py-5">
+            <h3 className="text-sm font-bold text-white">Le jumeau numérique de votre véhicule</h3>
+            <ul className="mt-3 space-y-2 text-xs text-gray-300">
+              <li className="flex items-start gap-2">
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-400" />
+                <span>Ne manquez plus aucune échéance : assurance, visite technique, vignette et vidange.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-400" />
+                <span>Toutes les données du véhicule, devis, constats et dépenses en un coup d’œil !</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-400" />
+                <span>Valeur et historique vérifié MboaAuto pour revendre au meilleur prix.</span>
+              </li>
+            </ul>
+          </div>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -706,6 +820,14 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
                           className="font-bold text-[#FA3C00] hover:underline"
                         >
                           Détails
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => sellParkVehicle(v)}
+                          className="font-bold text-emerald-400 hover:underline"
+                          title="Mettre en vente sur le marché"
+                        >
+                          Vendre
                         </button>
                         <button
                           type="button"

@@ -1,13 +1,24 @@
-import { Plus, Trash2, Wallet } from 'lucide-react';
+import { AlertTriangle, Fuel, Plus, Trash2, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api';
-import { formatFcfa } from '../../lib/format';
+import { formatFcfa, formatKm } from '../../lib/format';
 import { DARK_INPUT_CLS, EXPENSE_CATEGORIES, getExpenseCategoryLabel } from '../../lib/userSpace';
 import type { Expense, ParkVehicle } from '../../types';
+
+interface FuelStats {
+  avg_l_per_100km: number | null;
+  latest_l_per_100km: number | null;
+  overconsumption_alert: boolean;
+}
 
 export function ExpensesSection() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [summary, setSummary] = useState({ total_all_fcfa: 0, total_month_fcfa: 0, count: 0 });
+  const [fuelStats, setFuelStats] = useState<FuelStats>({
+    avg_l_per_100km: null,
+    latest_l_per_100km: null,
+    overconsumption_alert: false,
+  });
   const [vehicles, setVehicles] = useState<ParkVehicle[]>([]);
   const [vehicleFilter, setVehicleFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -19,6 +30,8 @@ export function ExpensesSection() {
     category: 'carburant',
     title: '',
     amount_fcfa: '',
+    liters: '',
+    odometer_km: '',
     expense_date: new Date().toISOString().slice(0, 10),
     notes: '',
   });
@@ -31,11 +44,12 @@ export function ExpensesSection() {
       if (categoryFilter) params.set('category', categoryFilter);
 
       const [eRes, vRes] = await Promise.all([
-        apiRequest<{ expenses: Expense[]; summary: typeof summary }>(`/expenses?${params.toString()}`),
+        apiRequest<{ expenses: Expense[]; summary: typeof summary; fuel_stats?: FuelStats }>(`/expenses?${params.toString()}`),
         apiRequest<{ vehicles: ParkVehicle[] }>('/park/vehicles'),
       ]);
       setExpenses(eRes.expenses);
       setSummary(eRes.summary);
+      if (eRes.fuel_stats) setFuelStats(eRes.fuel_stats);
       setVehicles(vRes.vehicles);
     } finally {
       setLoading(false);
@@ -54,6 +68,8 @@ export function ExpensesSection() {
         ...form,
         park_vehicle_id: form.park_vehicle_id ? Number(form.park_vehicle_id) : null,
         amount_fcfa: Number(form.amount_fcfa),
+        liters: form.category === 'carburant' && form.liters ? Number(form.liters) : null,
+        odometer_km: form.category === 'carburant' && form.odometer_km ? Number(form.odometer_km) : null,
       }),
     });
     setShowAdd(false);
@@ -62,6 +78,8 @@ export function ExpensesSection() {
       category: 'carburant',
       title: '',
       amount_fcfa: '',
+      liters: '',
+      odometer_km: '',
       expense_date: new Date().toISOString().slice(0, 10),
       notes: '',
     });
@@ -94,7 +112,7 @@ export function ExpensesSection() {
       </div>
 
       {/* KPI */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4">
           <p className="text-xs font-semibold text-[#9CA3AF]">Dépenses ce mois</p>
           <p className="mt-1 text-xl font-extrabold text-[#FA3C00]">{formatFcfa(summary.total_month_fcfa)}</p>
@@ -104,10 +122,29 @@ export function ExpensesSection() {
           <p className="mt-1 text-xl font-extrabold text-white">{formatFcfa(summary.total_all_fcfa)}</p>
         </div>
         <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4">
-          <p className="text-xs font-semibold text-[#9CA3AF]">Nombre d’opérations</p>
+          <p className="text-xs font-semibold text-[#9CA3AF]">Opérations</p>
           <p className="mt-1 text-xl font-extrabold text-white">{summary.count}</p>
         </div>
+        <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4">
+          <p className="flex items-center gap-1 text-xs font-semibold text-[#9CA3AF]">
+            <Fuel className="h-3.5 w-3.5 text-[#FA3C00]" /> Conso. moyenne
+          </p>
+          <p className="mt-1 text-xl font-extrabold text-emerald-400">
+            {fuelStats.avg_l_per_100km !== null ? `${fuelStats.avg_l_per_100km} L/100` : '—'}
+          </p>
+          {fuelStats.latest_l_per_100km !== null && (
+            <p className="text-[11px] text-[#9CA3AF]">Dernier plein : {fuelStats.latest_l_per_100km} L/100km</p>
+          )}
+        </div>
       </div>
+
+      {fuelStats.overconsumption_alert && (
+        <div className="flex items-center gap-2 rounded-xl border border-orange-500/40 bg-orange-500/10 p-3 text-xs font-semibold text-orange-300">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-orange-400" />
+          Surconsommation détectée sur le dernier plein ({fuelStats.latest_l_per_100km} L/100km vs moyenne{' '}
+          {fuelStats.avg_l_per_100km} L/100km). Pensez à vérifier la pression des pneus ou les filtres.
+        </div>
+      )}
 
       {showAdd && (
         <form onSubmit={handleAdd} className="space-y-3 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
@@ -182,6 +219,33 @@ export function ExpensesSection() {
                 className={DARK_INPUT_CLS}
               />
             </div>
+            {form.category === 'carburant' && (
+              <>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Litres (pour calcul L/100km)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min={0.1}
+                    placeholder="Ex: 42.5"
+                    value={form.liters}
+                    onChange={(e) => setForm({ ...form, liters: e.target.value })}
+                    className={DARK_INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Kilométrage compteur (km)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    placeholder="Ex: 112450"
+                    value={form.odometer_km}
+                    onChange={(e) => setForm({ ...form, odometer_km: e.target.value })}
+                    className={DARK_INPUT_CLS}
+                  />
+                </div>
+              </>
+            )}
           </div>
           <div className="flex gap-2">
             <button type="submit" className="rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white">
@@ -239,11 +303,11 @@ export function ExpensesSection() {
                     <span className="text-xs text-[#9CA3AF]">{exp.expense_date}</span>
                   </div>
                   <p className="mt-1 text-sm font-bold text-white">{exp.title}</p>
-                  {v && (
-                    <p className="text-xs text-[#9CA3AF]">
-                      {v.brand_name} {v.model_name} ({v.vehicle_code})
-                    </p>
-                  )}
+                  <p className="text-xs text-[#9CA3AF]">
+                    {v ? `${v.brand_name} ${v.model_name} (${v.vehicle_code})` : ''}
+                    {exp.liters ? ` • ${exp.liters} L` : ''}
+                    {exp.odometer_km ? ` • ${formatKm(exp.odometer_km)}` : ''}
+                  </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-extrabold text-white">{formatFcfa(exp.amount_fcfa)}</span>

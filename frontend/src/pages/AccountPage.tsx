@@ -1,17 +1,21 @@
 import {
-  Bell,
-  Bookmark,
   BookOpen,
+  Calendar,
   Car,
+  CarFront,
   Check,
-  CheckCircle2,
+  ChevronRight,
   Copy,
   FileText,
   Heart,
+  LayoutGrid,
+  LogOut,
   Mail,
-  Pencil,
-  ShieldCheck,
-  Trash2,
+  Megaphone,
+  MessageSquare,
+  Settings,
+  Star,
+  Tag,
   User as UserIcon,
   Wallet,
   Wrench,
@@ -19,50 +23,36 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AdviceSection } from '../components/user-space/AdviceSection';
+import { DirectSalesSection, type DirectSaleAppointment } from '../components/user-space/DirectSalesSection';
 import { ExpensesSection } from '../components/user-space/ExpensesSection';
+import { InquiriesSection } from '../components/user-space/InquiriesSection';
+import { ListingsSection } from '../components/user-space/ListingsSection';
+import { MessagesSection } from '../components/user-space/MessagesSection';
 import { NotificationsSection } from '../components/user-space/NotificationsSection';
+import { OverviewSection } from '../components/user-space/OverviewSection';
 import { ParkSection } from '../components/user-space/ParkSection';
+import { ParkingSection } from '../components/user-space/ParkingSection';
 import { QuotesSection } from '../components/user-space/QuotesSection';
+import { SearchesSection } from '../components/user-space/SearchesSection';
+import { ServicesSection } from '../components/user-space/ServicesSection';
+import { SettingsSection } from '../components/user-space/SettingsSection';
 import { WorksSection } from '../components/user-space/WorksSection';
-import { VehicleCard } from '../components/VehicleCard';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
-import { formatFcfa } from '../lib/format';
-import type { Inquiry, SavedSearch, User, Vehicle } from '../types';
+import type { Inquiry, ParkVehicle, SavedSearch, Vehicle } from '../types';
 
 export function AccountPage() {
-  const { user, setUser, token, meta, setAuthModalOpen, lang, unreadNotificationsCount } = useApp();
+  const { user, setUser, token, meta, setAuthModalOpen, lang, unreadNotificationsCount, logout } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'park';
+  const activeTab = searchParams.get('tab') || 'overview';
   const [copiedClientCode, setCopiedClientCode] = useState(false);
 
   const [favorites, setFavorites] = useState<Vehicle[]>([]);
   const [searches, setSearches] = useState<SavedSearch[]>([]);
   const [myVehicles, setMyVehicles] = useState<Vehicle[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
-
-  const [editingVehicleId, setEditingVehicleId] = useState<number | null>(null);
-  const [vehicleForm, setVehicleForm] = useState({
-    title: '',
-    price_fcfa: '',
-    city: '',
-    neighborhood: '',
-    description: '',
-    status: 'active' as Vehicle['status'],
-  });
-  const [vehicleSaving, setVehicleSaving] = useState(false);
-
-  const [profileForm, setProfileForm] = useState({
-    name: '',
-    phone: '',
-    whatsapp_number: '',
-    city: 'Douala',
-    account_type: 'particulier' as User['account_type'],
-    company_name: '',
-  });
-  const [profileSaving, setProfileSaving] = useState(false);
-  const [profileMsg, setProfileMsg] = useState('');
-  const [profileErr, setProfileErr] = useState('');
+  const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
+  const [appointments, setAppointments] = useState<DirectSaleAppointment[]>([]);
 
   useEffect(() => {
     if (!token) return;
@@ -70,19 +60,9 @@ export function AccountPage() {
     apiRequest<{ saved_searches: SavedSearch[] }>('/saved-searches').then((r) => setSearches(r.saved_searches)).catch(() => {});
     apiRequest<{ vehicles: Vehicle[] }>('/my-vehicles').then((r) => setMyVehicles(r.vehicles)).catch(() => {});
     apiRequest<{ inquiries: Inquiry[] }>('/my-inquiries').then((r) => setInquiries(r.inquiries)).catch(() => {});
+    apiRequest<{ vehicles: ParkVehicle[] }>('/park/vehicles').then((r) => setParkVehicles(r.vehicles || [])).catch(() => {});
+    apiRequest<{ appointments: DirectSaleAppointment[] }>('/appointments').then((r) => setAppointments(r.appointments || [])).catch(() => {});
   }, [token]);
-
-  useEffect(() => {
-    if (!user) return;
-    setProfileForm({
-      name: user.name || '',
-      phone: user.phone || '',
-      whatsapp_number: user.whatsapp_number || '',
-      city: user.city || 'Douala',
-      account_type: user.account_type || 'particulier',
-      company_name: user.company_name || '',
-    });
-  }, [user]);
 
   if (!token || !user) {
     return (
@@ -125,77 +105,6 @@ export function AccountPage() {
     setMyVehicles((prev) => prev.map((v) => (v.id === vehicle.id ? res.vehicle : v)));
   };
 
-  const startEditVehicle = (v: Vehicle) => {
-    setEditingVehicleId(v.id);
-    setVehicleForm({
-      title: v.title,
-      price_fcfa: String(v.price_fcfa),
-      city: v.city,
-      neighborhood: v.neighborhood || '',
-      description: v.description || '',
-      status: v.status,
-    });
-  };
-
-  const saveVehicleEdit = async (e: React.FormEvent, id: number) => {
-    e.preventDefault();
-    setVehicleSaving(true);
-    try {
-      const res = await apiRequest<{ vehicle: Vehicle }>(`/vehicles/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          title: vehicleForm.title,
-          price_fcfa: Number(vehicleForm.price_fcfa),
-          city: vehicleForm.city,
-          neighborhood: vehicleForm.neighborhood || null,
-          description: vehicleForm.description || null,
-          status: vehicleForm.status,
-        }),
-      });
-      setMyVehicles((prev) => prev.map((v) => (v.id === id ? res.vehicle : v)));
-      setEditingVehicleId(null);
-    } finally {
-      setVehicleSaving(false);
-    }
-  };
-
-  const saveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setProfileMsg('');
-    setProfileErr('');
-    setProfileSaving(true);
-    try {
-      const res = await apiRequest<{ user: User }>('/auth/profile', {
-        method: 'PUT',
-        body: JSON.stringify({
-          ...profileForm,
-          phone: profileForm.phone || null,
-          whatsapp_number: profileForm.whatsapp_number || null,
-          company_name: profileForm.account_type === 'concessionnaire' ? profileForm.company_name || null : null,
-        }),
-      });
-      setUser(res.user);
-      setProfileMsg(lang === 'fr' ? 'Profil mis à jour avec succès.' : 'Profile updated successfully.');
-    } catch (err) {
-      setProfileErr(err instanceof Error ? err.message : 'Erreur lors de la mise à jour.');
-    } finally {
-      setProfileSaving(false);
-    }
-  };
-
-  const statusBadge = (status: Vehicle['status']) => {
-    if (status === 'sold') {
-      return <span className="rounded bg-red-500/20 px-2 py-0.5 text-[11px] font-bold text-red-400">{lang === 'fr' ? 'Vendu' : 'Sold'}</span>;
-    }
-    if (status === 'draft') {
-      return <span className="rounded bg-[#25262E] px-2 py-0.5 text-[11px] font-bold text-gray-400">{lang === 'fr' ? 'Brouillon' : 'Draft'}</span>;
-    }
-    return <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-400">{lang === 'fr' ? 'Active' : 'Active'}</span>;
-  };
-
-  const inputClass =
-    'w-full rounded-md border border-[#2B2D35] bg-[#141519] px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-[#FA3C00] focus:outline-none';
-
   const copyClientCode = () => {
     if (!user?.client_code) return;
     navigator.clipboard?.writeText(user.client_code);
@@ -203,52 +112,94 @@ export function AccountPage() {
     setTimeout(() => setCopiedClientCode(false), 1800);
   };
 
-  const userSpaceTabs: Array<{ id: string; label: string; icon: typeof ShieldCheck; badge?: number }> = [
-    { id: 'park', label: 'Mon Parc', icon: ShieldCheck },
-    { id: 'quotes', label: 'Mes Devis', icon: FileText },
-    { id: 'works', label: 'Travaux', icon: Wrench },
-    { id: 'expenses', label: 'Mes Dépenses', icon: Wallet },
-    { id: 'notifications', label: 'Alertes & Notifs', icon: Bell, badge: unreadNotificationsCount },
-    { id: 'advice', label: 'Conseils & Code', icon: BookOpen },
+  type SidebarItem = {
+    id: string;
+    label: string;
+    icon: typeof LayoutGrid;
+    badge?: number;
+    to?: string;
+  };
+
+  const activeDirectSalesCount = appointments.filter(
+    (a) => a.status !== 'cancelled' && a.specialty.toLowerCase().startsWith('vente directe')
+  ).length;
+
+  const sidebarGroups: Array<{ title?: string; items: SidebarItem[] }> = [
+    {
+      items: [
+        { id: 'overview', label: 'Aperçu', icon: LayoutGrid },
+        { id: 'messages', label: 'Messages', icon: MessageSquare, badge: inquiries.length || undefined },
+      ],
+    },
+    {
+      title: 'Acheter',
+      items: [
+        { id: 'searches', label: 'Mes recherches', icon: Star },
+        { id: 'favorites', label: 'Parking', icon: Heart },
+        { id: 'inquiries', label: 'Demandes de renseignements', icon: Mail },
+      ],
+    },
+    {
+      title: 'Vendre',
+      items: [
+        { id: 'listings', label: 'Mes annonces', icon: Car },
+        { id: 'direct-sales', label: 'Ventes directes', icon: Tag, badge: activeDirectSalesCount || undefined },
+      ],
+    },
+    {
+      title: 'Mon Profil',
+      items: [
+        { id: 'park', label: 'Mes véhicules', icon: CarFront },
+        { id: 'profile', label: 'Paramètres', icon: Settings },
+        { id: 'notifications', label: 'Communication', icon: Megaphone, badge: unreadNotificationsCount },
+      ],
+    },
+    {
+      title: 'Atelier & Suivi',
+      items: [
+        { id: 'quotes', label: 'Mes Devis', icon: FileText },
+        { id: 'works', label: 'Travaux', icon: Wrench },
+        { id: 'expenses', label: 'Mes Dépenses', icon: Wallet },
+        { id: 'services', label: 'RDV & Inspections', icon: Calendar },
+        { id: 'advice', label: 'Conseils & Code', icon: BookOpen },
+      ],
+    },
   ];
 
-  const marketplaceTabs: Array<{ id: string; label: string; icon: typeof ShieldCheck; badge?: number }> = [
-    { id: 'favorites', label: lang === 'fr' ? `Favoris (${favorites.length})` : `Favorites (${favorites.length})`, icon: Heart },
-    { id: 'searches', label: lang === 'fr' ? `Recherches (${searches.length})` : `Searches (${searches.length})`, icon: Bookmark },
-    { id: 'listings', label: lang === 'fr' ? `Mes annonces (${myVehicles.length})` : `My listings (${myVehicles.length})`, icon: Car },
-    { id: 'inquiries', label: lang === 'fr' ? `Messages reçus (${inquiries.length})` : `Inbox (${inquiries.length})`, icon: Mail },
-    { id: 'profile', label: lang === 'fr' ? 'Mon profil' : 'Profile', icon: UserIcon },
-  ];
-
-  const allTabs = [...userSpaceTabs, ...marketplaceTabs];
+  const allTabs = sidebarGroups.flatMap((g) => g.items).filter((item) => !item.to);
+  const breadcrumbOverrides: Record<string, string> = {
+    favorites: 'Ma place de parking',
+    inquiries: 'Mes demandes',
+    searches: 'Mes recherches',
+    messages: 'Messages',
+    'direct-sales': 'Ventes directes',
+    notifications: 'Communication',
+    profile: 'Paramètres',
+  };
+  const currentTabLabel = breadcrumbOverrides[activeTab] || allTabs.find((t) => t.id === activeTab)?.label || 'Aperçu';
+  const initials = (user.company_name || user.name)
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      {/* Bandeau profil & Code Client */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
-        <div>
-          <h1 className="text-xl font-extrabold text-white">{user.company_name || user.name}</h1>
-          <p className="text-xs text-[#9CA3AF]">
-            {user.email} • {user.city} • {user.account_type === 'concessionnaire' ? 'Concessionnaire Pro' : 'Particulier'}
-          </p>
-        </div>
-        {user.client_code && (
-          <div className="flex items-center gap-2 rounded-lg border border-[#6D28D9]/50 bg-[#6D28D9]/15 px-3.5 py-2">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300">Mon Code Client</p>
-              <p className="text-sm font-black tracking-wide text-white">{user.client_code}</p>
-            </div>
-            <button
-              type="button"
-              onClick={copyClientCode}
-              title="Copier mon code client"
-              className="rounded-md bg-[#6D28D9] p-1.5 text-white hover:bg-[#5B21B6]"
-            >
-              {copiedClientCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            </button>
-          </div>
-        )}
-      </div>
+    <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6">
+      {/* Fil d'Ariane façon mobile.de */}
+      <nav className="mb-5 flex items-center gap-2 text-xs text-gray-400">
+        <button
+          type="button"
+          onClick={() => setSearchParams({ tab: 'overview' })}
+          className="hover:text-white"
+        >
+          Mon MboaAuto
+        </button>
+        <ChevronRight className="h-3.5 w-3.5 text-gray-600" />
+        <span className="font-medium text-gray-200">{currentTabLabel}</span>
+      </nav>
 
       {/* Navigation mobile horizontale */}
       <div className="mb-5 flex gap-2 overflow-x-auto pb-2 lg:hidden">
@@ -257,16 +208,16 @@ export function AccountPage() {
           const active = activeTab === tab.id;
           return (
             <button
-              key={tab.id}
+              key={tab.id + tab.label}
               type="button"
               onClick={() => setSearchParams({ tab: tab.id })}
               className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition ${
-                active ? 'bg-[#FA3C00] text-white' : 'border border-[#2B2D35] bg-[#1C1D22] text-[#9CA3AF]'
+                active ? 'bg-[#FA3C00] text-white' : 'border border-[#2B2D35] bg-[#16171C] text-[#9CA3AF]'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
               <span>{tab.label}</span>
-              {'badge' in tab && tab.badge ? (
+              {tab.badge ? (
                 <span className="rounded-full bg-white/20 px-1.5 py-0.2 text-[10px] text-white">{tab.badge}</span>
               ) : null}
             </button>
@@ -274,389 +225,167 @@ export function AccountPage() {
         })}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[250px_1fr]">
-        {/* Sidebar desktop */}
-        <aside className="hidden space-y-5 lg:block">
-          <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-3">
-            <p className="px-3 pb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#9CA3AF]">
-              Gestion Automobile
-            </p>
-            <div className="space-y-1">
-              {userSpaceTabs.map((tab) => {
-                const Icon = tab.icon;
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setSearchParams({ tab: tab.id })}
-                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-xs font-bold transition ${
-                      active
-                        ? 'bg-[#FA3C00] text-white'
-                        : 'text-gray-300 hover:bg-[#25262E] hover:text-white'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon className="h-4 w-4" />
-                      {tab.label}
-                    </span>
-                    {'badge' in tab && tab.badge ? (
-                      <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
-                          active ? 'bg-white text-[#FA3C00]' : 'bg-[#FA3C00] text-white'
-                        }`}
-                      >
-                        {tab.badge}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
+      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+        {/* Sidebar desktop façon mobile.de */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-20 rounded-2xl border border-[#2B2D35] bg-[#16171C] p-4">
+            {/* Carte profil en haut de la sidebar */}
+            <div className="flex items-center gap-3.5 pb-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#C7D2FE] text-sm font-extrabold text-[#1E1B4B]">
+                {initials || <UserIcon className="h-5 w-5" />}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-white">{user.name}</p>
+                <button
+                  type="button"
+                  onClick={() => setSearchParams({ tab: 'profile' })}
+                  className="text-xs font-medium text-gray-300 underline decoration-gray-500 underline-offset-2 hover:text-white"
+                >
+                  Modifier
+                </button>
+              </div>
             </div>
 
-            <p className="mt-5 px-3 pb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#9CA3AF]">
-              Marketplace
-            </p>
-            <div className="space-y-1">
-              {marketplaceTabs.map((tab) => {
-                const Icon = tab.icon;
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setSearchParams({ tab: tab.id })}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-bold transition ${
-                      active
-                        ? 'bg-[#6D28D9] text-white'
-                        : 'text-gray-300 hover:bg-[#25262E] hover:text-white'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
+            {user.client_code && (
+              <div className="mb-3 flex items-center justify-between rounded-lg border border-[#2B2D35] bg-[#111215] px-3 py-2">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Code Client</p>
+                  <p className="text-xs font-black tracking-wide text-white">{user.client_code}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={copyClientCode}
+                  title="Copier mon code client"
+                  className="rounded-md bg-[#23252C] p-1.5 text-gray-300 hover:bg-[#2B2D35] hover:text-white"
+                >
+                  {copiedClientCode ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+            )}
+
+            <div className="divide-y divide-[#2B2D35]">
+              {sidebarGroups.map((group, idx) => (
+                <div key={group.title || idx} className={idx === 0 ? 'pb-3' : 'py-3'}>
+                  {group.title && (
+                    <p className="mb-1.5 px-3 text-[11px] font-medium text-gray-400">
+                      {group.title}
+                    </p>
+                  )}
+                  <div className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      if (item.to) {
+                        return (
+                          <Link
+                            key={item.id + item.label}
+                            to={item.to}
+                            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium text-gray-200 transition hover:bg-[#23252C] hover:text-white"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <Icon className="h-4 w-4 text-gray-400" />
+                              {item.label}
+                            </span>
+                          </Link>
+                        );
+                      }
+                      const active = activeTab === item.id;
+                      return (
+                        <button
+                          key={item.id + item.label}
+                          type="button"
+                          onClick={() => setSearchParams({ tab: item.id })}
+                          className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition ${
+                            active
+                              ? 'bg-[#23252C] font-bold text-white'
+                              : 'font-medium text-gray-300 hover:bg-[#1E2027] hover:text-white'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Icon className={`h-4 w-4 ${active ? 'text-white' : 'text-gray-400'}`} />
+                            {item.label}
+                          </span>
+                          {item.badge ? (
+                            <span className="rounded-full bg-[#FA3C00] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                              {item.badge}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-[#2B2D35] pt-3">
+              <button
+                type="button"
+                onClick={logout}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-purple-500/50 py-2 text-xs font-bold text-purple-300 transition hover:bg-purple-500/15"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>{lang === 'fr' ? 'Déconnexion' : 'Logout'}</span>
+              </button>
             </div>
           </div>
         </aside>
 
         {/* Contenu principal */}
         <main className="min-w-0">
+          {activeTab === 'overview' && (
+            <OverviewSection
+              user={user}
+              searchesCount={searches.length}
+              favoritesCount={favorites.length}
+              inquiriesCount={inquiries.length}
+              parkVehicles={parkVehicles}
+              onSelectTab={(tab) => setSearchParams({ tab })}
+            />
+          )}
+          {activeTab === 'messages' && <MessagesSection inquiries={inquiries} />}
           {activeTab === 'park' && <ParkSection clientCode={user.client_code} />}
           {activeTab === 'quotes' && <QuotesSection />}
           {activeTab === 'works' && <WorksSection />}
           {activeTab === 'expenses' && <ExpensesSection />}
+          {activeTab === 'services' && <ServicesSection currentUserId={user.id} />}
           {activeTab === 'notifications' && (
             <NotificationsSection onNavigateTab={(tab) => setSearchParams({ tab })} />
           )}
           {activeTab === 'advice' && <AdviceSection />}
 
-      {activeTab === 'favorites' && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {favorites.length === 0 ? (
-            <p className="col-span-full text-sm text-[#9CA3AF]">Aucun favori pour le moment.</p>
-          ) : (
-            favorites.map((v) => <VehicleCard key={v.id} vehicle={v} />)
-          )}
-        </div>
-      )}
+          {activeTab === 'favorites' && <ParkingSection favorites={favorites} meta={meta} />}
 
-      {activeTab === 'searches' && (
-        <div className="space-y-3">
-          {searches.length === 0 ? (
-            <p className="text-sm text-[#9CA3AF]">Aucune recherche sauvegardée.</p>
-          ) : (
-            searches.map((s) => (
-              <div key={s.id} className="flex items-center justify-between rounded-lg border border-[#2B2D35] bg-[#1C1D22] p-4">
-                <Link
-                  to={`/recherche?${new URLSearchParams(s.filters_json).toString()}`}
-                  className="text-sm font-bold text-white hover:text-[#FA3C00]"
-                >
-                  {s.name}
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => deleteSearch(s.id)}
-                  className="rounded p-1.5 text-gray-400 hover:bg-red-500/10 hover:text-red-400"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-      )}
+          {activeTab === 'searches' && <SearchesSection searches={searches} onDeleteSearch={deleteSearch} />}
 
-      {activeTab === 'listings' && (
-        <div className="space-y-3">
-          {myVehicles.length === 0 ? (
-            <div className="rounded-lg border border-[#2B2D35] bg-[#1C1D22] p-6 text-center">
-              <p className="text-sm text-[#9CA3AF]">Vous n'avez pas encore publié d'annonce.</p>
-              <Link to="/vendre" className="mt-3 inline-block rounded-md bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white hover:bg-[#D93400]">
-                Publier une annonce
-              </Link>
-            </div>
-          ) : (
-            myVehicles.map((v) => (
-              <div key={v.id} className="rounded-lg border border-[#2B2D35] bg-[#1C1D22] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link to={`/vehicule/${v.id}`} className="font-bold text-white hover:text-[#FA3C00]">
-                      {v.title} — <span className="text-[#FA3C00]">{formatFcfa(v.price_fcfa)}</span>
-                    </Link>
-                    {statusBadge(v.status)}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleSoldStatus(v)}
-                      className="flex items-center gap-1 rounded border border-[#2B2D35] bg-[#25262E] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#2F313B]"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                      <span>
-                        {v.status === 'sold'
-                          ? lang === 'fr' ? 'Réactiver' : 'Reactivate'
-                          : lang === 'fr' ? 'Marquer vendu' : 'Mark as sold'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => (editingVehicleId === v.id ? setEditingVehicleId(null) : startEditVehicle(v))}
-                      className="rounded p-1.5 text-gray-400 hover:bg-[#25262E] hover:text-white"
-                      title={lang === 'fr' ? 'Modifier' : 'Edit'}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteVehicle(v.id)}
-                      className="rounded p-1.5 text-gray-400 hover:bg-red-500/10 hover:text-red-400"
-                      title={lang === 'fr' ? 'Supprimer' : 'Delete'}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {editingVehicleId === v.id && (
-                  <form onSubmit={(e) => saveVehicleEdit(e, v.id)} className="mt-4 grid gap-3 border-t border-[#2B2D35] pt-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Titre</label>
-                      <input
-                        type="text"
-                        required
-                        value={vehicleForm.title}
-                        onChange={(e) => setVehicleForm({ ...vehicleForm, title: e.target.value })}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Prix (FCFA)</label>
-                      <input
-                        type="number"
-                        required
-                        min={100000}
-                        value={vehicleForm.price_fcfa}
-                        onChange={(e) => setVehicleForm({ ...vehicleForm, price_fcfa: e.target.value })}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Ville</label>
-                      <input
-                        type="text"
-                        required
-                        value={vehicleForm.city}
-                        onChange={(e) => setVehicleForm({ ...vehicleForm, city: e.target.value })}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Statut</label>
-                      <select
-                        value={vehicleForm.status}
-                        onChange={(e) => setVehicleForm({ ...vehicleForm, status: e.target.value as Vehicle['status'] })}
-                        className={inputClass}
-                      >
-                        <option value="active">Active</option>
-                        <option value="sold">Vendu</option>
-                        <option value="draft">Brouillon</option>
-                      </select>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Description</label>
-                      <textarea
-                        rows={2}
-                        value={vehicleForm.description}
-                        onChange={(e) => setVehicleForm({ ...vehicleForm, description: e.target.value })}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div className="flex gap-2 sm:col-span-2">
-                      <button
-                        type="submit"
-                        disabled={vehicleSaving}
-                        className="rounded-md bg-[#FA3C00] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#D93400] disabled:opacity-50"
-                      >
-                        {vehicleSaving ? 'Enregistrement...' : 'Enregistrer'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingVehicleId(null)}
-                        className="rounded-md border border-[#2B2D35] px-4 py-1.5 text-xs font-semibold text-[#9CA3AF] hover:text-white"
-                      >
-                        Annuler
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {activeTab === 'inquiries' && (
-        <div className="space-y-3">
-          {inquiries.length === 0 ? (
-            <p className="text-sm text-[#9CA3AF]">
-              {lang === 'fr' ? 'Aucun message reçu pour vos annonces.' : 'No inquiries received yet.'}
-            </p>
-          ) : (
-            inquiries.map((inq) => {
-              const cleanPhone = inq.sender_phone.replace(/\D+/g, '');
-              return (
-                <div key={inq.id} className="rounded-lg border border-[#2B2D35] bg-[#1C1D22] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="font-bold text-white">{inq.sender_name}</span>
-                      <span className="mx-2 text-gray-600">•</span>
-                      <a href={`tel:${inq.sender_phone}`} className="text-xs font-semibold text-[#FA3C00] hover:underline">
-                        {inq.sender_phone}
-                      </a>
-                    </div>
-                    <span className="text-xs text-[#9CA3AF]">
-                      {new Date(inq.created_at).toLocaleDateString('fr-FR')}
-                    </span>
-                  </div>
-                  {inq.vehicle && (
-                    <Link
-                      to={`/vehicule/${inq.vehicle.id}`}
-                      className="mt-1 inline-block text-xs font-semibold text-[#9CA3AF] hover:text-[#FA3C00]"
-                    >
-                      Annonce : {inq.vehicle.title} ({formatFcfa(inq.vehicle.price_fcfa)})
-                    </Link>
-                  )}
-                  <p className="mt-2 rounded border border-[#2B2D35] bg-[#141519] p-3 text-sm text-gray-200">{inq.message}</p>
-                  {cleanPhone && (
-                    <a
-                      href={`https://wa.me/${cleanPhone}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-2 inline-block text-xs font-bold text-emerald-400 hover:underline"
-                    >
-                      Répondre sur WhatsApp →
-                    </a>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-      )}
-
-      {activeTab === 'profile' && (
-        <form onSubmit={saveProfile} className="max-w-xl space-y-4 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6">
-          <h2 className="text-lg font-bold text-white">
-            {lang === 'fr' ? 'Modifier mes informations' : 'Edit my profile'}
-          </h2>
-
-          {profileMsg && <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-400">{profileMsg}</div>}
-          {profileErr && <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs font-semibold text-red-400">{profileErr}</div>}
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Nom complet</label>
-            <input
-              type="text"
-              required
-              value={profileForm.name}
-              onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-              className={inputClass}
+          {activeTab === 'listings' && (
+            <ListingsSection
+              vehicles={myVehicles}
+              onToggleSold={toggleSoldStatus}
+              onDelete={deleteVehicle}
             />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Téléphone</label>
-              <input
-                type="text"
-                value={profileForm.phone}
-                onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                placeholder="+237 6XX XX XX XX"
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Numéro WhatsApp</label>
-              <input
-                type="text"
-                value={profileForm.whatsapp_number}
-                onChange={(e) => setProfileForm({ ...profileForm, whatsapp_number: e.target.value })}
-                placeholder="2376XXXXXXXX"
-                className={inputClass}
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Ville</label>
-              <select
-                value={profileForm.city}
-                onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
-                className={inputClass}
-              >
-                {(meta?.cities.map((c) => c.name) || ['Douala', 'Yaoundé', 'Bafoussam', 'Garoua', 'Bamenda', 'Limbé', 'Kribi']).map((city) => (
-                  <option key={city} value={city}>
-                    {city}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Type de compte</label>
-              <select
-                value={profileForm.account_type}
-                onChange={(e) => setProfileForm({ ...profileForm, account_type: e.target.value as User['account_type'] })}
-                className={inputClass}
-              >
-                <option value="particulier">Particulier</option>
-                <option value="concessionnaire">Concessionnaire</option>
-              </select>
-            </div>
-          </div>
-
-          {profileForm.account_type === 'concessionnaire' && (
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#9CA3AF]">Nom de l'entreprise / garage</label>
-              <input
-                type="text"
-                value={profileForm.company_name}
-                onChange={(e) => setProfileForm({ ...profileForm, company_name: e.target.value })}
-                className={inputClass}
-              />
-            </div>
           )}
 
-          <button
-            type="submit"
-            disabled={profileSaving}
-            className="rounded-md bg-[#FA3C00] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#D93400] disabled:opacity-50"
-          >
-            {profileSaving ? 'Enregistrement...' : 'Enregistrer le profil'}
-          </button>
-        </form>
+          {activeTab === 'direct-sales' && (
+            <DirectSalesSection
+              appointments={appointments}
+              onCancelled={(id) =>
+                setAppointments((prev) =>
+                  prev.map((a) => (a.id === id ? { ...a, status: 'cancelled' } : a))
+                )
+              }
+            />
+          )}
+
+      {activeTab === 'inquiries' && <InquiriesSection inquiries={inquiries} />}
+
+      {(activeTab === 'profile' || activeTab === 'settings') && (
+        <SettingsSection
+          user={user}
+          meta={meta}
+          onUserUpdated={setUser}
+          onAccountDeleted={logout}
+          onNavigateTab={(tab) => setSearchParams({ tab })}
+        />
       )}
         </main>
       </div>

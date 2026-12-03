@@ -22,7 +22,7 @@ import { apiRequest } from '../lib/api';
 import type { Vehicle } from '../types';
 
 export function HomePage() {
-  const { lang, meta } = useApp();
+  const { lang, meta, siteConfig } = useApp();
   const [featured, setFeatured] = useState<Vehicle[]>([]);
   const [catPage, setCatPage] = useState(0);
   const [popPage, setPopPage] = useState(0);
@@ -34,7 +34,33 @@ export function HomePage() {
       .catch(() => {});
   }, []);
 
-  const selectedCategories = [
+  const s = siteConfig?.settings || {};
+  const heroTitle = lang === 'fr'
+    ? String(s.hero_title_fr || 'Sois mobile.')
+    : String(s.hero_title_en || 'Stay mobile.');
+  const heroSubtitle = lang === 'fr'
+    ? String(s.hero_subtitle_fr || 'Trouve le meilleur pour toi — sur la plus grande plateforme camerounaise')
+    : String(s.hero_subtitle_en || 'Find what suits you best — on Cameroon’s largest car marketplace');
+  const heroImageUrl = String(s.hero_image_url || 'https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1600&q=80');
+
+  const showSelected = s.show_selected_categories !== false;
+  const showPopular = s.show_popular_categories !== false;
+  const showBodyTypes = s.show_body_types !== false;
+  const showFeatured = s.show_featured_section !== false;
+  const showBrands = s.show_brands_section !== false;
+
+  const iconMap: Record<string, typeof Star> = {
+    BatteryCharging,
+    Wallet,
+    Star,
+    Truck,
+    Plug,
+    Bike,
+    Package,
+    Umbrella,
+  };
+
+  const defaultSelectedCategories = [
     {
       title: lang === 'fr' ? 'Électrique' : 'Electric',
       subtitle: lang === 'fr' ? 'Écologiques' : 'Eco-friendly',
@@ -101,7 +127,7 @@ export function HomePage() {
     },
   ];
 
-  const popularCategories = [
+  const defaultPopularCategories = [
     {
       title: lang === 'fr' ? 'Familiales' : 'Family',
       tags: [lang === 'fr' ? 'à partir de 2016' : 'from 2016', 'à 150 000 km', 'SUV / 7 places'],
@@ -140,7 +166,7 @@ export function HomePage() {
     },
   ];
 
-  const bodyTypes = [
+  const defaultBodyTypes = [
     { key: 'berline', title: 'Berline', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=berline' },
     { key: 'pickup', title: 'Pick-up 4x4', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=pickup' },
     { key: 'break', title: 'Break', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=break' },
@@ -150,6 +176,42 @@ export function HomePage() {
     { key: 'monospace', title: 'Monospace/Ludospace', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=monospace' },
     { key: 'citadine', title: 'Citadine', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=citadine' },
   ];
+
+  const dynamicSelected = siteConfig?.home_cards?.selected_category;
+  const selectedCategories = dynamicSelected && dynamicSelected.length > 0
+    ? dynamicSelected.map((c) => ({
+        title: lang === 'fr' ? c.title_fr : c.title_en,
+        subtitle: (lang === 'fr' ? c.subtitle_fr : c.subtitle_en) || '',
+        query: c.query_url,
+        image: c.image_url || 'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=500&q=75',
+        tint: c.tint_class || 'bg-[#131418]',
+        icon: iconMap[c.icon_name || 'Star'] || Star,
+      }))
+    : defaultSelectedCategories;
+
+  const dynamicPopular = siteConfig?.home_cards?.popular_category;
+  const popularCategories = dynamicPopular && dynamicPopular.length > 0
+    ? dynamicPopular.map((c) => ({
+        title: lang === 'fr' ? c.title_fr : c.title_en,
+        tags: (lang === 'fr' ? c.tags_fr : c.tags_en) || [],
+        query: c.query_url,
+        image: c.image_url || 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=600&q=75',
+      }))
+    : defaultPopularCategories;
+
+  const dynamicBodyTypes = siteConfig?.home_cards?.body_type;
+  const bodyTypes = dynamicBodyTypes && dynamicBodyTypes.length > 0
+    ? dynamicBodyTypes.map((c) => ({
+        key: c.key_slug || 'berline',
+        title: lang === 'fr' ? c.title_fr : c.title_en,
+        subtitle: (lang === 'fr' ? c.subtitle_fr : c.subtitle_en) || (lang === 'fr' ? 'Voir les offres' : 'View offers'),
+        query: c.query_url,
+      }))
+    : defaultBodyTypes;
+
+  const selectedTotalPages = Math.max(1, Math.ceil(selectedCategories.length / 4));
+  const popularTotalPages = Math.max(1, Math.ceil(popularCategories.length / 3));
+  const bodyTotalPages = Math.max(1, Math.ceil(bodyTypes.length / 4));
 
   const popularBrands = meta?.brands.filter((b) => b.is_popular) ?? [];
   const otherBrands = meta?.brands.filter((b) => !b.is_popular) ?? [];
@@ -161,18 +223,15 @@ export function HomePage() {
         <div
           className="relative h-[340px] w-full bg-cover bg-center sm:h-[400px]"
           style={{
-            backgroundImage:
-              "linear-gradient(90deg, rgba(18,19,22,0.72) 0%, rgba(18,19,22,0.25) 55%, rgba(18,19,22,0.35) 100%), url('https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1600&q=80')",
+            backgroundImage: `linear-gradient(90deg, rgba(18,19,22,0.72) 0%, rgba(18,19,22,0.25) 55%, rgba(18,19,22,0.35) 100%), url('${heroImageUrl}')`,
           }}
         >
           <div className="mx-auto flex h-full max-w-[1200px] flex-col justify-center px-4 pb-14 sm:px-6">
             <h2 className="text-3xl font-black tracking-tight text-white sm:text-5xl">
-              {lang === 'fr' ? 'Sois mobile.' : 'Stay mobile.'}
+              {heroTitle}
             </h2>
             <p className="mt-2 max-w-xl text-sm font-medium text-gray-100 sm:text-lg">
-              {lang === 'fr'
-                ? 'Trouve le meilleur pour toi — sur la plus grande plateforme camerounaise'
-                : 'Find what suits you best — on Cameroon’s largest car marketplace'}
+              {heroSubtitle}
             </p>
           </div>
         </div>
@@ -188,6 +247,7 @@ export function HomePage() {
         <QuickSearchBox />
 
         {/* Catégories sélectionnées (Carrousel paginé fluide) */}
+        {showSelected && selectedCategories.length > 0 && (
         <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <h2 className="mb-4 text-xl font-bold text-white">
             {lang === 'fr' ? 'Catégories sélectionnées' : 'Selected categories'}
@@ -199,7 +259,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => setCatPage((p) => Math.max(0, p - 1))}
                 aria-label="Précédent"
-                className="absolute -left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -210,7 +270,7 @@ export function HomePage() {
                 className="flex transition-transform duration-500 ease-in-out"
                 style={{ transform: `translateX(-${catPage * 100}%)` }}
               >
-                {[0, 1].map((pageIdx) => (
+                {Array.from({ length: selectedTotalPages }).map((_, pageIdx) => (
                   <div
                     key={pageIdx}
                     className="grid w-full shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -249,20 +309,22 @@ export function HomePage() {
               </div>
             </div>
 
-            {catPage < 1 && (
+            {catPage < selectedTotalPages - 1 && (
               <button
                 type="button"
-                onClick={() => setCatPage((p) => Math.min(1, p + 1))}
+                onClick={() => setCatPage((p) => Math.min(selectedTotalPages - 1, p + 1))}
                 aria-label="Suivant"
-                className="absolute -right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
             )}
           </div>
         </section>
+        )}
 
         {/* Catégories populaires (Carrousel paginé fluide) */}
+        {showPopular && popularCategories.length > 0 && (
         <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <h2 className="mb-4 text-xl font-bold text-white">
             {lang === 'fr' ? 'Catégories populaires' : 'Popular categories'}
@@ -274,7 +336,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => setPopPage((p) => Math.max(0, p - 1))}
                 aria-label="Précédent"
-                className="absolute -left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -285,7 +347,7 @@ export function HomePage() {
                 className="flex transition-transform duration-500 ease-in-out"
                 style={{ transform: `translateX(-${popPage * 100}%)` }}
               >
-                {[0, 1].map((pageIdx) => (
+                {Array.from({ length: popularTotalPages }).map((_, pageIdx) => (
                   <div
                     key={pageIdx}
                     className="grid w-full shrink-0 grid-cols-1 gap-4 sm:grid-cols-3"
@@ -325,20 +387,22 @@ export function HomePage() {
               </div>
             </div>
 
-            {popPage < 1 && (
+            {popPage < popularTotalPages - 1 && (
               <button
                 type="button"
-                onClick={() => setPopPage((p) => Math.min(1, p + 1))}
+                onClick={() => setPopPage((p) => Math.min(popularTotalPages - 1, p + 1))}
                 aria-label="Suivant"
-                className="absolute -right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
             )}
           </div>
         </section>
+        )}
 
         {/* Types de véhicules (Carrousel paginé fluide) */}
+        {showBodyTypes && bodyTypes.length > 0 && (
         <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <h2 className="mb-4 text-xl font-bold text-white">
             {lang === 'fr' ? 'Types de véhicules' : 'Vehicle types'}
@@ -350,7 +414,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => setBodyPage((p) => Math.max(0, p - 1))}
                 aria-label="Précédent"
-                className="absolute -left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -361,7 +425,7 @@ export function HomePage() {
                 className="flex transition-transform duration-500 ease-in-out"
                 style={{ transform: `translateX(-${bodyPage * 100}%)` }}
               >
-                {[0, 1].map((pageIdx) => (
+                {Array.from({ length: bodyTotalPages }).map((_, pageIdx) => (
                   <div
                     key={pageIdx}
                     className="grid w-full shrink-0 grid-cols-2 gap-4 lg:grid-cols-4"
@@ -370,7 +434,7 @@ export function HomePage() {
                       <Link
                         key={bt.title}
                         to={bt.query}
-                        className="group rounded-xl bg-[#111215] px-4 py-6 text-center transition hover:bg-[#17181D]"
+                        className="group rounded-xl bg-[#111215] px-2.5 py-4 text-center transition hover:bg-[#17181D] sm:px-4 sm:py-6"
                       >
                         <div className="transition duration-300 group-hover:scale-105">
                           <StudioBodyVehicle type={bt.key} />
@@ -386,20 +450,22 @@ export function HomePage() {
               </div>
             </div>
 
-            {bodyPage < 1 && (
+            {bodyPage < bodyTotalPages - 1 && (
               <button
                 type="button"
-                onClick={() => setBodyPage((p) => Math.min(1, p + 1))}
+                onClick={() => setBodyPage((p) => Math.min(bodyTotalPages - 1, p + 1))}
                 aria-label="Suivant"
-                className="absolute -right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00]"
+                className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
             )}
           </div>
         </section>
+        )}
 
         {/* Annonces à la une */}
+        {showFeatured && (
         <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-xl font-bold text-white">
@@ -416,8 +482,10 @@ export function HomePage() {
             ))}
           </div>
         </section>
+        )}
 
         {/* Marques populaires */}
+        {showBrands && (
         <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <h2 className="mb-4 text-xl font-bold text-white">
             {lang === 'fr' ? 'Marques populaires' : 'Popular brands'}
@@ -445,7 +513,7 @@ export function HomePage() {
               <h3 className="mb-3 mt-6 text-base font-bold text-white">
                 {lang === 'fr' ? 'Autres marques populaires' : 'Other popular brands'}
               </h3>
-              <div className="grid grid-cols-2 divide-x divide-y divide-[#2B2D35] border border-[#2B2D35] sm:grid-cols-6">
+              <div className="grid grid-cols-2 divide-x divide-y divide-[#2B2D35] border border-[#2B2D35] sm:grid-cols-3 md:grid-cols-6">
                 {otherBrands.map((brand) => (
                   <Link
                     key={brand.id}
@@ -460,6 +528,7 @@ export function HomePage() {
             </>
           )}
         </section>
+        )}
 
         {/* Répertoire marques & modèles */}
         <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">

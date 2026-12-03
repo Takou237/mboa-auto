@@ -146,66 +146,29 @@ export function ForkliftSilhouetteIcon(props: IconProps) {
   );
 }
 
-/* Studio side-profile white vehicle illustrations for "Types de véhicules" cards */
+/* Photorealistic studio side-profile vehicle images for "Types de véhicules" cards */
+const BODY_TYPE_LABELS: Record<string, string> = {
+  berline: 'Berline',
+  pickup: 'Pick-up 4x4',
+  break: 'Break',
+  cabriolet: 'Cabriolet / Roadster',
+  suv: 'SUV / Off-road',
+  coupe: 'Coupé / Sport',
+  monospace: 'Monospace / Ludospace',
+  citadine: 'Citadine',
+};
+
 export function StudioBodyVehicle({ type }: { type: string }) {
-  const bodies: Record<string, { roof: string; win: string }> = {
-    suv: {
-      roof: 'M24 58 L28 42 Q32 34 48 33 L70 22 Q82 18 118 19 L146 29 Q164 33 170 43 L172 58 Z',
-      win: 'M62 33 L74 23 L114 23 L136 33 Z',
-    },
-    coupe: {
-      roof: 'M20 58 L24 44 Q28 38 50 36 L78 24 Q96 20 120 24 L148 35 Q168 38 172 47 L172 58 Z',
-      win: 'M72 35 L82 25 L116 25 L134 35 Z',
-    },
-    monospace: {
-      roof: 'M24 58 L26 36 Q28 24 42 22 L116 20 Q132 21 144 33 L166 40 Q172 43 172 58 Z',
-      win: 'M36 35 L42 25 L116 24 L136 35 Z',
-    },
-    citadine: {
-      roof: 'M28 58 L32 39 Q36 27 52 24 L106 23 Q124 25 138 35 L160 41 Q166 44 166 58 Z',
-      win: 'M48 35 L54 27 L106 26 L126 35 Z',
-    },
-    berline: {
-      roof: 'M20 58 L24 42 Q28 37 46 35 L72 22 Q90 19 118 22 L144 34 Q166 37 172 45 L172 58 Z',
-      win: 'M66 34 L76 24 L116 24 L136 34 Z',
-    },
-    pickup: {
-      roof: 'M20 58 L22 38 L78 38 L82 22 L124 22 L144 35 L168 39 Q172 42 172 58 Z',
-      win: 'M86 35 L88 25 L120 25 L134 35 Z',
-    },
-    break: {
-      roof: 'M22 58 L26 35 Q28 24 44 23 L114 22 Q128 23 142 34 L166 39 Q172 42 172 58 Z',
-      win: 'M38 34 L44 26 L114 25 L134 34 Z',
-    },
-    cabriolet: {
-      roof: 'M20 58 L24 43 Q28 38 56 37 L116 37 L124 26 L128 26 L122 37 L156 39 Q170 41 172 48 L172 58 Z',
-      win: 'M116 37 L123 27 L127 27 L121 37 Z',
-    },
-  };
-
-  const shape = bodies[type] ?? bodies.berline;
-
+  const known = type in BODY_TYPE_LABELS ? type : 'berline';
   return (
-    <svg viewBox="0 0 192 80" className="mx-auto h-24 w-full max-w-[180px] drop-shadow-[0_10px_10px_rgba(0,0,0,0.85)]">
-      {/* Ground shadow */}
-      <ellipse cx="96" cy="64" rx="74" ry="5" fill="rgba(0,0,0,0.65)" />
-      {/* White studio body */}
-      <path d={shape.roof} fill="#F3F4F6" stroke="#D1D5DB" strokeWidth="1" />
-      {/* Tinted windows */}
-      <path d={shape.win} fill="#1F242D" />
-      {/* Subtle body crease */}
-      <path d="M34 45 L160 44" stroke="#D1D5DB" strokeWidth="0.9" opacity="0.8" />
-      {/* Front & Rear wheels */}
-      <g>
-        <circle cx="52" cy="58" r="11.5" fill="#111317" stroke="#2D313B" strokeWidth="1.5" />
-        <circle cx="52" cy="58" r="6.8" fill="#D1D5DB" />
-        <circle cx="52" cy="58" r="2.5" fill="#374151" />
-      </g>
-      <g>
-        <circle cx="142" cy="58" r="11.5" fill="#111317" stroke="#2D313B" strokeWidth="1.5" />
-        <circle cx="142" cy="58" r="6.8" fill="#D1D5DB" />
-        <circle cx="142" cy="58" r="2.5" fill="#374151" />
-      </g>
-    </svg>
+    <div className="relative mx-auto h-28 w-full overflow-hidden rounded-lg bg-[#111215]">
+      <img
+        src={`/body-types/${known}.jpg`}
+        alt={BODY_TYPE_LABELS[known]}
+        loading="lazy"
+        className="h-full w-full object-cover object-center"
+      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111215]/70 via-transparent to-[#111215]/25" />
+    </div>
   );
 }

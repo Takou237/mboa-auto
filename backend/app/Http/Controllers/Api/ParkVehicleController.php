@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Console\Commands\CheckVehicleAlertsCommand;
 use App\Http\Controllers\Controller;
 use App\Models\ParkVehicle;
 use App\Models\QuoteItem;
@@ -207,6 +208,30 @@ class ParkVehicleController extends Controller
                 'year' => $vehicle->year,
                 'mileage_km' => $vehicle->mileage_km,
             ],
+        ]);
+    }
+
+    public function updateMileage(Request $request, ParkVehicle $parkVehicle): JsonResponse
+    {
+        if ($parkVehicle->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
+        }
+
+        $validated = $request->validate([
+            'mileage_km' => ['required', 'integer', 'min:0', 'max:2000000'],
+            'next_oil_change_km' => ['nullable', 'integer', 'min:0', 'max:2000000'],
+        ]);
+
+        $parkVehicle->update([
+            'mileage_km' => $validated['mileage_km'],
+            'next_oil_change_km' => $validated['next_oil_change_km'] ?? $parkVehicle->next_oil_change_km,
+        ]);
+
+        $alertsCreated = CheckVehicleAlertsCommand::generateForUser($request->user()->id);
+
+        return response()->json([
+            'vehicle' => $parkVehicle->fresh(),
+            'alerts_created' => $alertsCreated,
         ]);
     }
 }

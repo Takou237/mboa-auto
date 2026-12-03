@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api';
-import type { Lang, MetaFilters, User, Vehicle } from '../types';
+import type { Lang, MetaFilters, SiteConfig, User, Vehicle } from '../types';
 
 interface AppContextValue {
   lang: Lang;
@@ -11,6 +11,8 @@ interface AppContextValue {
   setAuth: (user: User, token: string) => void;
   logout: () => Promise<void>;
   meta: MetaFilters | null;
+  siteConfig: SiteConfig | null;
+  refreshSiteConfig: () => Promise<void>;
   favoriteIds: number[];
   toggleFavorite: (vehicleId: number) => Promise<boolean>;
   unreadNotificationsCount: number;
@@ -33,9 +35,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return null;
     }
   });
+  const [siteConfig, setSiteConfig] = useState<SiteConfig | null>(() => {
+    try {
+      const cached = sessionStorage.getItem('mboa_site_config_v1');
+      return cached ? (JSON.parse(cached) as SiteConfig) : null;
+    } catch {
+      return null;
+    }
+  });
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  const refreshSiteConfig = async () => {
+    try {
+      const data = await apiRequest<SiteConfig>('/site-config');
+      setSiteConfig(data);
+      try {
+        sessionStorage.setItem('mboa_site_config_v1', JSON.stringify(data));
+      } catch {
+        // ignore
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   const refreshNotifications = async () => {
     if (!token) {
@@ -51,6 +75,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    refreshSiteConfig();
     apiRequest<MetaFilters>('/meta/filters')
       .then((data) => {
         setMeta(data);
@@ -133,6 +158,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setAuth,
         logout,
         meta,
+        siteConfig,
+        refreshSiteConfig,
         favoriteIds,
         toggleFavorite,
         unreadNotificationsCount,
