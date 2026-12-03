@@ -12,11 +12,11 @@ export type MainTabParamList = {
   FavoritesTab: undefined;
   SellTab: undefined;
   ParkTab: undefined;
-  AccountTab: undefined;
 };
 
 export type RootStackParamList = {
   MainTabs: undefined;
+  Account: undefined;
   SearchResults: { filters: VehicleSearchFilters; title?: string };
   DetailedSearch: { initialFilters?: VehicleSearchFilters };
   VehicleDetail: { vehicleId: number };

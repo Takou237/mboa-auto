@@ -70,6 +70,7 @@ const FALLBACK_BODY_TYPES = [
   { value: 'utilitaire', label_fr: 'Utilitaire', label_en: 'Utility' },
   { value: 'coupe', label_fr: 'Coupé / Sport', label_en: 'Coupe / Sport' },
   { value: 'moto', label_fr: 'Moto', label_en: 'Motorbike' },
+  { value: 'moto_electrique', label_fr: 'Moto électrique', label_en: 'Electric motorbike' },
 ];
 
 const VEHICLE_TYPE_IMAGES: Record<string, ImageSourcePropType> = {
@@ -80,6 +81,7 @@ const VEHICLE_TYPE_IMAGES: Record<string, ImageSourcePropType> = {
   utilitaire: require('../assets/vehicle-types/utilitaire.png'),
   coupe: require('../assets/vehicle-types/coupe.png'),
   moto: require('../assets/vehicle-types/moto.png'),
+  moto_electrique: require('../assets/vehicle-types/moto_electrique.png'),
 };
 
 export function HomeScreen() {
@@ -540,7 +542,7 @@ export function HomeScreen() {
 
           <TouchableOpacity
             style={styles.iconBtn}
-            onPress={() => navigation.navigate('AccountTab')}
+            onPress={() => navigation.navigate('Account')}
           >
             <UserIcon size={20} color={colors.heading} />
           </TouchableOpacity>
@@ -822,7 +824,9 @@ export function HomeScreen() {
                       openCategorySearch(
                         item.value === 'moto'
                           ? { vehicle_type: 'moto' }
-                          : { body_type: item.value },
+                          : item.value === 'moto_electrique'
+                            ? { vehicle_type: 'moto', fuel_type: 'electrique' }
+                            : { body_type: item.value },
                         item.label,
                       )
                     }
@@ -1241,7 +1245,7 @@ const createStyles = (colors: ThemePalette) => ({
     marginHorizontal: 14,
     marginTop: 2,
     marginBottom: 4,
-    height: 148,
+    height: 188,
     borderRadius: 18,
     backgroundColor: '#1B2234',
     overflow: 'hidden' as const,

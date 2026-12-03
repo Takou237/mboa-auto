@@ -177,24 +177,27 @@ class VehicleController extends Controller
             )));
             $expandMotoCategory = in_array('moto', $bodyTypes, true)
                 && $request->string('vehicle_type')->toString() !== 'moto';
+            $hasElectricMoto = in_array('moto_electrique', $bodyTypes, true);
+            $standardBodyTypes = array_values(array_diff($bodyTypes, ['moto_electrique']));
 
-            if (count($bodyTypes) === 1) {
-                if ($expandMotoCategory) {
-                    $query->where(function ($q) {
-                        $q->where('body_type', 'moto')
-                            ->orWhere('vehicle_type', 'moto');
-                    });
-                } else {
-                    $query->where('body_type', $bodyTypes[0]);
+            $query->where(function ($q) use ($standardBodyTypes, $expandMotoCategory, $hasElectricMoto) {
+                if (count($standardBodyTypes) === 1) {
+                    $q->where('body_type', $standardBodyTypes[0]);
+                } elseif (count($standardBodyTypes) > 1) {
+                    $q->whereIn('body_type', $standardBodyTypes);
                 }
-            } elseif (count($bodyTypes) > 1) {
-                $query->where(function ($q) use ($bodyTypes, $expandMotoCategory) {
-                    $q->whereIn('body_type', $bodyTypes);
-                    if ($expandMotoCategory) {
-                        $q->orWhere('vehicle_type', 'moto');
-                    }
-                });
-            }
+
+                if ($expandMotoCategory) {
+                    $q->orWhere('vehicle_type', 'moto');
+                }
+
+                if ($hasElectricMoto) {
+                    $q->orWhere(function ($eq) {
+                        $eq->where('vehicle_type', 'moto')
+                            ->where('fuel_type', 'electrique');
+                    });
+                }
+            });
         }
         if ($request->filled('condition')) {
             $query->where('condition', $request->string('condition'));

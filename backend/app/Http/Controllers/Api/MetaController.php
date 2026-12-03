@@ -35,6 +35,11 @@ class MetaController extends Controller
             })
             ->count();
 
+        $motoElectriqueCount = Vehicle::where('status', 'active')
+            ->where('vehicle_type', 'moto')
+            ->where('fuel_type', 'electrique')
+            ->count();
+
         $cities = [
             'Douala',
             'Yaoundé',
@@ -117,13 +122,17 @@ class MetaController extends Controller
                 ['value' => 'utilitaire', 'label_fr' => 'Utilitaire', 'label_en' => 'Utility'],
                 ['value' => 'coupe', 'label_fr' => 'Coupé / Sport', 'label_en' => 'Coupe / Sport'],
                 ['value' => 'moto', 'label_fr' => 'Moto', 'label_en' => 'Motorbike'],
+                ['value' => 'moto_electrique', 'label_fr' => 'Moto électrique', 'label_en' => 'Electric motorbike'],
             ])->map(fn ($bt) => [
                 ...$bt,
-                'count' => $bt['value'] === 'moto'
-                    ? $motoCount
-                    : (int) ($bodyTypeCounts[$bt['value']] ?? 0),
+                'count' => match ($bt['value']) {
+                    'moto' => $motoCount,
+                    'moto_electrique' => $motoElectriqueCount,
+                    default => (int) ($bodyTypeCounts[$bt['value']] ?? 0),
+                },
             ]),
             'moto_body_types' => collect([
+                ['value' => 'moto_electrique', 'label_fr' => 'Moto électrique', 'label_en' => 'Electric motorbike'],
                 ['value' => 'chopper_cruiser', 'label_fr' => 'Chopper / Cruiser', 'label_en' => 'Chopper/Cruiser'],
                 ['value' => 'combination_sidecar', 'label_fr' => 'Side-car / Attelage', 'label_en' => 'Combination/Sidecar'],
                 ['value' => 'dirt_bike', 'label_fr' => 'Dirt Bike', 'label_en' => 'Dirt Bike'],
@@ -147,7 +156,9 @@ class MetaController extends Controller
                 ['value' => 'trike', 'label_fr' => 'Trike', 'label_en' => 'Trike'],
             ])->map(fn ($bt) => [
                 ...$bt,
-                'count' => (int) ($bodyTypeCounts[$bt['value']] ?? 0),
+                'count' => $bt['value'] === 'moto_electrique'
+                    ? $motoElectriqueCount
+                    : (int) ($bodyTypeCounts[$bt['value']] ?? 0),
             ]),
             'camper_body_types' => collect([
                 ['value' => 'alcoves', 'label_fr' => 'Capucine', 'label_en' => 'Alcoves'],
@@ -163,7 +174,9 @@ class MetaController extends Controller
                 ['value' => 'other_camper', 'label_fr' => 'Autre type', 'label_en' => 'Other vehicle type'],
             ])->map(fn ($bt) => [
                 ...$bt,
-                'count' => (int) ($bodyTypeCounts[$bt['value']] ?? 0),
+                'count' => $bt['value'] === 'moto_electrique'
+                    ? $motoElectriqueCount
+                    : (int) ($bodyTypeCounts[$bt['value']] ?? 0),
             ]),
             'conditions' => [
                 ['value' => 'occasion_cameroun', 'label_fr' => 'Occasion Cameroun', 'label_en' => 'Used in Cameroon'],

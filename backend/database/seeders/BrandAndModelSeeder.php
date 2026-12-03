@@ -139,6 +139,7 @@ class BrandAndModelSeeder extends Seeder
                     'F 850 GS' => 'moto',
                     'G 310 R' => 'moto',
                     'C 400 X' => 'moto',
+                    'CE 04' => 'moto',
                 ],
             ],
             [
@@ -427,6 +428,15 @@ class BrandAndModelSeeder extends Seeder
                 'models' => [
                     'Vespa GTS 300' => 'moto',
                     'MP3 500' => 'moto',
+                ],
+            ],
+            [
+                'name' => 'Zero',
+                'popular' => false,
+                'models' => [
+                    'SR/F' => 'moto',
+                    'FX' => 'moto',
+                    'DSR/X' => 'moto',
                 ],
             ],
             [

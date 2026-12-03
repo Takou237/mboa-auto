@@ -134,6 +134,7 @@ export function getBodyTypeLabel(bodyType: string, lang: Lang): string {
     break: { fr: 'Break', en: 'Estate / Wagon' },
     cabriolet: { fr: 'Cabriolet', en: 'Cabriolet / Roadster' },
     monospace: { fr: 'Monospace', en: 'MPV / Minivan' },
+    moto_electrique: { fr: 'Moto électrique', en: 'Electric motorbike' },
   };
   if (map[bodyType]) return map[bodyType][lang];
   const motoMatch = MOTO_BODY_TYPES.find((m) => m.value === bodyType);

@@ -369,11 +369,14 @@ export function DetailedSearchScreen() {
       }));
     }
     if (meta?.moto_body_types?.length) return meta.moto_body_types;
-    return MOTO_BODY_TYPES.map((m) => ({
-      value: m.value,
-      label_fr: m.fr,
-      label_en: m.en,
-    }));
+    return [
+      { value: 'moto_electrique', label_fr: 'Moto électrique', label_en: 'Electric motorbike' },
+      ...MOTO_BODY_TYPES.map((m) => ({
+        value: m.value,
+        label_fr: m.fr,
+        label_en: m.en,
+      })),
+    ];
   }, [isCamper, meta?.camper_body_types, meta?.moto_body_types]);
 
   const pickerConfig = useMemo((): {

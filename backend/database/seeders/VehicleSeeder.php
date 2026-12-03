@@ -614,6 +614,41 @@ class VehicleSeeder extends Seeder
                 'desc' => 'Maxi-scooter Vespa GTS 300 nerveux et élégant, parfait pour bord de mer et centre-ville.',
             ],
 
+            // === MOTOS ÉLECTRIQUES ===
+            [
+                'brand' => 'Zero', 'model' => 'SR/F', 'type' => 'moto', 'body' => 'naked_bike',
+                'title' => 'Zero SR/F Premium - Moto 100% Électrique 110 ch',
+                'price' => 9500000, 'rating' => 'very_good', 'year' => 2023, 'km' => 3200,
+                'fuel' => 'electrique', 'trans' => 'automatique', 'hp' => 110, 'color' => 'Noir / Bleu',
+                'condition' => 'import_europe', 'city' => 'Douala', 'neighborhood' => 'Bonapriso',
+                'dealer' => 0, 'featured' => true,
+                'features' => ['Batterie 14,4 kWh', 'Charge rapide 6 kW', 'Écran TFT Cypher III', 'ABS Bosch MSC', 'Éclairage full LED'],
+                'images' => ['/storage/vehicles/zero-srf-electric.jpg'],
+                'desc' => 'Roadster électrique haute performance avec autonomie jusqu\'à 260 km en ville, couple instantané et zéro entretien moteur.',
+            ],
+            [
+                'brand' => 'BMW', 'model' => 'CE 04', 'type' => 'moto', 'body' => 'scooter',
+                'title' => 'BMW CE 04 - Maxi-Scooter Urbain 100% Électrique',
+                'price' => 7800000, 'rating' => 'very_good', 'year' => 2023, 'km' => 2100,
+                'fuel' => 'electrique', 'trans' => 'automatique', 'hp' => 42, 'color' => 'Blanc / Orange',
+                'condition' => 'import_europe', 'city' => 'Yaoundé', 'neighborhood' => 'Bastos',
+                'dealer' => 1, 'featured' => true,
+                'features' => ['Écran TFT 10,25" GPS', 'Charge rapide', 'Marche arrière électrique', 'ABS Pro', 'Coffre latéral casque'],
+                'images' => ['/storage/vehicles/bmw-ce04-electric.jpg'],
+                'desc' => 'Scooter électrique futuriste BMW CE 04, silencieux et ultra-maniable pour les trajets urbains quotidiens.',
+            ],
+            [
+                'brand' => 'Zero', 'model' => 'FX', 'type' => 'moto', 'body' => 'enduro',
+                'title' => 'Zero FX ZF7.2 - Trail Enduro Électrique Tout-Terrain',
+                'price' => 6400000, 'rating' => 'good', 'year' => 2022, 'km' => 4500,
+                'fuel' => 'electrique', 'trans' => 'automatique', 'hp' => 46, 'color' => 'Noir Mat',
+                'condition' => 'import_europe', 'city' => 'Douala', 'neighborhood' => 'Akwa',
+                'dealer' => 0, 'featured' => false,
+                'features' => ['Batterie modulaire 7,2 kWh', 'Suspensions Showa', 'Poids plume 131 kg', 'ABS déconnectable', 'Prise domestique 220V'],
+                'images' => ['/storage/vehicles/zero-fx-electric.jpg'],
+                'desc' => 'Moto électrique agile et silencieuse idéale pour la ville comme pour les pistes, rechargeable sur prise secteur standard.',
+            ],
+
             // === COUPÉS / SPORT ===
             [
                 'brand' => 'Ford', 'model' => 'Mustang', 'type' => 'car', 'body' => 'coupe',

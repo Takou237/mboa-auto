@@ -22,11 +22,12 @@ class MboaAutoApiTest extends TestCase
         $metaResponse = $this->getJson('/api/v1/meta/filters');
         $metaResponse->assertOk()
             ->assertJsonStructure(['total_active', 'brands', 'cities', 'fuel_types', 'transmissions', 'body_types', 'moto_body_types', 'camper_body_types', 'conditions'])
-            ->assertJsonCount(21, 'moto_body_types')
+            ->assertJsonCount(22, 'moto_body_types')
             ->assertJsonCount(11, 'camper_body_types');
 
         $bodyTypesByValue = collect($metaResponse->json('body_types'))->keyBy('value');
         $this->assertGreaterThan(0, $bodyTypesByValue['moto']['count'] ?? 0);
+        $this->assertSame(3, $bodyTypesByValue['moto_electrique']['count'] ?? 0);
         $this->assertGreaterThan(0, $bodyTypesByValue['coupe']['count'] ?? 0);
         $this->assertGreaterThan(1, $bodyTypesByValue['utilitaire']['count'] ?? 0);
         $this->assertGreaterThan(1, $bodyTypesByValue['pickup']['count'] ?? 0);
@@ -44,6 +45,14 @@ class MboaAutoApiTest extends TestCase
         foreach ($motoSubtypeResponse->json('data') as $moto) {
             $this->assertSame('moto', $moto['vehicle_type']);
             $this->assertSame('enduro', $moto['body_type']);
+        }
+
+        $electricMotoResponse = $this->getJson('/api/v1/vehicles?vehicle_type=moto&body_type=moto_electrique');
+        $electricMotoResponse->assertOk();
+        $this->assertSame(3, $electricMotoResponse->json('total'));
+        foreach ($electricMotoResponse->json('data') as $moto) {
+            $this->assertSame('moto', $moto['vehicle_type']);
+            $this->assertSame('electrique', $moto['fuel_type']);
         }
 
         $motoResponse = $this->getJson('/api/v1/vehicles?vehicle_type=moto&power_min=50&power_max=150');
