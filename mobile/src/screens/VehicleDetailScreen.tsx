@@ -25,6 +25,7 @@ import {
   MessageCircle,
   MessageSquare,
   Phone,
+  PlayCircle,
   Settings2,
   ShieldCheck,
   X,
@@ -259,9 +260,22 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
         <View style={styles.sectionCard}>
           <Text style={styles.title}>{vehicle.title}</Text>
           <View style={styles.priceRow}>
-            <Text style={styles.price}>{formatFcfa(vehicle.price_fcfa)}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Text style={styles.price}>{formatFcfa(vehicle.price_fcfa)}</Text>
+              {vehicle.price_type === 'negociable' && (
+                <View style={styles.negoBadge}>
+                  <Text style={styles.negoBadgeText}>Négociable</Text>
+                </View>
+              )}
+            </View>
             <PriceRatingBadge rating={vehicle.price_rating} lang={lang} size="md" />
           </View>
+          {vehicle.has_verified_history && (
+            <View style={styles.verifiedBadge}>
+              <ShieldCheck size={14} color={colors.emerald} />
+              <Text style={styles.verifiedBadgeText}>Historique d’entretien vérifié</Text>
+            </View>
+          )}
           <View style={styles.metaRow}>
             <View style={styles.locationRow}>
               <MapPin size={14} color={colors.orange} />
@@ -285,7 +299,15 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>{t.detail.specs}</Text>
           <View style={styles.specsGrid}>
-            <SpecTile icon={Calendar} label={t.detail.year} value={String(vehicle.year)} />
+            <SpecTile
+              icon={Calendar}
+              label={t.detail.year}
+              value={
+                vehicle.first_registration_month
+                  ? `${String(vehicle.first_registration_month).padStart(2, '0')}/${vehicle.year}`
+                  : String(vehicle.year)
+              }
+            />
             <SpecTile icon={Gauge} label={t.detail.mileage} value={formatKm(vehicle.mileage_km)} />
             <SpecTile
               icon={Fuel}
@@ -331,30 +353,155 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
           {vehicle.color ? (
             <View style={styles.extraRow}>
               <Text style={styles.extraLabel}>{t.detail.color}</Text>
-              <Text style={styles.extraValue}>{vehicle.color}</Text>
+              <Text style={styles.extraValue}>
+                {vehicle.color}
+                {vehicle.equipment_details_json?.metallic ? ' (Métallisée)' : ''}
+              </Text>
+            </View>
+          ) : null}
+          {vehicle.doors ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>Portes</Text>
+              <Text style={styles.extraValue}>{vehicle.doors}</Text>
+            </View>
+          ) : null}
+          {vehicle.seats ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>Places</Text>
+              <Text style={styles.extraValue}>{vehicle.seats}</Text>
+            </View>
+          ) : null}
+          {typeof vehicle.vehicle_details_json?.displacementCc === 'string' &&
+          vehicle.vehicle_details_json.displacementCc ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>Cylindrée</Text>
+              <Text style={styles.extraValue}>{vehicle.vehicle_details_json.displacementCc} cm³</Text>
+            </View>
+          ) : null}
+          {typeof vehicle.vehicle_details_json?.driveType === 'string' &&
+          vehicle.vehicle_details_json.driveType ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>Transmission</Text>
+              <Text style={styles.extraValue}>{vehicle.vehicle_details_json.driveType}</Text>
+            </View>
+          ) : null}
+          {typeof vehicle.vehicle_details_json?.emissionClass === 'string' &&
+          vehicle.vehicle_details_json.emissionClass ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>Classe d’émission</Text>
+              <Text style={styles.extraValue}>{vehicle.vehicle_details_json.emissionClass}</Text>
+            </View>
+          ) : null}
+          {typeof vehicle.vehicle_details_json?.huYear === 'string' &&
+          vehicle.vehicle_details_json.huYear ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>Contrôle technique</Text>
+              <Text style={styles.extraValue}>
+                {vehicle.vehicle_details_json.huMonth
+                  ? `${String(vehicle.vehicle_details_json.huMonth).padStart(2, '0')}/`
+                  : ''}
+                {vehicle.vehicle_details_json.huYear}
+              </Text>
+            </View>
+          ) : null}
+          {typeof vehicle.vehicle_details_json?.ownersCount === 'string' &&
+          vehicle.vehicle_details_json.ownersCount ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>Propriétaires</Text>
+              <Text style={styles.extraValue}>{vehicle.vehicle_details_json.ownersCount}</Text>
+            </View>
+          ) : null}
+          {vehicle.vehicle_details_json?.fullServiceHistory ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>Carnet d’entretien</Text>
+              <Text style={styles.extraValue}>Complet</Text>
+            </View>
+          ) : null}
+          {vehicle.vehicle_details_json?.warranty ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>Garantie</Text>
+              <Text style={styles.extraValue}>Oui</Text>
+            </View>
+          ) : null}
+          {vehicle.vehicle_details_json?.nonSmoker ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>Véhicule non-fumeur</Text>
+              <Text style={styles.extraValue}>Oui</Text>
+            </View>
+          ) : null}
+          {typeof vehicle.vehicle_details_json?.accidentVehicle === 'string' &&
+          vehicle.vehicle_details_json.accidentVehicle ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>Véhicule accidenté</Text>
+              <Text style={styles.extraValue}>
+                {vehicle.vehicle_details_json.accidentVehicle === 'oui' ? 'Oui' : 'Non'}
+              </Text>
             </View>
           ) : null}
         </View>
 
-        {/* Description */}
-        {!!vehicle.description && (
+        {/* Description & Vidéo */}
+        {(!!vehicle.description || !!vehicle.youtube_url) && (
           <View style={styles.sectionCard}>
             <Text style={styles.sectionTitle}>{t.detail.description}</Text>
-            <Text style={styles.description}>{vehicle.description}</Text>
+            {!!vehicle.description && (
+              <Text style={styles.description}>{vehicle.description}</Text>
+            )}
+            {!!vehicle.youtube_url && (
+              <TouchableOpacity
+                style={styles.youtubeBtn}
+                onPress={() => Linking.openURL(vehicle.youtube_url!)}
+              >
+                <PlayCircle size={18} color={colors.orange} />
+                <Text style={styles.youtubeBtnText}>Voir la vidéo YouTube</Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
 
-        {/* Features */}
-        {!!vehicle.features?.length && (
+        {/* Intérieur & Confort structurés + Features */}
+        {(Boolean(vehicle.features?.length) ||
+          Boolean(vehicle.equipment_details_json?.interiorMaterial) ||
+          Boolean(vehicle.equipment_details_json?.headlights) ||
+          Boolean(vehicle.equipment_details_json?.airbags)) && (
           <View style={styles.sectionCard}>
             <Text style={styles.sectionTitle}>{t.detail.features}</Text>
-            <View style={styles.tagsWrap}>
-              {vehicle.features.map((feat, idx) => (
-                <View key={idx} style={styles.tag}>
-                  <Text style={styles.tagText}>{feat}</Text>
-                </View>
-              ))}
-            </View>
+            {typeof vehicle.equipment_details_json?.interiorMaterial === 'string' &&
+            vehicle.equipment_details_json.interiorMaterial ? (
+              <View style={styles.extraRow}>
+                <Text style={styles.extraLabel}>Intérieur</Text>
+                <Text style={styles.extraValue}>
+                  {vehicle.equipment_details_json.interiorMaterial}
+                  {typeof vehicle.equipment_details_json?.interiorColor === 'string' &&
+                  vehicle.equipment_details_json.interiorColor
+                    ? ` · ${vehicle.equipment_details_json.interiorColor}`
+                    : ''}
+                </Text>
+              </View>
+            ) : null}
+            {typeof vehicle.equipment_details_json?.headlights === 'string' &&
+            vehicle.equipment_details_json.headlights ? (
+              <View style={styles.extraRow}>
+                <Text style={styles.extraLabel}>Phares</Text>
+                <Text style={styles.extraValue}>{vehicle.equipment_details_json.headlights}</Text>
+              </View>
+            ) : null}
+            {typeof vehicle.equipment_details_json?.airbags === 'string' &&
+            vehicle.equipment_details_json.airbags ? (
+              <View style={styles.extraRow}>
+                <Text style={styles.extraLabel}>Airbags</Text>
+                <Text style={styles.extraValue}>{vehicle.equipment_details_json.airbags}</Text>
+              </View>
+            ) : null}
+            {!!vehicle.features?.length && (
+              <View style={styles.tagsWrap}>
+                {vehicle.features.map((feat, idx) => (
+                  <View key={idx} style={styles.tag}>
+                    <Text style={styles.tagText}>{feat}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
           </View>
         )}
 
@@ -373,12 +520,19 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
                 {vehicle.user?.is_verified && <ShieldCheck size={15} color={colors.emerald} />}
               </View>
               <Text style={styles.sellerMeta}>
-                {vehicle.user?.account_type === 'concessionnaire'
+                {vehicle.seller_type === 'commercial' ||
+                vehicle.user?.account_type === 'concessionnaire'
                   ? t.detail.dealer
                   : t.detail.privateSeller}{' '}
                 • {vehicle.user?.city || vehicle.city}
                 {vehicle.neighborhood ? ` — ${vehicle.neighborhood}` : ''}
               </Text>
+              {typeof vehicle.contact_details_json?.protectedAvailability === 'string' &&
+              vehicle.contact_details_json.protectedAvailability ? (
+                <Text style={styles.sellerMeta}>
+                  Disponibilité : {vehicle.contact_details_json.protectedAvailability}
+                </Text>
+              ) : null}
             </View>
           </View>
         </View>
@@ -673,6 +827,35 @@ const createStyles = (COLORS: ThemePalette) => ({
     gap: 8,
   },
   price: { fontSize: 22, fontWeight: '900' as const, color: COLORS.orange },
+  negoBadge: {
+    backgroundColor: COLORS.orangeSoft,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  negoBadgeText: { color: COLORS.orange, fontSize: 11, fontWeight: '700' as const },
+  verifiedBadge: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 6,
+    alignSelf: 'flex-start' as const,
+    backgroundColor: COLORS.emeraldSoft,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  verifiedBadgeText: { color: COLORS.emerald, fontSize: 12, fontWeight: '700' as const },
+  youtubeBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    backgroundColor: COLORS.orangeSoft,
+    borderRadius: 10,
+    paddingVertical: 10,
+    marginTop: 4,
+  },
+  youtubeBtnText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' as const },
   metaRow: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
