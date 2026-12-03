@@ -1,8 +1,16 @@
-import { ANDROID_EMULATOR_ORIGIN, getApiOrigins, setActiveApiOrigin } from '../lib/config';
+import {
+  getActiveApiOrigin,
+  getApiOrigins,
+  isOriginConfirmed,
+  resetActiveApiOrigin,
+  setActiveApiOrigin,
+} from '../lib/config';
 import { storageService } from './storage';
 
 const REQUEST_TIMEOUT_MS = 10000;
-const FALLBACK_TIMEOUT_MS = 2500;
+const PROBE_TIMEOUT_MS = 2200;
+
+let pendingOriginProbe: Promise<string> | null = null;
 
 async function fetchWithTimeout(
   url: string,
@@ -10,15 +18,104 @@ async function fetchWithTimeout(
   timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<Response> {
   const controller = new AbortController();
+  const externalSignal = options.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, {
       ...options,
-      signal: options.signal ?? controller.signal,
+      signal: controller.signal,
     });
   } finally {
     clearTimeout(timer);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
   }
+}
+
+async function probeOrigins(): Promise<string> {
+  const origins = getApiOrigins();
+  return new Promise<string>((resolve, reject) => {
+    let remaining = origins.length;
+    let settled = false;
+    let primaryError: unknown;
+    let fallbackError: unknown;
+    const probeAbort = new AbortController();
+
+    if (remaining === 0) {
+      reject(new Error('Aucune URL API configurée.'));
+      return;
+    }
+
+    origins.forEach((origin) => {
+      const isEmulatorOrigin = origin.includes('10.0.2.2');
+      fetchWithTimeout(
+        `${origin}/api/v1/health`,
+        {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          signal: probeAbort.signal,
+        },
+        PROBE_TIMEOUT_MS,
+      )
+        .then((res) => {
+          if (!settled && res.ok) {
+            settled = true;
+            setActiveApiOrigin(origin, true);
+            probeAbort.abort();
+            resolve(origin);
+            return;
+          }
+          throw new Error(`HTTP ${res.status}`);
+        })
+        .catch((err) => {
+          if (isEmulatorOrigin) {
+            fallbackError = err;
+          } else if (!primaryError) {
+            primaryError = err;
+          }
+          remaining -= 1;
+          if (!settled && remaining === 0) {
+            settled = true;
+            reject(primaryError ?? fallbackError);
+          }
+        });
+    });
+  });
+}
+
+async function resolveReachableOrigin(): Promise<string> {
+  if (isOriginConfirmed()) {
+    return getActiveApiOrigin();
+  }
+  if (!pendingOriginProbe) {
+    pendingOriginProbe = probeOrigins().finally(() => {
+      pendingOriginProbe = null;
+    });
+  }
+  return pendingOriginProbe;
+}
+
+function buildNetworkError(err: unknown): Error {
+  if (err instanceof Error && err.name === 'AbortError') {
+    return new Error(
+      'Délai dépassé : Laravel injoignable. En USB : rebranche le téléphone et lance npm run reverse. En Wi-Fi : lance php artisan serve --host=0.0.0.0 --port=8000.',
+    );
+  }
+  if (err instanceof Error && err.message) {
+    return new Error(
+      `Serveur Laravel injoignable (${err.message}). En USB : lance npm run reverse. En Wi-Fi : lance php artisan serve --host=0.0.0.0 --port=8000.`,
+    );
+  }
+  return new Error(
+    'Connexion au serveur Laravel impossible (port 8000/8080).',
+  );
 }
 
 export async function httpRequest<T>(
@@ -35,36 +132,25 @@ export async function httpRequest<T>(
     ...((options.headers as Record<string, string>) || {}),
   };
 
-  const origins = getApiOrigins();
-  let response: Response | undefined;
-  let lastNetworkError: unknown;
-
-  for (const [index, origin] of origins.entries()) {
-    const timeoutMs =
-      index > 0 && origin === ANDROID_EMULATOR_ORIGIN ? FALLBACK_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+  let response: Response;
+  try {
+    const origin = await resolveReachableOrigin();
     try {
-      response = await fetchWithTimeout(
-        `${origin}/api/v1${path}`,
-        {
-          ...options,
-          headers,
-        },
-        timeoutMs,
-      );
-      setActiveApiOrigin(origin);
-      break;
-    } catch (err) {
-      lastNetworkError = err;
+      response = await fetchWithTimeout(`${origin}/api/v1${path}`, {
+        ...options,
+        headers,
+      });
+    } catch {
+      // Confirmed origin might have changed (e.g. Laravel restarted on another port)
+      resetActiveApiOrigin();
+      const nextOrigin = await resolveReachableOrigin();
+      response = await fetchWithTimeout(`${nextOrigin}/api/v1${path}`, {
+        ...options,
+        headers,
+      });
     }
-  }
-
-  if (!response) {
-    if (lastNetworkError instanceof Error && lastNetworkError.name === 'AbortError') {
-      throw new Error('Délai dépassé (Laravel injoignable sur le port 8080).');
-    }
-    throw lastNetworkError instanceof Error
-      ? lastNetworkError
-      : new Error('Connexion au serveur impossible.');
+  } catch (err) {
+    throw buildNetworkError(err);
   }
 
   const data = await response.json().catch(() => ({}));
