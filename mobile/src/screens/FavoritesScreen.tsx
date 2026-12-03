@@ -68,14 +68,12 @@ export function FavoritesScreen() {
     }
   };
 
-  // TODO(auth): réactiver lorsque l'authentification sera finalisée
-  /*
   if (!token) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
         <ScreenHeader title={t.favorites.title} />
         <View style={styles.guestBox}>
-          <Heart size={42} color={COLORS.orange} />
+          <Heart size={42} color={colors.orange} />
           <Text style={styles.guestTitle}>{t.common.loginRequired}</Text>
           <Text style={styles.guestSub}>{t.favorites.loginPrompt}</Text>
           <TouchableOpacity
@@ -88,7 +86,6 @@ export function FavoritesScreen() {
       </SafeAreaView>
     );
   }
-  */
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

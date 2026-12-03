@@ -10,6 +10,7 @@ export interface RegisterPayload {
   name: string;
   email: string;
   password: string;
+  password_confirmation: string;
   phone?: string | null;
   whatsapp_number?: string | null;
   city: string;
@@ -46,5 +47,33 @@ export const authService = {
   logout: () =>
     httpRequest('/auth/logout', {
       method: 'POST',
+    }),
+
+  updateEmail: (email: string, password: string) =>
+    httpRequest<{ user: User }>('/auth/email', {
+      method: 'PUT',
+      body: JSON.stringify({ email, password }),
+    }),
+
+  updatePassword: (
+    current_password: string,
+    password: string,
+    password_confirmation: string,
+  ) =>
+    httpRequest<{ message: string }>('/auth/password', {
+      method: 'PUT',
+      body: JSON.stringify({ current_password, password, password_confirmation }),
+    }),
+
+  verifyPhone: (phone: string) =>
+    httpRequest<{ user: User }>('/auth/verify-phone', {
+      method: 'POST',
+      body: JSON.stringify({ phone }),
+    }),
+
+  deleteAccount: (password: string) =>
+    httpRequest<{ message: string }>('/auth/account', {
+      method: 'DELETE',
+      body: JSON.stringify({ password }),
     }),
 };

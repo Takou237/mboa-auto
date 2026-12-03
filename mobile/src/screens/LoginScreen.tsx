@@ -38,6 +38,7 @@ export function LoginScreen({ navigation, route }: Props) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [phone, setPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [city, setCity] = useState('Douala');
@@ -57,6 +58,14 @@ export function LoginScreen({ navigation, route }: Props) {
       setError(t.auth.missingName);
       return;
     }
+    if (mode === 'register' && password.length < 6) {
+      setError('Le mot de passe doit contenir au moins 6 caractères.');
+      return;
+    }
+    if (mode === 'register' && password !== passwordConfirmation) {
+      setError('Les mots de passe ne correspondent pas.');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -68,6 +77,7 @@ export function LoginScreen({ navigation, route }: Props) {
           name: name.trim(),
           email: email.trim(),
           password,
+          password_confirmation: passwordConfirmation,
           phone: phone.trim() || null,
           whatsapp_number: whatsapp.trim() || phone.trim() || null,
           city,
@@ -230,6 +240,19 @@ export function LoginScreen({ navigation, route }: Props) {
 
             {mode === 'register' && (
               <>
+                <Text style={styles.label}>Confirmer le mot de passe</Text>
+                <View style={styles.inputRow}>
+                  <Lock size={16} color={colors.muted} />
+                  <TextInput
+                    value={passwordConfirmation}
+                    onChangeText={setPasswordConfirmation}
+                    placeholder="••••••••"
+                    placeholderTextColor={colors.muted}
+                    secureTextEntry
+                    style={styles.input}
+                  />
+                </View>
+
                 <Text style={styles.label}>{t.auth.phone}</Text>
                 <View style={styles.inputRow}>
                   <Phone size={16} color={colors.muted} />

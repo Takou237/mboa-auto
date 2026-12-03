@@ -188,10 +188,28 @@ export function ParkScreen() {
     }).catch(() => {});
   };
 
-  // TODO(auth): réactiver lorsque l'authentification sera finalisée
-  /*
-  if (!token) { ... }
-  */
+  if (!token) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <ScreenHeader title={t.userSpace.parkTitle} />
+        <View style={styles.guestBox}>
+          <Car size={42} color={colors.orange} />
+          <Text style={styles.guestTitle}>{t.common.loginRequired}</Text>
+          <Text style={styles.guestSub}>
+            {lang === 'fr'
+              ? 'Connectez-vous pour gérer vos véhicules, devis et dépenses.'
+              : 'Sign in to manage your vehicles, quotes and expenses.'}
+          </Text>
+          <TouchableOpacity
+            style={styles.loginBtn}
+            onPress={() => navigation.navigate('Login')}
+          >
+            <Text style={styles.loginBtnText}>{t.auth.signIn}</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -644,4 +662,21 @@ const createStyles = (COLORS: ThemePalette) => ({
     marginTop: 4,
   },
   saveBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' as const },
+  guestBox: {
+    flex: 1,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    padding: 28,
+    gap: 10,
+  },
+  guestTitle: { color: COLORS.heading, fontSize: 18, fontWeight: '800' as const, marginTop: 6 },
+  guestSub: { color: COLORS.muted, fontSize: 14, textAlign: 'center' as const },
+  loginBtn: {
+    marginTop: 8,
+    backgroundColor: COLORS.orange,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  loginBtnText: { color: COLORS.white, fontWeight: '700' as const, fontSize: 15 },
 });
