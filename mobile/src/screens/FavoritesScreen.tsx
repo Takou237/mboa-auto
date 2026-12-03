@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Bookmark, Heart, Play, Trash2 } from 'lucide-react-native';
+import { Bookmark, Heart, Play, Search, Trash2 } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { VehicleCard } from '../components/VehicleCard';
 import type { RootStackParamList } from '../navigation/types';
@@ -28,7 +28,7 @@ type NavProp = NativeStackNavigationProp<RootStackParamList>;
 export function FavoritesScreen() {
   const navigation = useNavigation<NavProp>();
   const { token } = useAuth();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { favoriteIds } = useFavorites();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -131,8 +131,32 @@ export function FavoritesScreen() {
             />
           )}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>{t.favorites.emptyVehicles}</Text>
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIconBox}>
+                <Heart size={32} color={colors.orange} />
+              </View>
+              <Text style={styles.emptyTitle}>
+                {lang === 'fr' ? 'Aucun véhicule en favori' : 'No saved vehicles yet'}
+              </Text>
+              <Text style={styles.emptyText}>
+                {lang === 'fr'
+                  ? 'Appuyez sur le cœur d’une annonce pour la retrouver facilement ici et suivre son prix.'
+                  : 'Tap the heart on any listing to save it here and track its price.'}
+              </Text>
+              <TouchableOpacity
+                style={styles.ctaBtn}
+                onPress={() =>
+                  navigation.navigate('SearchResults', {
+                    filters: {},
+                    title: lang === 'fr' ? 'Toutes les annonces' : 'All listings',
+                  })
+                }
+              >
+                <Search size={16} color={colors.white} />
+                <Text style={styles.ctaBtnText}>
+                  {lang === 'fr' ? 'Découvrir les annonces' : 'Browse listings'}
+                </Text>
+              </TouchableOpacity>
             </View>
           }
         />
@@ -174,8 +198,27 @@ export function FavoritesScreen() {
             </View>
           )}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>{t.favorites.emptySearches}</Text>
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIconBox}>
+                <Bookmark size={32} color={colors.orange} />
+              </View>
+              <Text style={styles.emptyTitle}>
+                {lang === 'fr' ? 'Aucune recherche enregistrée' : 'No saved searches yet'}
+              </Text>
+              <Text style={styles.emptyText}>
+                {lang === 'fr'
+                  ? 'Enregistrez vos critères de recherche pour relancer vos filtres en un clic.'
+                  : 'Save your search filters to re-run them in one tap.'}
+              </Text>
+              <TouchableOpacity
+                style={styles.ctaBtn}
+                onPress={() => navigation.navigate('MainTabs', { screen: 'SearchTab' })}
+              >
+                <Search size={16} color={colors.white} />
+                <Text style={styles.ctaBtnText}>
+                  {lang === 'fr' ? 'Lancer une recherche' : 'Start a search'}
+                </Text>
+              </TouchableOpacity>
             </View>
           }
         />
@@ -226,8 +269,48 @@ const createStyles = (COLORS: ThemePalette) => ({
   tabActive: { backgroundColor: COLORS.orange },
   tabText: { color: COLORS.muted, fontWeight: '600' as const, fontSize: 13 },
   tabTextActive: { color: COLORS.white, fontWeight: '700' as const },
-  empty: { padding: 32, alignItems: 'center' as const },
-  emptyText: { color: COLORS.muted, fontSize: 14, textAlign: 'center' as const },
+  emptyCard: {
+    marginTop: 24,
+    backgroundColor: COLORS.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 28,
+    alignItems: 'center' as const,
+    gap: 10,
+  },
+  emptyIconBox: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: COLORS.orangeSoft,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    marginBottom: 4,
+  },
+  emptyTitle: {
+    color: COLORS.heading,
+    fontSize: 17,
+    fontWeight: '800' as const,
+    textAlign: 'center' as const,
+  },
+  emptyText: {
+    color: COLORS.muted,
+    fontSize: 13,
+    textAlign: 'center' as const,
+    lineHeight: 19,
+  },
+  ctaBtn: {
+    marginTop: 8,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 8,
+    backgroundColor: COLORS.orange,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  ctaBtnText: { color: COLORS.white, fontSize: 14, fontWeight: '700' as const },
   searchRow: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
