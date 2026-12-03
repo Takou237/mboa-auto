@@ -65,12 +65,14 @@ export function getFuelLabel(fuel: string, lang: Lang): string {
     diesel: { fr: 'Diesel', en: 'Diesel' },
     hybride: { fr: 'Hybride', en: 'Hybrid' },
     electrique: { fr: 'Électrique', en: 'Electric' },
+    autre: { fr: 'Autre carburant', en: 'Other fuel type' },
   };
   return map[fuel]?.[lang] ?? fuel;
 }
 
 export function getTransmissionLabel(trans: string, lang: Lang): string {
   if (trans === 'automatique') return lang === 'fr' ? 'Automatique' : 'Automatic';
+  if (trans === 'semi_automatique') return lang === 'fr' ? 'Semi-automatique' : 'Semi-automatic';
   return lang === 'fr' ? 'Manuelle' : 'Manual';
 }
 
@@ -81,4 +83,46 @@ export function getConditionLabel(cond: string, lang: Lang): string {
     neuf: { fr: 'Neuf (0 km)', en: 'New (0 km)' },
   };
   return map[cond]?.[lang] ?? cond;
+}
+
+export const MOTO_BODY_TYPES: { value: string; fr: string; en: string }[] = [
+  { value: 'chopper_cruiser', fr: 'Chopper / Cruiser', en: 'Chopper/Cruiser' },
+  { value: 'combination_sidecar', fr: 'Side-car / Attelage', en: 'Combination/Sidecar' },
+  { value: 'dirt_bike', fr: 'Dirt Bike', en: 'Dirt Bike' },
+  { value: 'enduro', fr: 'Enduro / Trail', en: 'Enduro/Touring Enduro' },
+  { value: 'lightweight_moto', fr: 'Moto légère (125cc)', en: 'Lightweight Motorcycle/Motorbike' },
+  { value: 'moped', fr: 'Cyclomoteur / Mobylette', en: 'Motor-assisted Bicycle/Small Moped' },
+  { value: 'moto', fr: 'Moto classique', en: 'Motorcycle' },
+  { value: 'naked_bike', fr: 'Naked Bike', en: 'Naked Bike' },
+  { value: 'other_moto', fr: 'Autre type', en: 'Other vehicle type' },
+  { value: 'pocketbike', fr: 'Pocketbike', en: 'Pocketbike' },
+  { value: 'quad', fr: 'Quad', en: 'Quad' },
+  { value: 'racing', fr: 'Compétition / Racing', en: 'Racing' },
+  { value: 'roadster', fr: 'Roadster', en: 'Roadster' },
+  { value: 'rally_cross', fr: 'Rallye / Cross', en: 'Rally/Cross' },
+  { value: 'scooter', fr: 'Scooter', en: 'Scooter' },
+  { value: 'sport_touring', fr: 'Sport-GT', en: 'Sport Touring Motorcycles' },
+  { value: 'super_sport', fr: 'Sportive / Supersport', en: 'Sports/Super Sports Bike' },
+  { value: 'streetfighter', fr: 'Streetfighter', en: 'Streetfighter' },
+  { value: 'super_moto', fr: 'Supermotard', en: 'Super Moto' },
+  { value: 'tourer', fr: 'Routière / Tourer', en: 'Tourer' },
+  { value: 'trike', fr: 'Trike', en: 'Trike' },
+];
+
+export function getBodyTypeLabel(bodyType: string, lang: Lang): string {
+  const map: Record<string, { fr: string; en: string }> = {
+    suv: { fr: 'SUV / 4x4', en: 'SUV / 4x4' },
+    berline: { fr: 'Berline', en: 'Sedan' },
+    pickup: { fr: 'Pick-up', en: 'Pick-up' },
+    citadine: { fr: 'Citadine', en: 'City car' },
+    utilitaire: { fr: 'Utilitaire', en: 'Utility' },
+    coupe: { fr: 'Coupé / Sport', en: 'Coupe / Sport' },
+    break: { fr: 'Break', en: 'Estate / Wagon' },
+    cabriolet: { fr: 'Cabriolet', en: 'Cabriolet / Roadster' },
+    monospace: { fr: 'Monospace', en: 'MPV / Minivan' },
+  };
+  if (map[bodyType]) return map[bodyType][lang];
+  const motoMatch = MOTO_BODY_TYPES.find((m) => m.value === bodyType);
+  if (motoMatch) return motoMatch[lang];
+  return bodyType;
 }

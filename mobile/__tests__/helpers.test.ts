@@ -2,6 +2,7 @@ import { translations } from '../src/i18n/translations';
 import {
   ANDROID_EMULATOR_ORIGIN,
   API_ORIGIN,
+  SECONDARY_API_ORIGIN,
   getActiveApiOrigin,
   getApiOrigins,
   resolveMediaUrl,
@@ -10,6 +11,7 @@ import {
 import {
   formatFcfa,
   formatKm,
+  getBodyTypeLabel,
   getConditionLabel,
   getFuelLabel,
   getPriceRatingInfo,
@@ -55,8 +57,14 @@ describe('format helpers', () => {
   it('returns localized labels for fuel, transmission, condition, and price rating', () => {
     expect(getFuelLabel('essence', 'fr')).toBe('Essence');
     expect(getFuelLabel('essence', 'en')).toBe('Petrol');
+    expect(getFuelLabel('autre', 'en')).toBe('Other fuel type');
     expect(getTransmissionLabel('automatique', 'en')).toBe('Automatic');
+    expect(getTransmissionLabel('semi_automatique', 'en')).toBe('Semi-automatic');
     expect(getConditionLabel('import_europe', 'en')).toBe('Europe Import');
+    expect(getBodyTypeLabel('suv', 'fr')).toBe('SUV / 4x4');
+    expect(getBodyTypeLabel('berline', 'en')).toBe('Sedan');
+    expect(getBodyTypeLabel('enduro', 'en')).toBe('Enduro/Touring Enduro');
+    expect(getBodyTypeLabel('chopper_cruiser', 'fr')).toBe('Chopper / Cruiser');
     expect(getPriceRatingInfo('very_good', 'en').label).toBe('Great price');
   });
 });
@@ -104,6 +112,63 @@ describe('searchFilters helpers', () => {
       'Hybrid / Electric',
     ]);
   });
+
+  it('builds chips for extended technical and exterior filters', () => {
+    const chips = buildActiveFilterChips(
+      {
+        mileage_min: '10000',
+        power_min: '50',
+        power_max: '150',
+        body_type: 'enduro',
+        color: 'Noir',
+        feature: 'GPS',
+      },
+      null,
+      'en',
+      translations.en,
+    );
+    expect(chips.map((c) => c.label)).toEqual([
+      '≥ 10 000 km',
+      '≥ 50 hp',
+      '≤ 150 hp',
+      'Enduro/Touring Enduro',
+      'Color: Noir',
+      'GPS',
+    ]);
+  });
+
+  it('handles multi-model, excluded brand, and variant filter chips', () => {
+    const sampleMeta = {
+      total_active: 1,
+      brands: [
+        {
+          id: 1,
+          name: 'Toyota',
+          slug: 'toyota',
+          logo_url: null,
+          is_popular: true,
+          car_models: [
+            { id: 10, brand_id: 1, name: 'Corolla', slug: 'corolla' },
+            { id: 11, brand_id: 1, name: 'Camry', slug: 'camry' },
+          ],
+        },
+        { id: 7, name: 'BMW', slug: 'bmw', logo_url: null, is_popular: true, car_models: [] },
+      ],
+      cities: [],
+      fuel_types: [],
+      transmissions: [],
+      body_types: [],
+      conditions: [],
+    };
+    const chips = buildActiveFilterChips(
+      { brand_id: '1', car_model_id: '10,11', variant: 'Prado', exclude_brand_id: '7' },
+      sampleMeta,
+      'fr',
+      translations.fr,
+    );
+    expect(chips.map((c) => c.label)).toEqual(['Toyota', 'Corolla, Camry', '≠ BMW', 'Prado']);
+    expect(removeFilterKey({ brand_id: '1', car_model_id: '10', variant: 'Prado' }, 'brand_id')).toEqual({});
+  });
 });
 
 describe('theme resolution', () => {
@@ -139,6 +204,7 @@ describe('API origin & media resolution', () => {
     setActiveApiOrigin(ANDROID_EMULATOR_ORIGIN);
     expect(resolveMediaUrl('/storage/a.jpg')).toBe(`${ANDROID_EMULATOR_ORIGIN}/storage/a.jpg`);
     expect(getApiOrigins()).toContain(API_ORIGIN);
+    expect(getApiOrigins()).toContain(SECONDARY_API_ORIGIN);
     setActiveApiOrigin(API_ORIGIN);
   });
 });

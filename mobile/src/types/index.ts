@@ -54,9 +54,9 @@ export interface Vehicle {
   price_rating: 'very_good' | 'good' | 'fair';
   year: number;
   mileage_km: number;
-  fuel_type: 'essence' | 'diesel' | 'hybride' | 'electrique';
-  transmission: 'manuelle' | 'automatique';
-  body_type: 'berline' | 'suv' | 'pickup' | 'citadine' | 'utilitaire' | 'coupe' | 'moto';
+  fuel_type: 'essence' | 'diesel' | 'hybride' | 'electrique' | 'autre';
+  transmission: 'manuelle' | 'automatique' | 'semi_automatique';
+  body_type: string;
   power_hp: number | null;
   color: string | null;
   condition: 'occasion_cameroun' | 'import_europe' | 'neuf';
@@ -79,7 +79,8 @@ export interface MetaFilters {
   cities: { name: string; count: number }[];
   fuel_types: { value: string; label_fr: string; label_en: string }[];
   transmissions: { value: string; label_fr: string; label_en: string }[];
-  body_types: { value: string; label_fr: string; label_en: string }[];
+  body_types: { value: string; label_fr: string; label_en: string; count?: number }[];
+  moto_body_types?: { value: string; label_fr: string; label_en: string; count?: number }[];
   conditions: { value: string; label_fr: string; label_en: string }[];
 }
 
@@ -87,17 +88,24 @@ export interface VehicleSearchFilters {
   q?: string;
   vehicle_type?: string;
   brand_id?: string;
+  exclude_brand_id?: string;
   car_model_id?: string;
+  exclude_car_model_id?: string;
+  variant?: string;
   price_min?: string;
   price_max?: string;
   year_min?: string;
   year_max?: string;
   mileage_min?: string;
   mileage_max?: string;
+  power_min?: string;
+  power_max?: string;
   fuel_type?: string;
   transmission?: string;
   body_type?: string;
   condition?: string;
+  color?: string;
+  feature?: string;
   city?: string;
   account_type?: string;
   sort?: string;

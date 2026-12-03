@@ -3,6 +3,7 @@ import type { Lang, MetaFilters, VehicleSearchFilters } from '../types';
 import {
   formatFcfa,
   formatKm,
+  getBodyTypeLabel,
   getConditionLabel,
   getFuelLabel,
   getTransmissionLabel,
@@ -33,6 +34,8 @@ export function removeFilterKey(
   delete next[key];
   if (key === 'brand_id') {
     delete next.car_model_id;
+    delete next.exclude_car_model_id;
+    delete next.variant;
   }
   return next;
 }
@@ -68,16 +71,39 @@ export function buildActiveFilterChips(
     chips.push({ key: 'brand_id', label: brand?.name ?? `#${filters.brand_id}` });
 
     if (filters.car_model_id) {
-      const model = brand?.car_models?.find(
-        (m) => String(m.id) === String(filters.car_model_id),
+      const ids = String(filters.car_model_id).split(',').filter(Boolean);
+      const names = ids.map(
+        (id) => brand?.car_models?.find((m) => String(m.id) === id)?.name ?? `#${id}`,
       );
       chips.push({
         key: 'car_model_id',
-        label: model?.name ?? `#${filters.car_model_id}`,
+        label: names.join(', '),
+      });
+    }
+    if (filters.exclude_car_model_id) {
+      const ids = String(filters.exclude_car_model_id).split(',').filter(Boolean);
+      const names = ids.map(
+        (id) => brand?.car_models?.find((m) => String(m.id) === id)?.name ?? `#${id}`,
+      );
+      chips.push({
+        key: 'exclude_car_model_id',
+        label: `≠ ${names.join(', ')}`,
       });
     }
   } else if (filters.car_model_id) {
     chips.push({ key: 'car_model_id', label: `#${filters.car_model_id}` });
+  }
+  if (filters.exclude_brand_id) {
+    const excludedBrand = meta?.brands?.find(
+      (b) => String(b.id) === String(filters.exclude_brand_id),
+    );
+    chips.push({
+      key: 'exclude_brand_id',
+      label: `≠ ${excludedBrand?.name ?? `#${filters.exclude_brand_id}`}`,
+    });
+  }
+  if (filters.variant) {
+    chips.push({ key: 'variant', label: filters.variant });
   }
 
   if (filters.city) {
@@ -95,8 +121,17 @@ export function buildActiveFilterChips(
   if (filters.year_max) {
     chips.push({ key: 'year_max', label: `≤ ${filters.year_max}` });
   }
+  if (filters.mileage_min) {
+    chips.push({ key: 'mileage_min', label: `≥ ${formatKm(Number(filters.mileage_min))}` });
+  }
   if (filters.mileage_max) {
     chips.push({ key: 'mileage_max', label: `≤ ${formatKm(Number(filters.mileage_max))}` });
+  }
+  if (filters.power_min) {
+    chips.push({ key: 'power_min', label: `≥ ${filters.power_min} ${t.detail.hp}` });
+  }
+  if (filters.power_max) {
+    chips.push({ key: 'power_max', label: `≤ ${filters.power_max} ${t.detail.hp}` });
   }
   if (filters.fuel_type) {
     chips.push({ key: 'fuel_type', label: getFuelLabel(filters.fuel_type, lang) });
@@ -108,16 +143,34 @@ export function buildActiveFilterChips(
     });
   }
   if (filters.body_type) {
-    const body = meta?.body_types?.find((b) => b.value === filters.body_type);
+    const body =
+      meta?.body_types?.find((b) => b.value === filters.body_type) ??
+      meta?.moto_body_types?.find((b) => b.value === filters.body_type);
     chips.push({
       key: 'body_type',
-      label: body ? (lang === 'fr' ? body.label_fr : body.label_en) : filters.body_type,
+      label: body
+        ? lang === 'fr'
+          ? body.label_fr
+          : body.label_en
+        : getBodyTypeLabel(filters.body_type, lang),
     });
   }
   if (filters.condition) {
     chips.push({
       key: 'condition',
       label: getConditionLabel(filters.condition, lang),
+    });
+  }
+  if (filters.color) {
+    chips.push({
+      key: 'color',
+      label: `${t.detail.color}: ${filters.color}`,
+    });
+  }
+  if (filters.feature) {
+    chips.push({
+      key: 'feature',
+      label: filters.feature,
     });
   }
   if (filters.account_type) {

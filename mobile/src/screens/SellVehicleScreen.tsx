@@ -16,7 +16,7 @@ import { Camera, ChevronDown, X } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { CAMEROON_NEIGHBORHOODS_BY_CITY, getNeighborhoodsForCity } from '../data/cameroonLocations';
-import { getFuelLabel, getTransmissionLabel } from '../lib/format';
+import { MOTO_BODY_TYPES, getBodyTypeLabel, getFuelLabel, getTransmissionLabel } from '../lib/format';
 import { appendPhotoToFormData, pickPhotos, type PickedPhoto } from '../lib/mediaPicker';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
@@ -133,15 +133,25 @@ export function SellVehicleScreen() {
             label: lang === 'fr' ? tr.label_fr : tr.label_en,
           })),
         };
-      case 'body_type':
+      case 'body_type': {
+        const bodyList =
+          vehicleType === 'moto'
+            ? (meta?.moto_body_types ??
+                MOTO_BODY_TYPES.map((m) => ({
+                  value: m.value,
+                  label_fr: m.fr,
+                  label_en: m.en,
+                })))
+            : (meta?.body_types ?? []);
         return {
-          title: t.search.bodyType,
-          searchable: false,
-          options: (meta?.body_types ?? []).map((b) => ({
+          title: vehicleType === 'moto' ? t.search.vehicleType : t.search.bodyType,
+          searchable: vehicleType === 'moto',
+          options: bodyList.map((b) => ({
             value: b.value,
             label: lang === 'fr' ? b.label_fr : b.label_en,
           })),
         };
+      }
       case 'condition':
         return {
           title: t.search.condition,
@@ -169,7 +179,7 @@ export function SellVehicleScreen() {
       default:
         return { title: '', options: [], searchable: false };
     }
-  }, [picker, meta, filteredBrands, models, lang, city, t]);
+  }, [picker, meta, filteredBrands, models, lang, city, t, vehicleType]);
 
   const handleSubmit = async () => {
     if (!brandId || !modelId || !title.trim() || !priceFcfa || !year || !mileageKm) {
@@ -268,6 +278,7 @@ export function SellVehicleScreen() {
                   };
                   setVehicleType(vt);
                   setBodyType(defaultBody[vt]);
+                  setTransmission(vt === 'moto' ? 'manuelle' : 'automatique');
                   setBrandId('');
                   setModelId('');
                 }}
@@ -369,12 +380,10 @@ export function SellVehicleScreen() {
               style={[styles.selectBox, { flex: 1 }]}
               onPress={() => setPicker('body_type')}
             >
-              <Text style={styles.label}>{t.search.bodyType}</Text>
-              <Text style={styles.selectVal}>
-                {meta?.body_types?.find((b) => b.value === bodyType)?.[
-                  lang === 'fr' ? 'label_fr' : 'label_en'
-                ] || bodyType}
+              <Text style={styles.label}>
+                {vehicleType === 'moto' ? t.search.vehicleType : t.search.bodyType}
               </Text>
+              <Text style={styles.selectVal}>{getBodyTypeLabel(bodyType, lang)}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.selectBox, { flex: 1 }]}
