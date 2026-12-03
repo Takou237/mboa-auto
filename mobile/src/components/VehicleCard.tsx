@@ -96,6 +96,12 @@ export function VehicleCard({
           {vehicle.title}
         </Text>
 
+        {!compact && !!vehicle.description && (
+          <Text style={styles.descriptionSnippet} numberOfLines={1}>
+            {vehicle.description}
+          </Text>
+        )}
+
         <Text style={styles.price}>{formatFcfa(vehicle.price_fcfa)}</Text>
 
         <View style={styles.badgesRow}>
@@ -214,6 +220,10 @@ const createStyles = (colors: ThemePalette) => ({
     fontWeight: '700' as const,
     color: colors.heading,
     lineHeight: 20,
+  },
+  descriptionSnippet: {
+    fontSize: 12,
+    color: colors.muted,
   },
   price: {
     fontSize: 18,

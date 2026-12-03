@@ -1,10 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Dimensions,
   FlatList,
-  Image,
   Linking,
   Modal,
   ScrollView,
@@ -17,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Calendar,
+  Eye,
   Fuel,
   Gauge,
   Heart,
@@ -32,12 +32,15 @@ import {
   ZoomOut,
 } from 'lucide-react-native';
 import { PriceRatingBadge } from '../components/PriceRatingBadge';
+import { SafeImage } from '../components/SafeImage';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { VehicleCard } from '../components/VehicleCard';
+import { useRetryOnAppActive } from '../hooks/useRetryOnAppActive';
 import { resolveMediaUrl } from '../lib/config';
 import {
   formatFcfa,
   formatKm,
+  getBodyTypeLabel,
   getConditionLabel,
   getFuelLabel,
   getTransmissionLabel,
@@ -66,6 +69,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [similar, setSimilar] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIdx, setGalleryIdx] = useState(0);
@@ -78,25 +82,31 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
   const [message, setMessage] = useState(t.detail.defaultInquiry);
   const [sending, setSending] = useState(false);
 
-  useEffect(() => {
+  const loadVehicle = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     setActiveImageIdx(0);
-    vehicleService
-      .getById(vehicleId)
-      .then((res) => {
-        if ('vehicle' in res) {
-          setVehicle(res.vehicle);
-          setSimilar(res.similar ?? []);
-        } else {
-          setVehicle(res);
-          setSimilar([]);
-        }
-      })
-      .catch(() => {
-        Alert.alert(t.common.error, t.common.noResults);
-      })
-      .finally(() => setLoading(false));
-  }, [vehicleId, t.common.error, t.common.noResults]);
+    try {
+      const res = await vehicleService.getById(vehicleId);
+      if ('vehicle' in res) {
+        setVehicle(res.vehicle);
+        setSimilar(res.similar ?? []);
+      } else {
+        setVehicle(res);
+        setSimilar([]);
+      }
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setLoading(false);
+    }
+  }, [vehicleId, t.common.error]);
+
+  useEffect(() => {
+    loadVehicle();
+  }, [loadVehicle]);
+
+  useRetryOnAppActive(Boolean(loadError), loadVehicle, loading);
 
   const isFav = favoriteIds.includes(vehicleId);
 
@@ -150,12 +160,27 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
     }
   };
 
-  if (loading || !vehicle) {
+  if (loading) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
         <ScreenHeader title="" onBack={() => navigation.goBack()} />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.orange} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (loadError || !vehicle) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <ScreenHeader title="" onBack={() => navigation.goBack()} />
+        <View style={styles.errorCenter}>
+          <Text style={styles.errorTitle}>{t.common.error}</Text>
+          <Text style={styles.errorMessage}>{loadError || t.common.noResults}</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={loadVehicle}>
+            <Text style={styles.retryBtnText}>{t.common.retry}</Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
@@ -213,7 +238,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
             }}
             renderItem={({ item, index }) => (
               <TouchableOpacity activeOpacity={0.92} onPress={() => openFullscreenGallery(index)}>
-                <Image source={{ uri: item }} style={styles.galleryImg} resizeMode="cover" />
+                <SafeImage uri={item} style={styles.galleryImg} resizeMode="cover" />
               </TouchableOpacity>
             )}
           />
@@ -237,12 +262,22 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
             <Text style={styles.price}>{formatFcfa(vehicle.price_fcfa)}</Text>
             <PriceRatingBadge rating={vehicle.price_rating} lang={lang} size="md" />
           </View>
-          <View style={styles.locationRow}>
-            <MapPin size={14} color={colors.orange} />
-            <Text style={styles.locationText}>
-              {vehicle.city}
-              {vehicle.neighborhood ? ` • ${vehicle.neighborhood}` : ''}
-            </Text>
+          <View style={styles.metaRow}>
+            <View style={styles.locationRow}>
+              <MapPin size={14} color={colors.orange} />
+              <Text style={styles.locationText}>
+                {vehicle.city}
+                {vehicle.neighborhood ? ` • ${vehicle.neighborhood}` : ''}
+              </Text>
+            </View>
+            {typeof vehicle.views_count === 'number' && (
+              <View style={styles.viewsRow}>
+                <Eye size={14} color={colors.muted} />
+                <Text style={styles.locationText}>
+                  {vehicle.views_count} {t.listings.views}
+                </Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -263,10 +298,28 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               value={getTransmissionLabel(vehicle.transmission, lang)}
             />
           </View>
+          {vehicle.brand?.name ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>{t.detail.make}</Text>
+              <Text style={styles.extraValue}>{vehicle.brand.name}</Text>
+            </View>
+          ) : null}
+          {vehicle.car_model?.name ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>{t.detail.model}</Text>
+              <Text style={styles.extraValue}>{vehicle.car_model.name}</Text>
+            </View>
+          ) : null}
           <View style={styles.extraRow}>
             <Text style={styles.extraLabel}>{t.detail.condition}</Text>
             <Text style={styles.extraValue}>{getConditionLabel(vehicle.condition, lang)}</Text>
           </View>
+          {vehicle.body_type ? (
+            <View style={styles.extraRow}>
+              <Text style={styles.extraLabel}>{t.detail.bodyType}</Text>
+              <Text style={styles.extraValue}>{getBodyTypeLabel(vehicle.body_type, lang)}</Text>
+            </View>
+          ) : null}
           {vehicle.power_hp ? (
             <View style={styles.extraRow}>
               <Text style={styles.extraLabel}>{t.detail.power}</Text>
@@ -324,6 +377,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
                   ? t.detail.dealer
                   : t.detail.privateSeller}{' '}
                 • {vehicle.user?.city || vehicle.city}
+                {vehicle.neighborhood ? ` — ${vehicle.neighborhood}` : ''}
               </Text>
             </View>
           </View>
@@ -429,8 +483,8 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
                     activeOpacity={1}
                     onPress={() => setZoomed((prev) => !prev)}
                   >
-                    <Image
-                      source={{ uri: item }}
+                    <SafeImage
+                      uri={item}
                       style={zoomed ? styles.fsImageZoomed : styles.fsImage}
                       resizeMode="contain"
                     />
@@ -453,7 +507,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
                   onPress={() => selectGalleryThumb(index)}
                   style={[styles.fsThumbWrap, index === galleryIdx && styles.fsThumbActive]}
                 >
-                  <Image source={{ uri: item }} style={styles.fsThumbImg} resizeMode="cover" />
+                  <SafeImage uri={item} style={styles.fsThumbImg} resizeMode="cover" />
                 </TouchableOpacity>
               )}
             />
@@ -537,6 +591,36 @@ function SpecTile({
 const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
   center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const },
+  errorCenter: {
+    flex: 1,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    paddingHorizontal: 28,
+    gap: 10,
+  },
+  errorTitle: {
+    fontSize: 17,
+    fontWeight: '800' as const,
+    color: COLORS.heading,
+  },
+  errorMessage: {
+    fontSize: 13,
+    color: COLORS.muted,
+    textAlign: 'center' as const,
+    lineHeight: 19,
+  },
+  retryBtn: {
+    marginTop: 6,
+    backgroundColor: COLORS.orange,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  retryBtnText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '700' as const,
+  },
   favHeaderBtn: {
     width: 38,
     height: 38,
@@ -589,7 +673,15 @@ const createStyles = (COLORS: ThemePalette) => ({
     gap: 8,
   },
   price: { fontSize: 22, fontWeight: '900' as const, color: COLORS.orange },
+  metaRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    flexWrap: 'wrap' as const,
+    gap: 10,
+  },
   locationRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
+  viewsRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5 },
   locationText: { color: COLORS.muted, fontSize: 13 },
   sectionTitle: { fontSize: 15, fontWeight: '700' as const, color: COLORS.heading },
   specsGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },

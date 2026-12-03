@@ -1,9 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Image,
+  type ImageSourcePropType,
   KeyboardAvoidingView,
   Modal,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   RefreshControl,
   ScrollView,
@@ -26,18 +30,19 @@ import {
   ChevronDown,
   Mail,
   Search,
-  ShieldCheck,
+  // ShieldCheck, // Used by Featured Categories (commented out for now)
   SlidersHorizontal,
   Sparkles,
-  Tag,
+  // Tag, // Used by Featured Categories (commented out for now)
   Truck,
   User as UserIcon,
   X,
-  Zap,
+  // Zap, // Used by Featured Categories (commented out for now)
 } from 'lucide-react-native';
 import { SafeImage } from '../components/SafeImage';
 import { VehicleCard } from '../components/VehicleCard';
 import type { SelectOption } from '../components/SelectModal';
+import { useRetryOnAppActive } from '../hooks/useRetryOnAppActive';
 import { resolveMediaUrl } from '../lib/config';
 import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
@@ -51,11 +56,31 @@ import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Vehicle, VehicleSearchFilters } from '../types';
 
 type NavProp = CompositeNavigationProp<
-  BottomTabNavigationProp<MainTabParamList, 'SearchTab'>,
+  BottomTabNavigationProp<MainTabParamList, 'HomeTab'>,
   NativeStackNavigationProp<RootStackParamList>
 >;
 
 type PickerKind = 'brand' | 'model' | 'price' | 'city' | null;
+
+const FALLBACK_BODY_TYPES = [
+  { value: 'suv', label_fr: 'SUV / 4x4', label_en: 'SUV / 4x4' },
+  { value: 'berline', label_fr: 'Berline', label_en: 'Sedan' },
+  { value: 'pickup', label_fr: 'Pick-up', label_en: 'Pick-up' },
+  { value: 'citadine', label_fr: 'Citadine', label_en: 'City car' },
+  { value: 'utilitaire', label_fr: 'Utilitaire', label_en: 'Utility' },
+  { value: 'coupe', label_fr: 'Coupé / Sport', label_en: 'Coupe / Sport' },
+  { value: 'moto', label_fr: 'Moto', label_en: 'Motorbike' },
+];
+
+const VEHICLE_TYPE_IMAGES: Record<string, ImageSourcePropType> = {
+  suv: require('../assets/vehicle-types/suv.png'),
+  berline: require('../assets/vehicle-types/berline.png'),
+  pickup: require('../assets/vehicle-types/pickup.png'),
+  citadine: require('../assets/vehicle-types/citadine.png'),
+  utilitaire: require('../assets/vehicle-types/utilitaire.png'),
+  coupe: require('../assets/vehicle-types/coupe.png'),
+  moto: require('../assets/vehicle-types/moto.png'),
+};
 
 export function HomeScreen() {
   const navigation = useNavigation<NavProp>();
@@ -97,6 +122,7 @@ export function HomeScreen() {
   const [city, setCity] = useState('');
 
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+  const [quickSearchCount, setQuickSearchCount] = useState<number | null>(null);
   const [pickerKind, setPickerKind] = useState<PickerKind>(null);
   const [pickerQuery, setPickerQuery] = useState('');
 
@@ -105,6 +131,16 @@ export function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const scrolledRef = useRef(false);
+
+  const handleFeedScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = e.nativeEvent.contentOffset.y > 90;
+    if (next !== scrolledRef.current) {
+      scrolledRef.current = next;
+      setIsScrolled(next);
+    }
+  }, []);
 
   const selectedBrand = useMemo(
     () => meta?.brands?.find((b) => String(b.id) === brandId),
@@ -144,19 +180,40 @@ export function HomeScreen() {
     loadHomeData();
   }, [loadHomeData]);
 
+  useRetryOnAppActive(Boolean(loadError), loadHomeData, loading);
+
   const onRefresh = async () => {
     setRefreshing(true);
     await Promise.all([refreshMeta(), loadHomeData()]);
   };
 
-  const buildCurrentFilters = (): VehicleSearchFilters => ({
+  const buildCurrentFilters = useCallback((): VehicleSearchFilters => ({
     ...(keyword.trim() ? { q: keyword.trim() } : {}),
     vehicle_type: vehicleType,
     ...(brandId ? { brand_id: brandId } : {}),
     ...(modelId ? { car_model_id: modelId } : {}),
     ...(priceMax ? { price_max: priceMax } : {}),
     ...(city ? { city } : {}),
-  });
+  }), [keyword, vehicleType, brandId, modelId, priceMax, city]);
+
+  useEffect(() => {
+    if (!quickSearchOpen) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      vehicleService
+        .search(buildCurrentFilters(), 1, 1)
+        .then((res) => {
+          if (!cancelled) setQuickSearchCount(res.total);
+        })
+        .catch(() => {
+          if (!cancelled) setQuickSearchCount(null);
+        });
+    }, 180);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [quickSearchOpen, buildCurrentFilters]);
 
   const handleSearch = () => {
     const filters = buildCurrentFilters();
@@ -198,6 +255,7 @@ export function HomeScreen() {
     };
   }, [keyword, selectedBrand, selectedModel, city, priceMax, priceOptions, t]);
 
+  /* Featured Categories temporarily hidden per user request
   const featuredCategories = useMemo(
     () => [
       {
@@ -225,16 +283,52 @@ export function HomeScreen() {
         filters: { price_max: '5000000' } as VehicleSearchFilters,
       },
       {
+        key: 'new',
+        title: t.home.newCars,
+        subtitle: t.home.catNewSub,
+        icon: Sparkles,
+        bg: '#23324D',
+        iconBg: 'rgba(59,130,246,0.25)',
+        iconColor: '#60A5FA',
+        image:
+          'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=500&q=75',
+        filters: { condition: 'neuf' } as VehicleSearchFilters,
+      },
+      {
         key: 'import',
         title: t.home.europeImport,
         subtitle: t.home.catImportSub,
-        icon: Sparkles,
+        icon: Car,
         bg: '#2D1D16',
         iconBg: 'rgba(250,60,0,0.28)',
         iconColor: '#FB923C',
         image:
           'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=500&q=75',
         filters: { condition: 'import_europe' } as VehicleSearchFilters,
+      },
+      {
+        key: 'moto',
+        title: t.home.motosCat,
+        subtitle: t.home.catMotosSub,
+        icon: Bike,
+        bg: '#272038',
+        iconBg: 'rgba(167,139,250,0.25)',
+        iconColor: '#C4B5FD',
+        image:
+          'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=75',
+        filters: { vehicle_type: 'moto' } as VehicleSearchFilters,
+      },
+      {
+        key: 'pickup',
+        title: t.home.pickupsCat,
+        subtitle: t.home.catPickupsSub,
+        icon: Truck,
+        bg: '#2D251C',
+        iconBg: 'rgba(245,158,11,0.25)',
+        iconColor: '#FBBF24',
+        image:
+          'https://images.unsplash.com/photo-1559416523-140ddc3d238c?auto=format&fit=crop&w=500&q=75',
+        filters: { vehicle_type: 'pickup' } as VehicleSearchFilters,
       },
       {
         key: 'verified',
@@ -251,6 +345,7 @@ export function HomeScreen() {
     ],
     [t],
   );
+  */
 
   const popularCategories = useMemo(
     () => [
@@ -258,20 +353,18 @@ export function HomeScreen() {
         key: 'family',
         title: t.home.popFamily,
         accent: '#23325C',
-        icon: Car,
         image:
           'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=600&q=75',
         pills:
           lang === 'fr'
-            ? ['SUV / 4x4', 'Dès 2014', '5+ places']
-            : ['SUV / 4x4', 'From 2014', '5+ seats'],
+            ? ['SUV / 4x4', 'Dès 2014', '5+ places', '≤ 150 000 km']
+            : ['SUV / 4x4', 'From 2014', '5+ seats', '≤ 150,000 km'],
         filters: { body_type: 'suv', year_min: '2014' } as VehicleSearchFilters,
       },
       {
         key: 'first',
         title: t.home.popFirstCar,
         accent: '#1F3A30',
-        icon: Tag,
         image:
           'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=75',
         pills:
@@ -281,10 +374,25 @@ export function HomeScreen() {
         filters: { price_max: '4500000', mileage_max: '160000' } as VehicleSearchFilters,
       },
       {
+        key: 'premium',
+        title: t.home.popPremium,
+        accent: '#2A2142',
+        image:
+          'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=75',
+        pills:
+          lang === 'fr'
+            ? ['Dès 2018', '≥ 15M FCFA', 'Automatique']
+            : ['From 2018', '≥ 15M FCFA', 'Automatic'],
+        filters: {
+          year_min: '2018',
+          price_min: '15000000',
+          transmission: 'automatique',
+        } as VehicleSearchFilters,
+      },
+      {
         key: 'pickup',
         title: t.home.popPickup,
         accent: '#3B231A',
-        icon: Truck,
         image:
           'https://images.unsplash.com/photo-1559416523-140ddc3d238c?auto=format&fit=crop&w=600&q=75',
         pills:
@@ -296,8 +404,7 @@ export function HomeScreen() {
       {
         key: 'city',
         title: t.home.popCity,
-        accent: '#2A2142',
-        icon: Zap,
+        accent: '#1F3044',
         image:
           'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=75',
         pills:
@@ -309,6 +416,19 @@ export function HomeScreen() {
     ],
     [t, lang],
   );
+
+  const vehicleTypeCards = useMemo(() => {
+    const source = meta?.body_types?.length ? meta.body_types : FALLBACK_BODY_TYPES;
+    return source.map((bt) => {
+      const label = lang === 'fr' ? bt.label_fr : bt.label_en;
+      const count = 'count' in bt && typeof bt.count === 'number' ? bt.count : undefined;
+      return {
+        value: bt.value,
+        label,
+        count,
+      };
+    });
+  }, [meta?.body_types, lang]);
 
   const pickerConfig = useMemo(() => {
     switch (pickerKind) {
@@ -385,10 +505,54 @@ export function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      {/* Fixed Top Navigation Bar (inspired by mobile.de) */}
+      <View style={[styles.topBar, isScrolled && styles.topBarScrolled]}>
+        <View style={styles.logoRow}>
+          <View style={styles.logoMark}>
+            <Text style={styles.logoMarkText}>M</Text>
+          </View>
+          <Text style={styles.logoTitle}>
+            MboaAuto<Text style={{ color: colors.orange }}>.cm</Text>
+          </Text>
+        </View>
+
+        <View style={styles.topActions}>
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={() => (user ? navigation.navigate('Inquiries') : openAuth())}
+          >
+            <Mail size={20} color={colors.heading} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={() => (user ? navigation.navigate('Notifications') : openAuth())}
+          >
+            <Bell size={20} color={colors.heading} />
+            {unreadCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={() => navigation.navigate('AccountTab')}
+          >
+            <UserIcon size={20} color={colors.heading} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
       <ScrollView
         stickyHeaderIndices={[1]}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
+        onScroll={handleFeedScroll}
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -397,49 +561,8 @@ export function HomeScreen() {
           />
         }
       >
-        {/* Child 0: Top Bar + Hero Banner (scrolls away cleanly) */}
+        {/* Child 0: Hero Banner (scrolls away cleanly) */}
         <View>
-          <View style={styles.topBar}>
-            <View style={styles.logoRow}>
-              <View style={styles.logoMark}>
-                <Text style={styles.logoMarkText}>M</Text>
-              </View>
-              <Text style={styles.logoTitle}>
-                MboaAuto<Text style={{ color: colors.orange }}>.cm</Text>
-              </Text>
-            </View>
-
-            <View style={styles.topActions}>
-              <TouchableOpacity
-                style={styles.iconBtn}
-                onPress={() => (user ? navigation.navigate('Inquiries') : openAuth())}
-              >
-                <Mail size={19} color={colors.text} />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.iconBtn}
-                onPress={() => (user ? navigation.navigate('Notifications') : openAuth())}
-              >
-                <Bell size={19} color={colors.text} />
-                {unreadCount > 0 && (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>
-                      {unreadCount > 9 ? '9+' : unreadCount}
-                    </Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.iconBtn}
-                onPress={() => navigation.navigate('AccountTab')}
-              >
-                <UserIcon size={19} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-          </View>
-
           <TouchableOpacity
             activeOpacity={0.92}
             style={styles.heroCard}
@@ -470,6 +593,9 @@ export function HomeScreen() {
             >
               <View style={styles.searchIconWrap}>
                 <Search size={19} color={colors.heading} />
+                <View style={styles.searchSparkleDot}>
+                  <Sparkles size={9} color={colors.orange} />
+                </View>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.stickySearchTitle} numberOfLines={1}>
@@ -496,39 +622,53 @@ export function HomeScreen() {
 
         {/* Child 2: Feed Content */}
         <View>
-          {/* Top DEALS for you */}
-          {dealsList.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <View style={styles.dealsTitleRow}>
-                  <Text style={styles.sectionTitle}>{t.home.topDealsPrefix}</Text>
-                  <View style={styles.dealsBadge}>
-                    <View style={styles.dealsDot} />
-                    <Text style={styles.dealsBadgeText}>{t.home.topDealsBadge}</Text>
-                  </View>
-                  <Text style={styles.sectionTitle}>{t.home.topDealsSuffix}</Text>
+          {/* Top DEALS for you — always visible even while loading or offline */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.dealsTitleRow}>
+                <Text style={styles.sectionTitle}>{t.home.topDealsPrefix}</Text>
+                <View style={styles.dealsBadge}>
+                  <View style={styles.dealsDot} />
+                  <Text style={styles.dealsBadgeText}>{t.home.topDealsBadge}</Text>
                 </View>
-
-                <TouchableOpacity
-                  style={styles.seeAllRow}
-                  onPress={() =>
-                    openCategorySearch(
-                      featuredVehicles.length > 0 ? { featured: '1' } : {},
-                      t.home.featuredTitle,
-                    )
-                  }
-                >
-                  <Text style={styles.seeAll}>{t.common.seeAll}</Text>
-                  <ArrowRight size={15} color={colors.purple} />
-                </TouchableOpacity>
+                <Text style={styles.sectionTitle}>{t.home.topDealsSuffix}</Text>
               </View>
 
+              <TouchableOpacity
+                style={styles.seeAllRow}
+                onPress={() =>
+                  openCategorySearch(
+                    featuredVehicles.length > 0 ? { featured: '1' } : {},
+                    t.home.featuredTitle,
+                  )
+                }
+              >
+                <Text style={styles.seeAll}>{t.common.seeAll}</Text>
+                <ArrowRight size={15} color={colors.purple} />
+              </TouchableOpacity>
+            </View>
+
+            {loading ? (
+              <ActivityIndicator color={colors.orange} style={{ marginVertical: 20 }} />
+            ) : dealsList.length === 0 ? (
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyText}>{t.home.emptyHint}</Text>
+                {loadError ? (
+                  <Text style={styles.emptyErrorDetail}>{loadError}</Text>
+                ) : null}
+                <TouchableOpacity style={styles.retryBtn} onPress={onRefresh}>
+                  <Text style={styles.retryBtnText}>{t.common.retry}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
               <FlatList
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 data={dealsList}
                 keyExtractor={(item) => `deal-${item.id}`}
                 contentContainerStyle={{ paddingHorizontal: 14 }}
+                snapToInterval={274}
+                decelerationRate="fast"
                 renderItem={({ item }) => (
                   <VehicleCard
                     vehicle={item}
@@ -538,8 +678,8 @@ export function HomeScreen() {
                   />
                 )}
               />
-            </View>
-          )}
+            )}
+          </View>
 
           {/* Mboa Guide Promo Card (inspired by mobee Beta) */}
           <View style={styles.adviceBanner}>
@@ -561,7 +701,7 @@ export function HomeScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Featured Categories */}
+          {/* Featured Categories — commented out for now per user request
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>{t.home.featuredCategories}</Text>
@@ -605,6 +745,7 @@ export function HomeScreen() {
               })}
             </ScrollView>
           </View>
+          */}
 
           {/* Popular Categories */}
           <View style={styles.section}>
@@ -629,6 +770,7 @@ export function HomeScreen() {
                       style={styles.popularCatImage}
                       resizeMode="cover"
                     />
+                    <View style={styles.popularCatOverlay} />
                   </View>
                   <View style={styles.popularCatBody}>
                     <Text style={styles.popularCatTitle}>{cat.title}</Text>
@@ -645,36 +787,57 @@ export function HomeScreen() {
             </ScrollView>
           </View>
 
-          {/* Vehicle Types */}
+          {/* Vehicle Types Horizontal Carousel (inspired by mobile.de) */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>{t.home.vehicleTypesTitle}</Text>
             </View>
-            <View style={styles.vehicleTypesGrid}>
-              {VEHICLE_TABS.map((tab) => {
-                const Icon = tab.icon;
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalList}
+            >
+              {vehicleTypeCards.map((item) => {
+                const countLabel =
+                  item.count !== undefined
+                    ? (item.count === 1 ? t.home.offersSingular : t.home.offersPlural).replace(
+                        '{count}',
+                        String(item.count),
+                      )
+                    : undefined;
+                const profileImage =
+                  VEHICLE_TYPE_IMAGES[item.value] ?? VEHICLE_TYPE_IMAGES.berline;
                 return (
                   <TouchableOpacity
-                    key={tab.key}
+                    key={item.value}
                     style={styles.vehicleTypeCard}
                     activeOpacity={0.85}
                     onPress={() =>
-                      openCategorySearch({ vehicle_type: tab.key }, tab.label)
+                      openCategorySearch({ body_type: item.value }, item.label)
                     }
                   >
-                    <View style={styles.vehicleTypeIcon}>
-                      <Icon size={20} color={colors.orange} />
+                    <View style={styles.vehicleTypeVisual}>
+                      <Image
+                        source={profileImage}
+                        style={styles.vehicleTypeImage}
+                        resizeMode="contain"
+                      />
                     </View>
                     <Text style={styles.vehicleTypeLabel} numberOfLines={1}>
-                      {tab.label}
+                      {item.label}
                     </Text>
+                    {countLabel !== undefined && (
+                      <Text style={styles.vehicleTypeCount} numberOfLines={1}>
+                        {countLabel}
+                      </Text>
+                    )}
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
           </View>
 
-          {/* Recent Vehicles Feed */}
+          {/* Recent Vehicles Feed — commented out for now per user request
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>{t.home.recentTitle}</Text>
@@ -712,8 +875,21 @@ export function HomeScreen() {
               </View>
             )}
           </View>
+          */}
         </View>
       </ScrollView>
+
+      {/* Floating Assistant / Mboa Guide Pill (collapses on scroll like mobile.de) */}
+      <TouchableOpacity
+        style={[styles.floatingGuideBtn, isScrolled && styles.floatingGuideBtnCollapsed]}
+        activeOpacity={0.88}
+        onPress={() => navigation.navigate('Advice')}
+      >
+        <Sparkles size={18} color={colors.white} />
+        {!isScrolled && (
+          <Text style={styles.floatingGuideText}>{t.home.assistantBtn}</Text>
+        )}
+      </TouchableOpacity>
 
       {/* Quick Search Modal (mobile.de search experience + inline picker) */}
       <Modal
@@ -945,8 +1121,11 @@ export function HomeScreen() {
                   >
                     <Search size={18} color={colors.white} />
                     <Text style={styles.searchBtnText}>
-                      {meta?.total_active
-                        ? t.home.showCountOffers.replace('{count}', String(meta.total_active))
+                      {(quickSearchCount ?? meta?.total_active) !== undefined
+                        ? t.home.showCountOffers.replace(
+                            '{count}',
+                            String(quickSearchCount ?? meta?.total_active),
+                          )
                         : t.home.showOffers}
                     </Text>
                   </TouchableOpacity>
@@ -978,15 +1157,20 @@ const createStyles = (colors: ThemePalette) => ({
     backgroundColor: colors.bg,
   },
   scroll: {
-    paddingBottom: 28,
+    paddingBottom: 78,
   },
   topBar: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
     paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 10,
+    paddingTop: 8,
+    paddingBottom: 8,
+    backgroundColor: colors.bg,
+  },
+  topBarScrolled: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   logoRow: {
     flexDirection: 'row' as const,
@@ -1136,6 +1320,12 @@ const createStyles = (colors: ThemePalette) => ({
     backgroundColor: colors.inputBg,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
+    position: 'relative' as const,
+  },
+  searchSparkleDot: {
+    position: 'absolute' as const,
+    top: 3,
+    right: 3,
   },
   stickySearchTitle: {
     fontSize: 15,
@@ -1303,29 +1493,38 @@ const createStyles = (colors: ThemePalette) => ({
     fontWeight: '500' as const,
   },
   popularCatCard: {
-    width: 220,
-    borderRadius: 16,
+    width: 244,
+    borderRadius: 18,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden' as const,
   },
   popularCatVisual: {
-    height: 102,
+    height: 132,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     overflow: 'hidden' as const,
+    position: 'relative' as const,
   },
   popularCatImage: {
     width: '100%' as const,
     height: '100%' as const,
   },
+  popularCatOverlay: {
+    position: 'absolute' as const,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 44,
+    backgroundColor: 'rgba(15, 23, 42, 0.34)',
+  },
   popularCatBody: {
-    padding: 12,
-    gap: 8,
+    padding: 13,
+    gap: 9,
   },
   popularCatTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800' as const,
     color: colors.heading,
   },
@@ -1338,8 +1537,8 @@ const createStyles = (colors: ThemePalette) => ({
     backgroundColor: colors.inputBg,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
     borderRadius: 8,
   },
   popularPillText: {
@@ -1347,36 +1546,65 @@ const createStyles = (colors: ThemePalette) => ({
     fontWeight: '600' as const,
     color: colors.textSecondary,
   },
-  vehicleTypesGrid: {
-    flexDirection: 'row' as const,
-    flexWrap: 'wrap' as const,
-    paddingHorizontal: 14,
-    gap: 10,
-  },
   vehicleTypeCard: {
-    width: '48.5%' as const,
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 10,
+    width: 164,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 16,
+    padding: 10,
+    gap: 4,
   },
-  vehicleTypeIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: colors.orangeSoft,
+  vehicleTypeVisual: {
+    height: 76,
+    borderRadius: 12,
+    backgroundColor: colors.inputBg,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
+    overflow: 'hidden' as const,
+    paddingHorizontal: 6,
+    marginBottom: 4,
+  },
+  vehicleTypeImage: {
+    width: '100%' as const,
+    height: 68,
   },
   vehicleTypeLabel: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '700' as const,
+    fontSize: 14,
+    fontWeight: '800' as const,
     color: colors.heading,
+  },
+  vehicleTypeCount: {
+    fontSize: 12,
+    fontWeight: '600' as const,
+    color: colors.muted,
+  },
+  floatingGuideBtn: {
+    position: 'absolute' as const,
+    right: 16,
+    bottom: 14,
+    height: 44,
+    paddingHorizontal: 15,
+    borderRadius: 14,
+    backgroundColor: colors.purple,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 7,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.28,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  floatingGuideBtnCollapsed: {
+    width: 44,
+    paddingHorizontal: 0,
+  },
+  floatingGuideText: {
+    color: colors.white,
+    fontSize: 13,
+    fontWeight: '800' as const,
   },
   emptyBox: {
     marginHorizontal: 14,

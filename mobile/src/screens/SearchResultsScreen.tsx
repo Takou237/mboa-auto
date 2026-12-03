@@ -14,6 +14,7 @@ import { ArrowUpDown, Bookmark, SlidersHorizontal, X } from 'lucide-react-native
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal } from '../components/SelectModal';
 import { VehicleCard } from '../components/VehicleCard';
+import { useRetryOnAppActive } from '../hooks/useRetryOnAppActive';
 import {
   buildActiveFilterChips,
   countActiveFilters,
@@ -85,6 +86,12 @@ export function SearchResultsScreen({ navigation, route }: Props) {
   useEffect(() => {
     fetchResults(1, false);
   }, [fetchResults]);
+
+  const retryResults = useCallback(() => {
+    fetchResults(1, false);
+  }, [fetchResults]);
+
+  useRetryOnAppActive(Boolean(loadError), retryResults, loading);
 
   const handleSaveSearch = async () => {
     if (!token) {
