@@ -21,7 +21,7 @@ export interface CarModel {
   brand_id: number;
   name: string;
   slug: string;
-  vehicle_type?: 'car' | 'pickup' | 'moto' | 'utility';
+  vehicle_type?: 'car' | 'pickup' | 'moto' | 'utility' | 'camper';
 }
 
 export interface Brand {
@@ -47,7 +47,7 @@ export interface Vehicle {
   user_id: number;
   brand_id: number;
   car_model_id: number;
-  vehicle_type: 'car' | 'pickup' | 'moto' | 'utility';
+  vehicle_type: 'car' | 'pickup' | 'moto' | 'utility' | 'camper';
   title: string;
   description: string | null;
   price_fcfa: number;
@@ -81,6 +81,7 @@ export interface MetaFilters {
   transmissions: { value: string; label_fr: string; label_en: string }[];
   body_types: { value: string; label_fr: string; label_en: string; count?: number }[];
   moto_body_types?: { value: string; label_fr: string; label_en: string; count?: number }[];
+  camper_body_types?: { value: string; label_fr: string; label_en: string; count?: number }[];
   conditions: { value: string; label_fr: string; label_en: string }[];
 }
 

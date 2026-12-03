@@ -38,6 +38,20 @@ const MOTO_POPULAR_SLUGS = new Set([
   'harley-davidson',
 ]);
 
+const CAMPER_POPULAR_SLUGS = new Set([
+  'hymer',
+  'hobby',
+  'knaus',
+  'dethleffs',
+  'burstner',
+  'lmc',
+  'weinsberg',
+  'fendt',
+  'volkswagen',
+  'mercedes-benz',
+  'toyota',
+]);
+
 interface MakeModelModalProps {
   visible: boolean;
   brands: Brand[];
@@ -137,7 +151,9 @@ export function MakeModelModal({
     const popular =
       vehicleType === 'moto'
         ? sortedAll.filter((b) => MOTO_POPULAR_SLUGS.has(b.slug))
-        : sortedAll.filter((b) => b.is_popular);
+        : vehicleType === 'camper'
+          ? sortedAll.filter((b) => CAMPER_POPULAR_SLUGS.has(b.slug))
+          : sortedAll.filter((b) => b.is_popular);
     if (popular.length > 0) {
       sections.push({
         title: t.search.topMakes,

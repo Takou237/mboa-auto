@@ -589,7 +589,13 @@ export function HomeScreen() {
             <TouchableOpacity
               style={styles.stickySearchMain}
               activeOpacity={0.85}
-              onPress={() => setQuickSearchOpen(true)}
+              onPress={() =>
+                navigation.navigate('SearchTab', {
+                  initialFilters: {},
+                  focusSearch: true,
+                  focusNonce: Date.now(),
+                })
+              }
             >
               <View style={styles.searchIconWrap}>
                 <Search size={19} color={colors.heading} />
@@ -813,7 +819,12 @@ export function HomeScreen() {
                     style={styles.vehicleTypeCard}
                     activeOpacity={0.85}
                     onPress={() =>
-                      openCategorySearch({ body_type: item.value }, item.label)
+                      openCategorySearch(
+                        item.value === 'moto'
+                          ? { vehicle_type: 'moto' }
+                          : { body_type: item.value },
+                        item.label,
+                      )
                     }
                   >
                     <View style={styles.vehicleTypeVisual}>

@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   LayoutAnimation,
   Platform,
   ScrollView,
@@ -15,8 +16,8 @@ import { type RouteProp, useNavigation, useRoute } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   ArrowLeft,
+  ArrowRight,
   Building2,
-  Bus,
   CalendarCheck,
   Car,
   Check,
@@ -30,18 +31,20 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
-  Truck,
+  Umbrella,
   Wrench,
   X,
-  Zap,
 } from 'lucide-react-native';
 import { SvgXml } from 'react-native-svg';
 import { BrandLogo } from '../components/BrandLogo';
 import { MakeModelModal, type MakeModelSelection } from '../components/MakeModelModal';
 import { MoreFiltersModal } from '../components/MoreFiltersModal';
 import { RangeSlider } from '../components/RangeSlider';
+import { SafeImage } from '../components/SafeImage';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
+import { resolveMediaUrl } from '../lib/config';
 import {
+  CAMPER_BODY_TYPES,
   MOTO_BODY_TYPES,
   formatFcfa,
   formatKm,
@@ -56,7 +59,7 @@ import { vehicleService } from '../services/vehicleService';
 import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { VehicleSearchFilters } from '../types';
+import type { Vehicle, VehicleSearchFilters } from '../types';
 
 if (
   Platform.OS === 'android' &&
@@ -89,6 +92,16 @@ const MOTO_POPULAR_SLUGS = [
   'ducati',
   'harley-davidson',
 ];
+const CAMPER_POPULAR_SLUGS = [
+  'hobby',
+  'fendt',
+  'knaus',
+  'dethleffs',
+  'burstner',
+  'lmc',
+  'weinsberg',
+  'hymer',
+];
 const YEAR_MIN = 1990;
 const YEAR_MAX = 2026;
 const MILEAGE_MAX = 300000;
@@ -103,8 +116,15 @@ const MOTO_POWER_MAX = 250;
 const HELMET_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M4 13a8 8 0 0 1 16 0v3a2 2 0 0 1-2 2h-3.5l-2.5 2H6a2 2 0 0 1-2-2v-5Z"/><path d="M12 10h7.4a6 6 0 0 1 .6 3v1h-7a2 2 0 0 1-2-2v-1a1 1 0 0 1 1-1Z"/></svg>';
 
+const CAMPER_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M2 16V7a2 2 0 0 1 2-2h11.5a2 2 0 0 1 1.7.97L19 9h2a1.5 1.5 0 0 1 1.5 1.5V16a1 1 0 0 1-1 1h-1.5"/><path d="M9.5 17h5"/><path d="M2 17h2.5"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/><rect x="5" y="8" width="4" height="3.5" rx="0.6"/><path d="M13 8v4h4.5"/></svg>';
+
 function HelmetIcon({ size = 19, color = '#94A3B8' }: { size?: number; color?: string }) {
   return <SvgXml xml={HELMET_SVG.replace(/__COLOR__/g, color)} width={size} height={size} />;
+}
+
+function CamperIcon({ size = 22, color = '#94A3B8' }: { size?: number; color?: string }) {
+  return <SvgXml xml={CAMPER_SVG.replace(/__COLOR__/g, color)} width={size} height={size} />;
 }
 
 const FALLBACK_FUELS = [
@@ -121,6 +141,24 @@ const FALLBACK_TRANSMISSIONS = [
   { value: 'semi_automatique', label_fr: 'Semi-automatique', label_en: 'Semi-automatic' },
 ];
 
+const QUICK_SEARCH_SUGGESTIONS = [
+  'Toyota RAV4',
+  'Hymer',
+  'Minibus',
+  'BMW',
+  'Douala',
+  'Yaoundé',
+  'Diesel',
+  'Automatique',
+];
+
+function normalizeSearchText(str: string): string {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 export function DetailedSearchScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<DetailedRoute>();
@@ -131,18 +169,29 @@ export function DetailedSearchScreen() {
 
   const initialFilters =
     route.params && 'initialFilters' in route.params ? route.params.initialFilters : undefined;
+  const focusSearch =
+    route.params && 'focusSearch' in route.params ? route.params.focusSearch : undefined;
+  const focusNonce =
+    route.params && 'focusNonce' in route.params ? route.params.focusNonce : undefined;
   const isStackScreen = route.name === 'DetailedSearch' && navigation.canGoBack();
 
+  const searchInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [filters, setFilters] = useState<VehicleSearchFilters>(initialFilters ?? {});
+  const [searchFocused, setSearchFocused] = useState(Boolean(focusSearch));
+  const [previewVehicles, setPreviewVehicles] = useState<Vehicle[]>([]);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewRetryTick, setPreviewRetryTick] = useState(0);
   const [expanded, setExpanded] = useState<SectionKey | null>(null);
   const [picker, setPicker] = useState<PickerKind>(null);
   const [makeModelOpen, setMakeModelOpen] = useState(false);
   const [makeModelStartBrandId, setMakeModelStartBrandId] = useState<string | undefined>(undefined);
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
-  const [showAllMotoTypes, setShowAllMotoTypes] = useState(false);
+  const [showAllSubtypes, setShowAllSubtypes] = useState(false);
   const [liveCount, setLiveCount] = useState<number | null>(meta?.total_active ?? null);
 
   const isMoto = filters.vehicle_type === 'moto';
+  const isCamper = filters.vehicle_type === 'camper';
 
   useEffect(() => {
     if (!meta) {
@@ -154,25 +203,59 @@ export function DetailedSearchScreen() {
     if (initialFilters) {
       setFilters(initialFilters);
     }
-  }, [initialFilters]);
+  }, [initialFilters, focusNonce]);
+
+  useEffect(() => {
+    if (!focusSearch) return;
+    setSearchFocused(true);
+    const timer = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [focusSearch, focusNonce]);
 
   useEffect(() => {
     let cancelled = false;
+    const query = filters.q?.trim() ?? '';
+    if (searchFocused && query.length > 0) {
+      setPreviewLoading(true);
+      setPreviewError(null);
+    } else if (!query) {
+      setPreviewVehicles([]);
+      setPreviewError(null);
+      setPreviewLoading(false);
+    }
+
     const timer = setTimeout(() => {
       vehicleService
-        .search(filters, 1, 1)
+        .search(filters, 1, searchFocused && query.length > 0 ? 4 : 1)
         .then((res) => {
-          if (!cancelled) setLiveCount(res.total);
+          if (cancelled) return;
+          setLiveCount(res.total);
+          setPreviewError(null);
+          if (searchFocused && query.length > 0) {
+            setPreviewVehicles(res.data ?? []);
+          }
         })
-        .catch(() => {
-          if (!cancelled) setLiveCount(null);
+        .catch((err) => {
+          if (cancelled) return;
+          setLiveCount(null);
+          if (searchFocused && query.length > 0) {
+            setPreviewVehicles([]);
+            setPreviewError(
+              err instanceof Error ? err.message : t.common.error,
+            );
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setPreviewLoading(false);
         });
     }, 220);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [filters]);
+  }, [filters, searchFocused, previewRetryTick, t.common.error]);
 
   const toggleSection = (key: SectionKey) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -250,30 +333,48 @@ export function DetailedSearchScreen() {
         .filter((b) => (b.car_models ?? []).some((m) => m.vehicle_type === 'moto'))
         .slice(0, 8);
     }
+    if (isCamper) {
+      const bySlug = new Map(all.map((b) => [b.slug, b]));
+      const orderedCamper = CAMPER_POPULAR_SLUGS.map((slug) => bySlug.get(slug)).filter(
+        (b): b is NonNullable<typeof b> => Boolean(b),
+      );
+      if (orderedCamper.length >= 4) return orderedCamper.slice(0, 8);
+      return all
+        .filter((b) => (b.car_models ?? []).some((m) => m.vehicle_type === 'camper'))
+        .slice(0, 8);
+    }
     const pop = all.filter((b) => b.is_popular);
     return (pop.length >= 4 ? pop : all).slice(0, 8);
-  }, [meta?.brands, isMoto]);
+  }, [meta?.brands, isMoto, isCamper]);
 
   const fuelOptions = useMemo(() => {
     const raw = meta?.fuel_types?.length ? meta.fuel_types : FALLBACK_FUELS;
-    return isMoto
-      ? raw.filter((f) => f.value !== 'hybride')
-      : raw.filter((f) => f.value !== 'autre');
-  }, [meta?.fuel_types, isMoto]);
+    if (isMoto) return raw.filter((f) => f.value !== 'hybride');
+    if (isCamper) return raw;
+    return raw.filter((f) => f.value !== 'autre');
+  }, [meta?.fuel_types, isMoto, isCamper]);
 
   const transmissionOptions = useMemo(() => {
     const raw = meta?.transmissions?.length ? meta.transmissions : FALLBACK_TRANSMISSIONS;
-    return isMoto ? raw : raw.filter((tr) => tr.value !== 'semi_automatique');
-  }, [meta?.transmissions, isMoto]);
+    return isMoto || isCamper ? raw : raw.filter((tr) => tr.value !== 'semi_automatique');
+  }, [meta?.transmissions, isMoto, isCamper]);
 
-  const motoBodyTypeOptions = useMemo(() => {
+  const subBodyTypeOptions = useMemo(() => {
+    if (isCamper) {
+      if (meta?.camper_body_types?.length) return meta.camper_body_types;
+      return CAMPER_BODY_TYPES.map((c) => ({
+        value: c.value,
+        label_fr: c.fr,
+        label_en: c.en,
+      }));
+    }
     if (meta?.moto_body_types?.length) return meta.moto_body_types;
     return MOTO_BODY_TYPES.map((m) => ({
       value: m.value,
       label_fr: m.fr,
       label_en: m.en,
     }));
-  }, [meta?.moto_body_types]);
+  }, [isCamper, meta?.camper_body_types, meta?.moto_body_types]);
 
   const pickerConfig = useMemo((): {
     title: string;
@@ -296,35 +397,27 @@ export function DetailedSearchScreen() {
 
   const extraFiltersCount = useMemo(() => {
     let count = 0;
-    if (!isMoto && filters.body_type) count += 1;
+    if (!isMoto && !isCamper && filters.body_type) count += 1;
     if (filters.condition) count += 1;
     if (filters.color) count += 1;
     if (filters.feature) count += 1;
     if (filters.verified === '1') count += 1;
     return count;
-  }, [filters, isMoto]);
+  }, [filters, isMoto, isCamper]);
 
   const categoryTabs = useMemo(
     () => [
       { key: 'car', icon: Car, active: filters.vehicle_type === 'car' },
       { key: 'moto', icon: Motorbike, active: filters.vehicle_type === 'moto' },
-      { key: 'ev', icon: Zap, active: filters.ev === '1' },
-      { key: 'pickup', icon: Truck, active: filters.vehicle_type === 'pickup' },
-      { key: 'utility', icon: Bus, active: filters.vehicle_type === 'utility' },
+      { key: 'camper', icon: CamperIcon, active: filters.vehicle_type === 'camper' },
     ],
-    [filters.vehicle_type, filters.ev],
+    [filters.vehicle_type],
   );
 
   const handleCategoryTabPress = (key: string) => {
-    if (key === 'ev') {
-      setFilters((prev) => ({
-        ...prev,
-        ev: prev.ev === '1' ? undefined : '1',
-      }));
-      return;
-    }
+    const nextType = filters.vehicle_type === key ? undefined : key;
+    setShowAllSubtypes(false);
     setFilters((prev) => {
-      const nextType = prev.vehicle_type === key ? undefined : key;
       const switchedMotoBoundary =
         (prev.vehicle_type === 'moto') !== (nextType === 'moto');
       return {
@@ -346,10 +439,66 @@ export function DetailedSearchScreen() {
           : {}),
       };
     });
-    if (expanded === 'vehicleType' && (key !== 'moto' || filters.vehicle_type === 'moto')) {
+    if (expanded === 'vehicleType' && nextType !== 'moto' && nextType !== 'camper') {
       setExpanded(null);
     }
   };
+
+  const hasOtherFilters = useMemo(
+    () =>
+      Object.entries(filters).some(
+        ([k, v]) =>
+          k !== 'q' &&
+          k !== 'sort' &&
+          v !== undefined &&
+          v !== null &&
+          String(v).trim() !== '',
+      ),
+    [filters],
+  );
+
+  const quickSearchMatches = useMemo(() => {
+    const q = normalizeSearchText((filters.q ?? '').trim());
+    if (!q) {
+      return { brands: [], models: [], cities: [] };
+    }
+    const allBrands = meta?.brands ?? [];
+    const brands = allBrands
+      .filter((b) => {
+        if (!normalizeSearchText(b.name).includes(q)) return false;
+        if (!filters.vehicle_type) return true;
+        return (b.car_models ?? []).some(
+          (m) => !m.vehicle_type || m.vehicle_type === filters.vehicle_type,
+        );
+      })
+      .slice(0, 4);
+
+    const models: { brandId: string; brandName: string; modelId: string; modelName: string }[] = [];
+    for (const b of allBrands) {
+      for (const m of b.car_models ?? []) {
+        if (filters.vehicle_type && m.vehicle_type && m.vehicle_type !== filters.vehicle_type) {
+          continue;
+        }
+        const combined = normalizeSearchText(`${b.name} ${m.name}`);
+        if (normalizeSearchText(m.name).includes(q) || combined.includes(q)) {
+          models.push({
+            brandId: String(b.id),
+            brandName: b.name,
+            modelId: String(m.id),
+            modelName: m.name,
+          });
+          if (models.length >= 4) break;
+        }
+      }
+      if (models.length >= 4) break;
+    }
+
+    const cities = (meta?.cities ?? [])
+      .filter((c) => c.count > 0 && normalizeSearchText(c.name).includes(q))
+      .slice(0, 3);
+
+    return { brands, models, cities };
+  }, [filters.q, filters.vehicle_type, meta?.brands, meta?.cities]);
 
   // Summary chips for collapsed accordion cards
   const makeModelSummary = useMemo(() => {
@@ -439,7 +588,16 @@ export function DetailedSearchScreen() {
         )
       : t.search.showOffers;
 
-  const openResults = () => navigation.navigate('SearchResults', { filters });
+  const openResults = () => {
+    Keyboard.dismiss();
+    setSearchFocused(false);
+    navigation.navigate('SearchResults', { filters });
+  };
+
+  const closeSearchPanel = () => {
+    Keyboard.dismiss();
+    setSearchFocused(false);
+  };
 
   const renderSectionHeader = (
     key: SectionKey,
@@ -502,13 +660,15 @@ export function DetailedSearchScreen() {
           </TouchableOpacity>
         )}
 
-        <View style={styles.searchPill}>
+        <View style={[styles.searchPill, searchFocused && styles.searchPillFocused]}>
           <View style={styles.searchIconWrap}>
-            <Search size={18} color={colors.muted} />
-            <Sparkles size={9} color={colors.muted} style={styles.sparkleMini} />
+            <Search size={18} color={searchFocused ? colors.orange : colors.muted} />
+            <Sparkles size={9} color={colors.orange} style={styles.sparkleMini} />
           </View>
           <TextInput
+            ref={searchInputRef}
             value={filters.q ?? ''}
+            onFocus={() => setSearchFocused(true)}
             onChangeText={(val) => updateField('q', val)}
             placeholder={t.search.searchAnything}
             placeholderTextColor={colors.muted}
@@ -517,8 +677,23 @@ export function DetailedSearchScreen() {
             onSubmitEditing={openResults}
           />
           {Boolean(filters.q) && (
-            <TouchableOpacity onPress={() => updateField('q', '')} hitSlop={8}>
+            <TouchableOpacity
+              onPress={() => {
+                updateField('q', '');
+                searchInputRef.current?.focus();
+              }}
+              hitSlop={8}
+            >
               <X size={16} color={colors.muted} />
+            </TouchableOpacity>
+          )}
+          {Boolean(filters.q?.trim()) && (
+            <TouchableOpacity
+              style={styles.searchGoBtn}
+              onPress={openResults}
+              hitSlop={6}
+            >
+              <ArrowRight size={15} color={colors.white} />
             </TouchableOpacity>
           )}
         </View>
@@ -528,7 +703,7 @@ export function DetailedSearchScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* 5-Tab Vehicle Category Strip */}
+      {/* 3-Tab Vehicle Category Strip */}
       <View style={styles.categoryTabBar}>
         {categoryTabs.map((tab) => {
           const IconComp = tab.icon;
@@ -547,12 +722,187 @@ export function DetailedSearchScreen() {
         })}
       </View>
 
-      {/* Accordion Sections List */}
+      {/* Accordion Sections List (plus live search panel when search bar is focused) */}
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {searchFocused && (
+          <View style={styles.searchPanel}>
+            <View style={styles.searchPanelHeader}>
+              <Text style={styles.searchPanelTitle}>
+                {filters.q?.trim()
+                  ? t.search.matchingListings
+                  : t.search.quickSuggestions}
+              </Text>
+              <TouchableOpacity onPress={closeSearchPanel} hitSlop={8}>
+                <Text style={styles.searchPanelClose}>{t.common.close}</Text>
+              </TouchableOpacity>
+            </View>
+
+            {!filters.q?.trim() ? (
+              <View style={styles.pillWrap}>
+                {QUICK_SEARCH_SUGGESTIONS.map((term) => (
+                  <TouchableOpacity
+                    key={term}
+                    style={styles.filterPill}
+                    onPress={() => updateField('q', term)}
+                  >
+                    <Text style={styles.filterPillText}>{term}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : (
+              <View style={styles.searchPanelBody}>
+                {(quickSearchMatches.brands.length > 0 ||
+                  quickSearchMatches.models.length > 0 ||
+                  quickSearchMatches.cities.length > 0) && (
+                  <View style={styles.searchSuggestBlock}>
+                    <Text style={styles.searchSubLabel}>
+                      {t.search.matchingMakesModels}
+                    </Text>
+                    <View style={styles.pillWrap}>
+                      {quickSearchMatches.brands.map((b) => (
+                        <TouchableOpacity
+                          key={`sb-${b.id}`}
+                          style={styles.suggestChip}
+                          onPress={() => {
+                            setFilters((prev) => ({
+                              ...prev,
+                              q: undefined,
+                              brand_id: String(b.id),
+                              car_model_id: undefined,
+                            }));
+                            closeSearchPanel();
+                          }}
+                        >
+                          <Text style={styles.suggestChipText}>{b.name}</Text>
+                        </TouchableOpacity>
+                      ))}
+                      {quickSearchMatches.models.map((m) => (
+                        <TouchableOpacity
+                          key={`sm-${m.brandId}-${m.modelId}`}
+                          style={styles.suggestChip}
+                          onPress={() => {
+                            setFilters((prev) => ({
+                              ...prev,
+                              q: undefined,
+                              brand_id: m.brandId,
+                              car_model_id: m.modelId,
+                            }));
+                            closeSearchPanel();
+                          }}
+                        >
+                          <Text style={styles.suggestChipText}>
+                            {m.brandName} {m.modelName}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                      {quickSearchMatches.cities.map((c) => (
+                        <TouchableOpacity
+                          key={`sc-${c.name}`}
+                          style={styles.suggestChip}
+                          onPress={() => {
+                            setFilters((prev) => ({
+                              ...prev,
+                              q: undefined,
+                              city: c.name,
+                            }));
+                            closeSearchPanel();
+                          }}
+                        >
+                          <MapPin size={12} color={colors.purple} />
+                          <Text style={styles.suggestChipText}>
+                            {c.name} ({c.count})
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                )}
+
+                {previewLoading ? (
+                  <ActivityIndicator
+                    color={colors.orange}
+                    style={styles.previewLoader}
+                  />
+                ) : previewError ? (
+                  <View style={styles.previewErrorBox}>
+                    <Text style={styles.previewEmpty}>{previewError}</Text>
+                    <TouchableOpacity
+                      style={styles.previewRetryBtn}
+                      onPress={() => setPreviewRetryTick((n) => n + 1)}
+                    >
+                      <Text style={styles.previewRetryText}>{t.common.retry}</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : previewVehicles.length > 0 ? (
+                  <View style={styles.previewList}>
+                    {previewVehicles.map((v) => {
+                      const img = v.images?.[0]?.path;
+                      return (
+                        <TouchableOpacity
+                          key={`pv-${v.id}`}
+                          style={styles.previewRow}
+                          activeOpacity={0.8}
+                          onPress={() => {
+                            closeSearchPanel();
+                            navigation.navigate('VehicleDetail', { vehicleId: v.id });
+                          }}
+                        >
+                          <SafeImage
+                            uri={resolveMediaUrl(img)}
+                            style={styles.previewThumb}
+                            resizeMode="cover"
+                          />
+                          <View style={styles.previewInfoCol}>
+                            <Text style={styles.previewTitle} numberOfLines={1}>
+                              {v.title}
+                            </Text>
+                            <Text style={styles.previewMeta} numberOfLines={1}>
+                              {v.year} • {v.city} • {formatFcfa(v.price_fcfa)}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                ) : (
+                  <View style={styles.previewErrorBox}>
+                    <Text style={styles.previewEmpty}>{t.search.emptyTitle}</Text>
+                    {hasOtherFilters && (
+                      <TouchableOpacity
+                        style={styles.previewRetryBtn}
+                        onPress={() =>
+                          setFilters((prev) => ({ q: prev.q }))
+                        }
+                      >
+                        <Text style={styles.previewRetryText}>
+                          {t.common.resetFilters}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+
+                <TouchableOpacity
+                  style={styles.searchSubmitRow}
+                  onPress={openResults}
+                >
+                  <Search size={15} color={colors.white} />
+                  <Text style={styles.searchSubmitRowText} numberOfLines={1}>
+                    {t.search.seeAllResultsFor.replace(
+                      '{query}',
+                      filters.q.trim(),
+                    )}
+                    {liveCount !== null ? ` (${liveCount})` : ''}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        )}
         {/* 1. Make & Model */}
         <View style={styles.accCard}>
           {renderSectionHeader(
@@ -637,24 +987,24 @@ export function DetailedSearchScreen() {
           )}
         </View>
 
-        {/* 1b. Vehicle type (Motorcycle sub-types) */}
-        {isMoto && (
+        {/* 1b. Vehicle type (Motorcycle & Camper/Minibus sub-types) */}
+        {(isMoto || isCamper) && (
           <View style={styles.accCard}>
             {renderSectionHeader(
               'vehicleType',
               t.search.vehicleType,
               t.search.any,
               vehicleTypeSummary,
-              HelmetIcon,
+              isMoto ? HelmetIcon : Umbrella,
             )}
             {expanded === 'vehicleType' && (
               <View style={styles.accBody}>
                 <View style={styles.pillSection}>
                   <Text style={styles.rangeLabel}>{t.search.vehicleType}</Text>
                   <View style={styles.pillWrap}>
-                    {(showAllMotoTypes
-                      ? motoBodyTypeOptions
-                      : motoBodyTypeOptions.slice(0, 5)
+                    {(showAllSubtypes
+                      ? subBodyTypeOptions
+                      : subBodyTypeOptions.slice(0, 5)
                     ).map((bt) => {
                       const active = filters.body_type === bt.value;
                       return (
@@ -678,10 +1028,10 @@ export function DetailedSearchScreen() {
                     })}
                     <TouchableOpacity
                       style={styles.showAllInlineBtn}
-                      onPress={() => setShowAllMotoTypes((prev) => !prev)}
+                      onPress={() => setShowAllSubtypes((prev) => !prev)}
                     >
                       <Text style={styles.showAllInlineText}>
-                        {showAllMotoTypes ? t.search.showLess : t.search.showAll}
+                        {showAllSubtypes ? t.search.showLess : t.search.showAll}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -1724,6 +2074,140 @@ const createStyles = (colors: ThemePalette) => ({
   showOffersText: {
     color: colors.white,
     fontSize: 14,
+    fontWeight: '800' as const,
+  },
+  searchPillFocused: {
+    borderColor: colors.orange,
+  },
+  searchGoBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.orange,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  searchPanel: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 18,
+    padding: 14,
+    gap: 10,
+  },
+  searchPanelHeader: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+  },
+  searchPanelTitle: {
+    fontSize: 13,
+    fontWeight: '800' as const,
+    color: colors.heading,
+  },
+  searchPanelClose: {
+    fontSize: 12,
+    fontWeight: '700' as const,
+    color: colors.orange,
+  },
+  searchPanelBody: {
+    gap: 10,
+  },
+  searchSuggestBlock: {
+    gap: 6,
+  },
+  searchSubLabel: {
+    fontSize: 11,
+    fontWeight: '700' as const,
+    color: colors.muted,
+    textTransform: 'uppercase' as const,
+    letterSpacing: 0.4,
+  },
+  suggestChip: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.purple,
+    backgroundColor: colors.purpleSoft,
+  },
+  suggestChipText: {
+    fontSize: 12,
+    fontWeight: '700' as const,
+    color: colors.heading,
+  },
+  previewList: {
+    gap: 8,
+  },
+  previewRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 10,
+    paddingVertical: 6,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  previewThumb: {
+    width: 58,
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: colors.inputBg,
+  },
+  previewInfoCol: {
+    flex: 1,
+    gap: 2,
+  },
+  previewLoader: {
+    marginVertical: 10,
+  },
+  previewTitle: {
+    fontSize: 13,
+    fontWeight: '700' as const,
+    color: colors.heading,
+  },
+  previewMeta: {
+    fontSize: 12,
+    color: colors.muted,
+    fontWeight: '500' as const,
+  },
+  previewEmpty: {
+    fontSize: 13,
+    color: colors.muted,
+    paddingVertical: 6,
+  },
+  previewErrorBox: {
+    gap: 8,
+    paddingVertical: 4,
+  },
+  previewRetryBtn: {
+    alignSelf: 'flex-start' as const,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.orange,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  previewRetryText: {
+    fontSize: 12,
+    fontWeight: '700' as const,
+    color: colors.orange,
+  },
+  searchSubmitRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    backgroundColor: colors.orange,
+    borderRadius: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+  },
+  searchSubmitRowText: {
+    color: colors.white,
+    fontSize: 13,
     fontWeight: '800' as const,
   },
 });

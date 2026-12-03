@@ -27,6 +27,14 @@ class MetaController extends Controller
             ->groupBy('body_type')
             ->pluck('total', 'body_type');
 
+        // Motorcycles use specific body_type subtypes (enduro, scooter, etc.) with vehicle_type = 'moto'.
+        $motoCount = Vehicle::where('status', 'active')
+            ->where(function ($q) {
+                $q->where('vehicle_type', 'moto')
+                    ->orWhere('body_type', 'moto');
+            })
+            ->count();
+
         $cities = [
             'Douala',
             'Yaoundé',
@@ -111,7 +119,9 @@ class MetaController extends Controller
                 ['value' => 'moto', 'label_fr' => 'Moto', 'label_en' => 'Motorbike'],
             ])->map(fn ($bt) => [
                 ...$bt,
-                'count' => (int) ($bodyTypeCounts[$bt['value']] ?? 0),
+                'count' => $bt['value'] === 'moto'
+                    ? $motoCount
+                    : (int) ($bodyTypeCounts[$bt['value']] ?? 0),
             ]),
             'moto_body_types' => collect([
                 ['value' => 'chopper_cruiser', 'label_fr' => 'Chopper / Cruiser', 'label_en' => 'Chopper/Cruiser'],
@@ -135,6 +145,22 @@ class MetaController extends Controller
                 ['value' => 'super_moto', 'label_fr' => 'Supermotard', 'label_en' => 'Super Moto'],
                 ['value' => 'tourer', 'label_fr' => 'Routière / Tourer', 'label_en' => 'Tourer'],
                 ['value' => 'trike', 'label_fr' => 'Trike', 'label_en' => 'Trike'],
+            ])->map(fn ($bt) => [
+                ...$bt,
+                'count' => (int) ($bodyTypeCounts[$bt['value']] ?? 0),
+            ]),
+            'camper_body_types' => collect([
+                ['value' => 'alcoves', 'label_fr' => 'Capucine', 'label_en' => 'Alcoves'],
+                ['value' => 'integrated', 'label_fr' => 'Intégral', 'label_en' => 'Integrated'],
+                ['value' => 'camper_van', 'label_fr' => 'Fourgon aménagé / Van', 'label_en' => 'Van'],
+                ['value' => 'mobile_home', 'label_fr' => 'Camping-car / Mobil-home', 'label_en' => 'Mobile Home'],
+                ['value' => 'partly_integrated', 'label_fr' => 'Profilé', 'label_en' => 'Partly Integrated'],
+                ['value' => 'cabin', 'label_fr' => 'Cellule / Cabine', 'label_en' => 'Cabin'],
+                ['value' => 'motorhome_other', 'label_fr' => 'Camping-car, autre', 'label_en' => 'Motor Homes, Other'],
+                ['value' => 'motorhome_pickup', 'label_fr' => 'Camping-car / Pick-up', 'label_en' => 'Motor Homes/Pickup'],
+                ['value' => 'caravan', 'label_fr' => 'Caravane', 'label_en' => 'Caravan'],
+                ['value' => 'minibus', 'label_fr' => 'Minibus / Transport', 'label_en' => 'Minibus'],
+                ['value' => 'other_camper', 'label_fr' => 'Autre type', 'label_en' => 'Other vehicle type'],
             ])->map(fn ($bt) => [
                 ...$bt,
                 'count' => (int) ($bodyTypeCounts[$bt['value']] ?? 0),

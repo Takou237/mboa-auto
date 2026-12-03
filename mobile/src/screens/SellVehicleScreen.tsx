@@ -16,7 +16,13 @@ import { Camera, ChevronDown, X } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { CAMEROON_NEIGHBORHOODS_BY_CITY, getNeighborhoodsForCity } from '../data/cameroonLocations';
-import { MOTO_BODY_TYPES, getBodyTypeLabel, getFuelLabel, getTransmissionLabel } from '../lib/format';
+import {
+  CAMPER_BODY_TYPES,
+  MOTO_BODY_TYPES,
+  getBodyTypeLabel,
+  getFuelLabel,
+  getTransmissionLabel,
+} from '../lib/format';
 import { appendPhotoToFormData, pickPhotos, type PickedPhoto } from '../lib/mediaPicker';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
@@ -48,7 +54,7 @@ export function SellVehicleScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
-  const [vehicleType, setVehicleType] = useState<'car' | 'pickup' | 'moto' | 'utility'>('car');
+  const [vehicleType, setVehicleType] = useState<'car' | 'pickup' | 'moto' | 'utility' | 'camper'>('car');
   const [brandId, setBrandId] = useState('');
   const [modelId, setModelId] = useState('');
   const [title, setTitle] = useState('');
@@ -142,10 +148,20 @@ export function SellVehicleScreen() {
                   label_fr: m.fr,
                   label_en: m.en,
                 })))
-            : (meta?.body_types ?? []);
+            : vehicleType === 'camper'
+              ? (meta?.camper_body_types ??
+                  CAMPER_BODY_TYPES.map((c) => ({
+                    value: c.value,
+                    label_fr: c.fr,
+                    label_en: c.en,
+                  })))
+              : (meta?.body_types ?? []).filter((b) => b.value !== 'moto');
         return {
-          title: vehicleType === 'moto' ? t.search.vehicleType : t.search.bodyType,
-          searchable: vehicleType === 'moto',
+          title:
+            vehicleType === 'moto' || vehicleType === 'camper'
+              ? t.search.vehicleType
+              : t.search.bodyType,
+          searchable: vehicleType === 'moto' || vehicleType === 'camper',
           options: bodyList.map((b) => ({
             value: b.value,
             label: lang === 'fr' ? b.label_fr : b.label_en,
@@ -265,7 +281,7 @@ export function SellVehicleScreen() {
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
           <View style={styles.typeRow}>
-            {(['car', 'pickup', 'moto', 'utility'] as const).map((vt) => (
+            {(['car', 'pickup', 'moto', 'camper', 'utility'] as const).map((vt) => (
               <TouchableOpacity
                 key={vt}
                 style={[styles.typePill, vehicleType === vt && styles.typePillActive]}
@@ -274,6 +290,7 @@ export function SellVehicleScreen() {
                     car: 'suv',
                     pickup: 'pickup',
                     moto: 'moto',
+                    camper: 'camper_van',
                     utility: 'utilitaire',
                   };
                   setVehicleType(vt);
@@ -290,7 +307,9 @@ export function SellVehicleScreen() {
                       ? '4x4'
                       : vt === 'moto'
                         ? t.home.motos
-                        : t.home.utilities}
+                        : vt === 'camper'
+                          ? t.home.campers
+                          : t.home.utilities}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -381,7 +400,9 @@ export function SellVehicleScreen() {
               onPress={() => setPicker('body_type')}
             >
               <Text style={styles.label}>
-                {vehicleType === 'moto' ? t.search.vehicleType : t.search.bodyType}
+                {vehicleType === 'moto' || vehicleType === 'camper'
+                  ? t.search.vehicleType
+                  : t.search.bodyType}
               </Text>
               <Text style={styles.selectVal}>{getBodyTypeLabel(bodyType, lang)}</Text>
             </TouchableOpacity>

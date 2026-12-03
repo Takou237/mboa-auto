@@ -31,6 +31,7 @@ class BrandAndModelSeeder extends Seeder
                     '4Runner' => 'pickup',
                     'Tundra' => 'pickup',
                     'Hiace' => 'utility',
+                    'Coaster' => 'camper',
                 ],
             ],
             [
@@ -41,6 +42,7 @@ class BrandAndModelSeeder extends Seeder
                     'Classe C' => 'car',
                     'Classe E' => 'car',
                     'Classe S' => 'car',
+                    'CLA' => 'car',
                     'GLA' => 'car',
                     'GLC' => 'car',
                     'GLK' => 'car',
@@ -50,6 +52,8 @@ class BrandAndModelSeeder extends Seeder
                     'G-Class' => 'pickup',
                     'Sprinter' => 'utility',
                     'Vito' => 'utility',
+                    'Marco Polo' => 'camper',
+                    'Sprinter Minibus' => 'camper',
                 ],
             ],
             [
@@ -92,6 +96,7 @@ class BrandAndModelSeeder extends Seeder
                     '307' => 'car',
                     '308' => 'car',
                     '508' => 'car',
+                    'RCZ' => 'car',
                     '2008' => 'car',
                     '3008' => 'car',
                     '5008' => 'car',
@@ -112,6 +117,8 @@ class BrandAndModelSeeder extends Seeder
                     'Jetta' => 'car',
                     'Amarok' => 'pickup',
                     'Transporter' => 'utility',
+                    'California' => 'camper',
+                    'Caravelle' => 'camper',
                 ],
             ],
             [
@@ -120,6 +127,7 @@ class BrandAndModelSeeder extends Seeder
                 'models' => [
                     'Série 1' => 'car',
                     'Série 3' => 'car',
+                    'Série 4' => 'car',
                     'Série 5' => 'car',
                     'Série 7' => 'car',
                     'X1' => 'car',
@@ -188,6 +196,7 @@ class BrandAndModelSeeder extends Seeder
                     'Edge' => 'car',
                     'Focus' => 'car',
                     'Fiesta' => 'car',
+                    'Mustang' => 'car',
                     'Ranger' => 'pickup',
                     'F-150' => 'pickup',
                     'Transit' => 'utility',
@@ -214,6 +223,7 @@ class BrandAndModelSeeder extends Seeder
                 'models' => [
                     'A3' => 'car',
                     'A4' => 'car',
+                    'A5' => 'car',
                     'A6' => 'car',
                     'Q3' => 'car',
                     'Q5' => 'car',
@@ -452,6 +462,75 @@ class BrandAndModelSeeder extends Seeder
                     'HJ 125' => 'moto',
                     'HJ 150' => 'moto',
                     'KA 150' => 'moto',
+                ],
+            ],
+            [
+                'name' => 'Hymer',
+                'popular' => false,
+                'models' => [
+                    'HymerCar Yosemite' => 'camper',
+                    'HymerCar Free 600' => 'camper',
+                    'B-Class ModernComfort' => 'camper',
+                    'Exsis-t' => 'camper',
+                ],
+            ],
+            [
+                'name' => 'Hobby',
+                'popular' => false,
+                'models' => [
+                    'Optima OnTour' => 'camper',
+                    'De Luxe' => 'camper',
+                    'Vantana' => 'camper',
+                ],
+            ],
+            [
+                'name' => 'Knaus',
+                'popular' => false,
+                'models' => [
+                    'BoxStar' => 'camper',
+                    'Sky Traveller' => 'camper',
+                    'Südwind' => 'camper',
+                ],
+            ],
+            [
+                'name' => 'Dethleffs',
+                'popular' => false,
+                'models' => [
+                    'Trend' => 'camper',
+                    'Globebus' => 'camper',
+                    'Just Go' => 'camper',
+                ],
+            ],
+            [
+                'name' => 'Bürstner',
+                'popular' => false,
+                'models' => [
+                    'Lyseo TD' => 'camper',
+                    'Campeo' => 'camper',
+                ],
+            ],
+            [
+                'name' => 'Weinsberg',
+                'popular' => false,
+                'models' => [
+                    'CaraBus' => 'camper',
+                    'CaraCompact' => 'camper',
+                ],
+            ],
+            [
+                'name' => 'LMC',
+                'popular' => false,
+                'models' => [
+                    'Tourer' => 'camper',
+                    'Innovan' => 'camper',
+                ],
+            ],
+            [
+                'name' => 'Fendt',
+                'popular' => false,
+                'models' => [
+                    'Bianco' => 'camper',
+                    'Tendenza' => 'camper',
                 ],
             ],
         ];

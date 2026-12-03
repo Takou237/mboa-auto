@@ -19,7 +19,7 @@ export interface CarModel {
   brand_id: number;
   name: string;
   slug: string;
-  vehicle_type?: 'car' | 'pickup' | 'moto' | 'utility';
+  vehicle_type?: 'car' | 'pickup' | 'moto' | 'utility' | 'camper';
 }
 
 export interface Brand {
@@ -45,7 +45,7 @@ export interface Vehicle {
   user_id: number;
   brand_id: number;
   car_model_id: number;
-  vehicle_type: 'car' | 'pickup' | 'moto' | 'utility';
+  vehicle_type: 'car' | 'pickup' | 'moto' | 'utility' | 'camper';
   title: string;
   description: string | null;
   price_fcfa: number;

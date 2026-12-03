@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Check, RotateCcw, Search, X } from 'lucide-react-native';
-import { MOTO_BODY_TYPES } from '../lib/format';
+import { CAMPER_BODY_TYPES, MOTO_BODY_TYPES } from '../lib/format';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
 import { useTheme } from '../providers/ThemeProvider';
@@ -170,7 +170,12 @@ export function MoreFiltersModal({
   const [showAllInterior, setShowAllInterior] = useState(false);
 
   const isMoto = filters.vehicle_type === 'moto';
-  const bodyTypeOptions = isMoto ? MOTO_BODY_TYPES : BODY_TYPE_OPTIONS;
+  const isCamper = filters.vehicle_type === 'camper';
+  const bodyTypeOptions = isMoto
+    ? MOTO_BODY_TYPES
+    : isCamper
+      ? CAMPER_BODY_TYPES
+      : BODY_TYPE_OPTIONS;
   const conditionsList = meta?.conditions?.length ? meta.conditions : FALLBACK_CONDITIONS;
   const visibleExtras = showAllExtras ? EXTRAS_LIST : EXTRAS_LIST.slice(0, 10);
   const visibleInterior = showAllInterior
@@ -224,7 +229,7 @@ export function MoreFiltersModal({
           {/* Body Type (Carrosserie / Moto type) */}
           <View style={styles.sectionCard}>
             <Text style={styles.sectionTitle}>
-              {isMoto ? t.search.vehicleType : t.search.bodyType}
+              {isMoto || isCamper ? t.search.vehicleType : t.search.bodyType}
             </Text>
             <View style={styles.chipWrap}>
               {bodyTypeOptions.map((bt) => {

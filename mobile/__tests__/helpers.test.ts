@@ -65,6 +65,9 @@ describe('format helpers', () => {
     expect(getBodyTypeLabel('berline', 'en')).toBe('Sedan');
     expect(getBodyTypeLabel('enduro', 'en')).toBe('Enduro/Touring Enduro');
     expect(getBodyTypeLabel('chopper_cruiser', 'fr')).toBe('Chopper / Cruiser');
+    expect(getBodyTypeLabel('camper_van', 'en')).toBe('Van');
+    expect(getBodyTypeLabel('alcoves', 'fr')).toBe('Capucine');
+    expect(getBodyTypeLabel('minibus', 'fr')).toBe('Minibus / Transport');
     expect(getPriceRatingInfo('very_good', 'en').label).toBe('Great price');
   });
 });

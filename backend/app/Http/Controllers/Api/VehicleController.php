@@ -7,7 +7,9 @@ use App\Models\Vehicle;
 use App\Models\VehicleImage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class VehicleController extends Controller
 {
@@ -18,13 +20,62 @@ class VehicleController extends Controller
             ->where('status', 'active');
 
         if ($search = $request->string('q')->trim()->toString()) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%")
-                    ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', "%{$search}%"))
-                    ->orWhereHas('carModel', fn ($m) => $m->where('name', 'like', "%{$search}%"));
-            });
+            $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+            if ($isSqlite) {
+                $pdo = DB::connection()->getPdo();
+                $pdo->sqliteCreateFunction(
+                    'mboa_norm',
+                    fn (?string $val): string => $val === null ? '' : mb_strtolower(Str::ascii($val)),
+                    1,
+                );
+            }
+
+            $tokens = preg_split('/\s+/', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [$search];
+            foreach ($tokens as $token) {
+                $normToken = mb_strtolower(Str::ascii($token));
+                $matchCol = function ($q, string $column) use ($isSqlite, $token, $normToken) {
+                    if ($isSqlite) {
+                        return $q->orWhereRaw("mboa_norm({$column}) like ?", ["%{$normToken}%"]);
+                    }
+
+                    return $q->orWhere($column, 'like', "%{$token}%");
+                };
+
+                $query->where(function ($q) use ($token, $normToken, $isSqlite, $matchCol) {
+                    if ($isSqlite) {
+                        $q->whereRaw('mboa_norm(title) like ?', ["%{$normToken}%"]);
+                    } else {
+                        $q->where('title', 'like', "%{$token}%");
+                    }
+
+                    $matchCol($q, 'description');
+                    $matchCol($q, 'city');
+                    $matchCol($q, 'neighborhood');
+                    $matchCol($q, 'body_type');
+                    $matchCol($q, 'fuel_type');
+                    $matchCol($q, 'transmission');
+                    $matchCol($q, 'color');
+                    $matchCol($q, 'features');
+
+                    $q->orWhereHas('brand', function ($b) use ($isSqlite, $token, $normToken) {
+                        if ($isSqlite) {
+                            $b->whereRaw('mboa_norm(name) like ?', ["%{$normToken}%"]);
+                        } else {
+                            $b->where('name', 'like', "%{$token}%");
+                        }
+                    })->orWhereHas('carModel', function ($m) use ($isSqlite, $token, $normToken) {
+                        if ($isSqlite) {
+                            $m->whereRaw('mboa_norm(name) like ?', ["%{$normToken}%"]);
+                        } else {
+                            $m->where('name', 'like', "%{$token}%");
+                        }
+                    });
+
+                    if (ctype_digit($token) && strlen($token) === 4) {
+                        $q->orWhere('year', (int) $token);
+                    }
+                });
+            }
         }
 
         if ($request->filled('vehicle_type')) {
@@ -123,10 +174,25 @@ class VehicleController extends Controller
                 'trim',
                 explode(',', $request->string('body_type')->toString()),
             )));
+            $expandMotoCategory = in_array('moto', $bodyTypes, true)
+                && $request->string('vehicle_type')->toString() !== 'moto';
+
             if (count($bodyTypes) === 1) {
-                $query->where('body_type', $bodyTypes[0]);
+                if ($expandMotoCategory) {
+                    $query->where(function ($q) {
+                        $q->where('body_type', 'moto')
+                            ->orWhere('vehicle_type', 'moto');
+                    });
+                } else {
+                    $query->where('body_type', $bodyTypes[0]);
+                }
             } elseif (count($bodyTypes) > 1) {
-                $query->whereIn('body_type', $bodyTypes);
+                $query->where(function ($q) use ($bodyTypes, $expandMotoCategory) {
+                    $q->whereIn('body_type', $bodyTypes);
+                    if ($expandMotoCategory) {
+                        $q->orWhere('vehicle_type', 'moto');
+                    }
+                });
             }
         }
         if ($request->filled('condition')) {
@@ -188,7 +254,7 @@ class VehicleController extends Controller
         $validated = $request->validate([
             'brand_id' => ['required', 'exists:brands,id'],
             'car_model_id' => ['required', 'exists:car_models,id'],
-            'vehicle_type' => ['required', 'in:car,pickup,moto,utility'],
+            'vehicle_type' => ['required', 'in:car,pickup,moto,utility,camper'],
             'title' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:4000'],
             'price_fcfa' => ['required', 'integer', 'min:100000'],
@@ -196,7 +262,7 @@ class VehicleController extends Controller
             'mileage_km' => ['required', 'integer', 'min:0', 'max:2000000'],
             'fuel_type' => ['required', 'in:essence,diesel,hybride,electrique,autre'],
             'transmission' => ['required', 'in:manuelle,automatique,semi_automatique'],
-            'body_type' => ['required', 'in:berline,suv,pickup,citadine,utilitaire,coupe,break,cabriolet,monospace,chopper_cruiser,combination_sidecar,dirt_bike,enduro,lightweight_moto,moped,moto,naked_bike,other_moto,pocketbike,quad,racing,roadster,rally_cross,scooter,sport_touring,super_sport,streetfighter,super_moto,tourer,trike'],
+            'body_type' => ['required', 'in:berline,suv,pickup,citadine,utilitaire,coupe,break,cabriolet,monospace,chopper_cruiser,combination_sidecar,dirt_bike,enduro,lightweight_moto,moped,moto,naked_bike,other_moto,pocketbike,quad,racing,roadster,rally_cross,scooter,sport_touring,super_sport,streetfighter,super_moto,tourer,trike,alcoves,integrated,camper_van,mobile_home,partly_integrated,cabin,motorhome_other,motorhome_pickup,caravan,minibus,other_camper'],
             'power_hp' => ['nullable', 'integer', 'min:10', 'max:1500'],
             'color' => ['nullable', 'string', 'max:50'],
             'condition' => ['required', 'in:occasion_cameroun,import_europe,neuf'],

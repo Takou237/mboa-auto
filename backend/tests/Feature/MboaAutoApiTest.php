@@ -21,8 +21,30 @@ class MboaAutoApiTest extends TestCase
 
         $metaResponse = $this->getJson('/api/v1/meta/filters');
         $metaResponse->assertOk()
-            ->assertJsonStructure(['total_active', 'brands', 'cities', 'fuel_types', 'transmissions', 'body_types', 'moto_body_types', 'conditions'])
-            ->assertJsonCount(21, 'moto_body_types');
+            ->assertJsonStructure(['total_active', 'brands', 'cities', 'fuel_types', 'transmissions', 'body_types', 'moto_body_types', 'camper_body_types', 'conditions'])
+            ->assertJsonCount(21, 'moto_body_types')
+            ->assertJsonCount(11, 'camper_body_types');
+
+        $bodyTypesByValue = collect($metaResponse->json('body_types'))->keyBy('value');
+        $this->assertGreaterThan(0, $bodyTypesByValue['moto']['count'] ?? 0);
+        $this->assertGreaterThan(0, $bodyTypesByValue['coupe']['count'] ?? 0);
+        $this->assertGreaterThan(1, $bodyTypesByValue['utilitaire']['count'] ?? 0);
+        $this->assertGreaterThan(1, $bodyTypesByValue['pickup']['count'] ?? 0);
+
+        $bodyMotoResponse = $this->getJson('/api/v1/vehicles?body_type=moto');
+        $bodyMotoResponse->assertOk();
+        $this->assertSame($bodyTypesByValue['moto']['count'], $bodyMotoResponse->json('total'));
+        foreach ($bodyMotoResponse->json('data') as $moto) {
+            $this->assertSame('moto', $moto['vehicle_type']);
+        }
+
+        $motoSubtypeResponse = $this->getJson('/api/v1/vehicles?vehicle_type=moto&body_type=enduro');
+        $motoSubtypeResponse->assertOk();
+        $this->assertGreaterThan(0, $motoSubtypeResponse->json('total'));
+        foreach ($motoSubtypeResponse->json('data') as $moto) {
+            $this->assertSame('moto', $moto['vehicle_type']);
+            $this->assertSame('enduro', $moto['body_type']);
+        }
 
         $motoResponse = $this->getJson('/api/v1/vehicles?vehicle_type=moto&power_min=50&power_max=150');
         $motoResponse->assertOk();
@@ -186,5 +208,67 @@ class MboaAutoApiTest extends TestCase
             ->assertJsonPath('vehicle.body_type', 'enduro')
             ->assertJsonPath('vehicle.transmission', 'semi_automatique')
             ->assertJsonPath('vehicle.fuel_type', 'autre');
+
+        $camperList = $this->getJson('/api/v1/vehicles?vehicle_type=camper');
+        $camperList->assertOk();
+        $this->assertGreaterThan(0, $camperList->json('total'));
+        foreach ($camperList->json('data') as $camper) {
+            $this->assertSame('camper', $camper['vehicle_type']);
+        }
+
+        $camperVan = $this->getJson('/api/v1/vehicles?vehicle_type=camper&body_type=camper_van');
+        $camperVan->assertOk();
+        $this->assertGreaterThan(0, $camperVan->json('total'));
+        foreach ($camperVan->json('data') as $van) {
+            $this->assertSame('camper', $van['vehicle_type']);
+            $this->assertSame('camper_van', $van['body_type']);
+        }
+
+        $minibusList = $this->getJson('/api/v1/vehicles?vehicle_type=camper&body_type=minibus');
+        $minibusList->assertOk();
+        $this->assertGreaterThan(0, $minibusList->json('total'));
+
+        $multiTokenSearch = $this->getJson('/api/v1/vehicles?q=' . urlencode('Hymer Douala'));
+        $multiTokenSearch->assertOk();
+        $this->assertGreaterThan(0, $multiTokenSearch->json('total'));
+        foreach ($multiTokenSearch->json('data') as $v) {
+            $this->assertSame('Douala', $v['city']);
+        }
+
+        $bmwSearch = $this->getJson('/api/v1/vehicles?q=BMW');
+        $bmwSearch->assertOk();
+        $this->assertGreaterThan(0, $bmwSearch->json('total'));
+
+        $bmwLowerSearch = $this->getJson('/api/v1/vehicles?q=bmw');
+        $bmwLowerSearch->assertOk();
+        $this->assertSame($bmwSearch->json('total'), $bmwLowerSearch->json('total'));
+
+        $accentModelSearch = $this->getJson('/api/v1/vehicles?q=' . urlencode('Serie 3'));
+        $accentModelSearch->assertOk();
+        $this->assertGreaterThan(0, $accentModelSearch->json('total'));
+
+        $accentCitySearch = $this->getJson('/api/v1/vehicles?q=Yaounde');
+        $accentCitySearch->assertOk();
+        $this->assertGreaterThan(0, $accentCitySearch->json('total'));
+
+        $camperModel = CarModel::where('vehicle_type', 'camper')->firstOrFail();
+        $createCamper = $this->actingAs($user)->postJson('/api/v1/vehicles', [
+            'brand_id' => $camperModel->brand_id,
+            'car_model_id' => $camperModel->id,
+            'vehicle_type' => 'camper',
+            'title' => 'Camper Van Test 2024',
+            'price_fcfa' => 28000000,
+            'year' => 2024,
+            'mileage_km' => 12000,
+            'fuel_type' => 'diesel',
+            'transmission' => 'automatique',
+            'body_type' => 'camper_van',
+            'power_hp' => 140,
+            'condition' => 'import_europe',
+            'city' => 'Douala',
+        ]);
+        $createCamper->assertCreated()
+            ->assertJsonPath('vehicle.vehicle_type', 'camper')
+            ->assertJsonPath('vehicle.body_type', 'camper_van');
     }
 }

@@ -60,6 +60,7 @@ export function buildActiveFilterChips(
       pickup: t.home.pickups,
       moto: t.home.motos,
       utility: t.home.utilities,
+      camper: t.home.campers,
     };
     chips.push({
       key: 'vehicle_type',
@@ -145,7 +146,8 @@ export function buildActiveFilterChips(
   if (filters.body_type) {
     const body =
       meta?.body_types?.find((b) => b.value === filters.body_type) ??
-      meta?.moto_body_types?.find((b) => b.value === filters.body_type);
+      meta?.moto_body_types?.find((b) => b.value === filters.body_type) ??
+      meta?.camper_body_types?.find((b) => b.value === filters.body_type);
     chips.push({
       key: 'body_type',
       label: body

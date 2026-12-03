@@ -2,7 +2,13 @@ import type { VehicleSearchFilters } from '../types';
 
 export type MainTabParamList = {
   HomeTab: undefined;
-  SearchTab: undefined;
+  SearchTab:
+    | {
+        initialFilters?: VehicleSearchFilters;
+        focusSearch?: boolean;
+        focusNonce?: number;
+      }
+    | undefined;
   FavoritesTab: undefined;
   SellTab: undefined;
   ParkTab: undefined;

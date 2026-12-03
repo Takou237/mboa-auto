@@ -109,6 +109,20 @@ export const MOTO_BODY_TYPES: { value: string; fr: string; en: string }[] = [
   { value: 'trike', fr: 'Trike', en: 'Trike' },
 ];
 
+export const CAMPER_BODY_TYPES: { value: string; fr: string; en: string }[] = [
+  { value: 'alcoves', fr: 'Capucine', en: 'Alcoves' },
+  { value: 'integrated', fr: 'Intégral', en: 'Integrated' },
+  { value: 'camper_van', fr: 'Fourgon aménagé / Van', en: 'Van' },
+  { value: 'mobile_home', fr: 'Camping-car / Mobil-home', en: 'Mobile Home' },
+  { value: 'partly_integrated', fr: 'Profilé', en: 'Partly Integrated' },
+  { value: 'cabin', fr: 'Cellule / Cabine', en: 'Cabin' },
+  { value: 'motorhome_other', fr: 'Camping-car, autre', en: 'Motor Homes, Other' },
+  { value: 'motorhome_pickup', fr: 'Camping-car / Pick-up', en: 'Motor Homes/Pickup' },
+  { value: 'caravan', fr: 'Caravane', en: 'Caravan' },
+  { value: 'minibus', fr: 'Minibus / Transport', en: 'Minibus' },
+  { value: 'other_camper', fr: 'Autre type', en: 'Other vehicle type' },
+];
+
 export function getBodyTypeLabel(bodyType: string, lang: Lang): string {
   const map: Record<string, { fr: string; en: string }> = {
     suv: { fr: 'SUV / 4x4', en: 'SUV / 4x4' },
@@ -124,5 +138,7 @@ export function getBodyTypeLabel(bodyType: string, lang: Lang): string {
   if (map[bodyType]) return map[bodyType][lang];
   const motoMatch = MOTO_BODY_TYPES.find((m) => m.value === bodyType);
   if (motoMatch) return motoMatch[lang];
+  const camperMatch = CAMPER_BODY_TYPES.find((c) => c.value === bodyType);
+  if (camperMatch) return camperMatch[lang];
   return bodyType;
 }
