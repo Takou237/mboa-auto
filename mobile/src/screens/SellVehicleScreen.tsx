@@ -20,6 +20,7 @@ import {
   MapPin,
   RotateCcw,
   Sliders,
+  Zap,
 } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import {
@@ -539,6 +540,25 @@ export function SellVehicleScreen() {
                 </Text>
               </View>
             )}
+            {/* Direct Sale 24h Banner */}
+            {!draft.vehicleId && (
+              <TouchableOpacity
+                style={styles.directSaleBanner}
+                onPress={() => navigation.navigate('DirectSale')}
+              >
+                <View style={styles.directSaleIcon}>
+                  <Zap size={18} color={colors.orange} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.directSaleTitle}>Vendre en 24h (Vente directe)</Text>
+                  <Text style={styles.directSaleSub}>
+                    Estimation immédiate & rachat chez un partenaire certifié
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={colors.orange} />
+              </TouchableOpacity>
+            )}
+
             {/* Summary & progress card */}
             <View style={styles.summaryCard}>
               <View style={styles.summaryTopRow}>
@@ -844,4 +864,24 @@ const createStyles = (COLORS: ThemePalette) => ({
     fontSize: 12,
     fontWeight: '700' as const,
   },
+  directSaleBanner: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 12,
+    backgroundColor: COLORS.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.orange,
+    padding: 12,
+  },
+  directSaleIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: COLORS.orangeSoft,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  directSaleTitle: { color: COLORS.heading, fontSize: 13, fontWeight: '800' as const },
+  directSaleSub: { color: COLORS.muted, fontSize: 11 },
 });

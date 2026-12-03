@@ -265,6 +265,11 @@ export function AccountScreen() {
                 label={t.account.myInquiries}
                 onPress={() => navigation.navigate('Inquiries')}
               />
+              <MenuRow
+                icon={Car}
+                label="Ventes directes (24h)"
+                onPress={() => navigation.navigate('DirectSale')}
+              />
             </View>
 
             {/* User Space Menu */}

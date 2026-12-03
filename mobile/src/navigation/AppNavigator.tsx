@@ -12,6 +12,7 @@ import { DetailedSearchScreen } from '../screens/DetailedSearchScreen';
 import { ExpensesScreen } from '../screens/ExpensesScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { HomeScreen } from '../screens/HomeScreen';
+import { DirectSaleScreen } from '../screens/DirectSaleScreen';
 import { GaragesScreen } from '../screens/GaragesScreen';
 import { InquiriesScreen } from '../screens/InquiriesScreen';
 import { LoginScreen } from '../screens/LoginScreen';
@@ -138,6 +139,7 @@ export function AppNavigator() {
         <Stack.Screen name="MyVehicles" component={MyVehiclesScreen} />
         <Stack.Screen name="Inquiries" component={InquiriesScreen} />
         <Stack.Screen name="Garages" component={GaragesScreen} />
+        <Stack.Screen name="DirectSale" component={DirectSaleScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
