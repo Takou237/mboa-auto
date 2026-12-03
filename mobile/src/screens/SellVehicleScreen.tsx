@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   ArrowLeft,
@@ -30,7 +30,7 @@ import {
 } from '../components/sell/SellStepForms';
 import { formatFcfa } from '../lib/format';
 import { appendPhotoToFormData, pickPhotos, type PickedPhoto } from '../lib/mediaPicker';
-import type { RootStackParamList } from '../navigation/types';
+import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
@@ -52,6 +52,7 @@ const STEP_MAX_SUBSTEPS: Record<StepId, number> = {
 
 export function SellVehicleScreen() {
   const navigation = useNavigation<NavProp>();
+  const route = useRoute<RouteProp<MainTabParamList, 'SellTab'>>();
   const { user, token } = useAuth();
   const { lang, t } = useLanguage();
   const { meta } = useMeta();
@@ -62,9 +63,124 @@ export function SellVehicleScreen() {
     createInitialSellDraft(user?.name || '', user?.city || 'Douala', user?.phone || ''),
   );
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [existingImagesCount, setExistingImagesCount] = useState(0);
+  const [loadingEdit, setLoadingEdit] = useState(false);
   const [activeStep, setActiveStep] = useState<StepId | null>(null);
   const [subStep, setSubStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+
+  const editVehicleId = route.params?.editVehicleId;
+  const parkVehicle = route.params?.parkVehicle;
+  const paramNonce = route.params?.nonce;
+
+  // Hydrate existing listing when editing
+  useEffect(() => {
+    if (!editVehicleId) return;
+    let active = true;
+    setLoadingEdit(true);
+    setActiveStep(null);
+    setSubStep(1);
+    setPhotos([]);
+    vehicleService
+      .getById(editVehicleId)
+      .then((res) => {
+        if (!active) return;
+        const vehicle = 'vehicle' in res ? res.vehicle : res;
+        const vd = (vehicle.vehicle_details_json || {}) as Partial<SellDraftData>;
+        const ed = (vehicle.equipment_details_json || {}) as Partial<SellDraftData>;
+        const cd = (vehicle.contact_details_json || {}) as Partial<SellDraftData>;
+        const cs = (vehicle.completed_steps_json || {}) as Partial<SellDraftData['completedSteps']>;
+
+        const brandPrefix = vehicle.brand?.name ? `${vehicle.brand.name} ` : '';
+        const titleSuffix = vehicle.title.startsWith(brandPrefix)
+          ? vehicle.title.slice(brandPrefix.length)
+          : vehicle.title;
+
+        setDraft((prev) => ({
+          ...createInitialSellDraft(user?.name || '', user?.city || 'Douala', user?.phone || ''),
+          ...vd,
+          ...ed,
+          ...cd,
+          vehicleId: vehicle.id,
+          sellerType: vehicle.seller_type || prev.sellerType,
+          vehicleType: vehicle.vehicle_type,
+          brandId: String(vehicle.brand_id),
+          brandName: vehicle.brand?.name || '',
+          carModelId: String(vehicle.car_model_id),
+          modelName: vehicle.car_model?.name || '',
+          year: String(vehicle.year),
+          month: String(vehicle.first_registration_month || 1),
+          mileageKm: String(vehicle.mileage_km),
+          doors: (vehicle.doors as SellDraftData['doors']) || prev.doors,
+          seats: vehicle.seats ? String(vehicle.seats) : prev.seats,
+          bodyType: vehicle.body_type,
+          fuelType: vehicle.fuel_type,
+          powerValue: vehicle.power_hp ? String(vehicle.power_hp) : '',
+          transmission: vehicle.transmission,
+          condition: vehicle.condition,
+          city: vehicle.city,
+          neighborhood: vehicle.neighborhood || '',
+          exteriorColor: vehicle.color || ed.exteriorColor || '',
+          youtubeUrl: vehicle.youtube_url || '',
+          titleSuffix,
+          description: vehicle.description || '',
+          priceFcfa: vehicle.price_fcfa ? String(vehicle.price_fcfa) : '',
+          priceType: vehicle.price_type || 'fixe',
+          completedSteps: {
+            step1: cs.step1 ?? true,
+            step2: cs.step2 ?? Boolean(vehicle.features && vehicle.features.length > 0),
+            step3: cs.step3 ?? vehicle.price_fcfa >= 100000,
+            step4: cs.step4 ?? true,
+          },
+        }));
+        setExistingImagesCount(vehicle.images?.length ?? 0);
+      })
+      .catch((err) => {
+        if (active) {
+          Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingEdit(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [editVehicleId, paramNonce, t.common.error, user?.city, user?.name, user?.phone]);
+
+  // Pre-fill from Mon Parc vehicle
+  useEffect(() => {
+    if (!parkVehicle || !meta?.brands) return;
+    const brandNameLower = parkVehicle.brand_name.toLowerCase();
+    const modelNameLower = parkVehicle.model_name.toLowerCase();
+    const matchedBrand = meta.brands.find((b) => b.name.toLowerCase() === brandNameLower);
+    const matchedModel = matchedBrand?.car_models?.find(
+      (m) => m.name.toLowerCase() === modelNameLower,
+    );
+
+    setActiveStep(null);
+    setSubStep(1);
+    setPhotos([]);
+    setExistingImagesCount(0);
+    setDraft((prev) => ({
+      ...createInitialSellDraft(user?.name || '', user?.city || 'Douala', user?.phone || ''),
+      parkVehicleId: String(parkVehicle.id),
+      brandId: matchedBrand ? String(matchedBrand.id) : '',
+      brandName: matchedBrand ? matchedBrand.name : parkVehicle.brand_name,
+      carModelId: matchedModel ? String(matchedModel.id) : '',
+      modelName: matchedModel ? matchedModel.name : parkVehicle.model_name,
+      vehicleType: matchedModel?.vehicle_type || prev.vehicleType,
+      year: parkVehicle.year ? String(parkVehicle.year) : prev.year,
+      mileageKm:
+        typeof parkVehicle.mileage_km === 'number'
+          ? String(parkVehicle.mileage_km)
+          : prev.mileageKm,
+      fuelType: (parkVehicle.fuel_type as SellDraftData['fuelType']) || prev.fuelType,
+      transmission:
+        (parkVehicle.transmission as SellDraftData['transmission']) || prev.transmission,
+      titleSuffix: matchedModel?.name || parkVehicle.model_name,
+    }));
+  }, [parkVehicle, paramNonce, meta?.brands, user?.city, user?.name, user?.phone]);
 
   const completedCount = useMemo(() => {
     const cs = draft.completedSteps;
@@ -315,17 +431,23 @@ export function SellVehicleScreen() {
     setSubmitting(true);
     try {
       const payload = buildFormData(status);
-      const res = await vehicleService.createVehicle(payload);
+      const isEditing = Boolean(draft.vehicleId);
+      const res = isEditing
+        ? await vehicleService.updateVehicle(draft.vehicleId!, payload)
+        : await vehicleService.createVehicle(payload);
       Alert.alert(
         t.common.success,
         status === 'draft'
           ? 'Votre brouillon a été enregistré.'
-          : t.sell.published,
+          : isEditing
+            ? t.listings.updated
+            : t.sell.published,
       );
       setDraft(
         createInitialSellDraft(user?.name || '', user?.city || 'Douala', user?.phone || ''),
       );
       setPhotos([]);
+      setExistingImagesCount(0);
       setActiveStep(null);
       setSubStep(1);
       navigation.navigate('VehicleDetail', { vehicleId: res.vehicle.id });
@@ -381,7 +503,7 @@ export function SellVehicleScreen() {
     {
       id: 3 as StepId,
       title: '3. Détails de l’annonce',
-      subtitle: `${photos.length} photo(s) · ${
+      subtitle: `${photos.length + existingImagesCount} photo(s) · ${
         Number(draft.priceFcfa) > 0 ? formatFcfa(Number(draft.priceFcfa)) : 'Prix à définir'
       }`,
       done: draft.completedSteps.step3,
@@ -401,8 +523,22 @@ export function SellVehicleScreen() {
       <ScreenHeader title={t.sell.title} subtitle={t.sell.subtitle} />
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        {activeStep === null ? (
+        {loadingEdit ? (
+          <View style={styles.loadingCard}>
+            <ActivityIndicator color={colors.orange} size="large" />
+            <Text style={styles.progressText}>Chargement de l’annonce...</Text>
+          </View>
+        ) : activeStep === null ? (
           <>
+            {(draft.vehicleId || draft.parkVehicleId) && (
+              <View style={styles.contextBanner}>
+                <Text style={styles.contextBannerText}>
+                  {draft.vehicleId
+                    ? `Modification de l’annonce #${draft.vehicleId}`
+                    : 'Véhicule issu de Mon Parc · Historique d’entretien vérifié'}
+                </Text>
+              </View>
+            )}
             {/* Summary & progress card */}
             <View style={styles.summaryCard}>
               <View style={styles.summaryTopRow}>
@@ -686,4 +822,26 @@ const createStyles = (COLORS: ThemePalette) => ({
     paddingVertical: 4,
   },
   hubBackText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' as const },
+  loadingCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 32,
+    alignItems: 'center' as const,
+    gap: 10,
+  },
+  contextBanner: {
+    backgroundColor: COLORS.orangeSoft,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.orange,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  contextBannerText: {
+    color: COLORS.orange,
+    fontSize: 12,
+    fontWeight: '700' as const,
+  },
 });

@@ -200,7 +200,15 @@ export function MyVehiclesScreen({ navigation }: Props) {
                       {item.status === 'sold' ? t.listings.reactivate : t.listings.markSold}
                     </Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.iconBtn} onPress={() => openEdit(item)}>
+                  <TouchableOpacity
+                    style={styles.iconBtn}
+                    onPress={() =>
+                      navigation.navigate('MainTabs', {
+                        screen: 'SellTab',
+                        params: { editVehicleId: item.id, nonce: Date.now() },
+                      })
+                    }
+                  >
                     <Pencil size={16} color={colors.text} />
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.delBtn} onPress={() => handleDelete(item.id)}>

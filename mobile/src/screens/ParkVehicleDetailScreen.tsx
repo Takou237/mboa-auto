@@ -326,6 +326,32 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
             )}
           </View>
           {!!vehicle.notes && <Text style={styles.notesText}>{vehicle.notes}</Text>}
+
+          <TouchableOpacity
+            style={styles.sellParkBtn}
+            onPress={() =>
+              navigation.navigate('MainTabs', {
+                screen: 'SellTab',
+                params: {
+                  parkVehicle: {
+                    id: vehicle.id,
+                    brand_name: vehicle.brand_name,
+                    model_name: vehicle.model_name,
+                    year: vehicle.year,
+                    mileage_km: vehicle.mileage_km,
+                    fuel_type: vehicle.fuel_type,
+                    transmission: vehicle.transmission,
+                  },
+                  nonce: Date.now(),
+                },
+              })
+            }
+          >
+            <Car size={16} color={colors.white} />
+            <Text style={styles.sellParkBtnText}>
+              {lang === 'fr' ? 'Mettre en vente sur MboaAuto' : 'Sell on MboaAuto'}
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Sub-tabs matching Web ParkSection */}
@@ -765,6 +791,17 @@ const createStyles = (COLORS: ThemePalette) => ({
   },
   codeHintText: { color: COLORS.purple, fontSize: 11, lineHeight: 16, fontWeight: '600' as const },
   notesText: { color: COLORS.textSecondary, fontSize: 12, fontStyle: 'italic' as const },
+  sellParkBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    backgroundColor: COLORS.orange,
+    borderRadius: 10,
+    paddingVertical: 10,
+    marginTop: 4,
+  },
+  sellParkBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '700' as const },
   badgesRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: '700' as const },
