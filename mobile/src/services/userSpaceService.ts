@@ -1,6 +1,8 @@
 import type {
   AdviceArticle,
   Expense,
+  GarageAppointment,
+  GaragePartner,
   ParkVehicle,
   Quote,
   QuoteHeader,
@@ -138,4 +140,29 @@ export const userSpaceService = {
   // Conseils
   getAdvice: (category?: string, q?: string) =>
     httpRequest<{ articles: AdviceArticle[] }>(`/advice${buildOptionalQuery({ category, q })}`),
+
+  // Garages & Rendez-vous
+  getGarages: (filters?: { city?: string; q?: string; specialty?: string }) =>
+    httpRequest<{ garages: GaragePartner[] }>(`/garages${buildOptionalQuery(filters)}`),
+  getAppointments: () =>
+    httpRequest<{ appointments: GarageAppointment[] }>('/appointments'),
+  createAppointment: (payload: {
+    garage_id: number;
+    park_vehicle_id?: number | null;
+    specialty: string;
+    preferred_date: string;
+    message?: string;
+  }) =>
+    httpRequest<{ appointment: GarageAppointment }>('/appointments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAppointmentStatus: (
+    id: number,
+    status: 'pending' | 'confirmed' | 'completed' | 'cancelled',
+  ) =>
+    httpRequest<{ appointment: GarageAppointment }>(`/appointments/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
 };

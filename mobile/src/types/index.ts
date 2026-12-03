@@ -141,6 +141,48 @@ export interface SavedSearch {
   created_at: string;
 }
 
+export interface GaragePartner {
+  id: number;
+  name: string;
+  company_name: string | null;
+  city: string;
+  phone: string | null;
+  whatsapp_number: string | null;
+  is_verified: boolean;
+  is_garage: boolean;
+  garage_specialties: string[] | null;
+  garage_address: string | null;
+  garage_description: string | null;
+  garage_photo_path: string | null;
+}
+
+export interface GarageAppointment {
+  id: number;
+  garage_id: number;
+  client_id: number;
+  park_vehicle_id: number | null;
+  specialty: string;
+  preferred_date: string;
+  message: string | null;
+  status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
+  garage?: {
+    id: number;
+    name: string;
+    company_name: string | null;
+    city: string;
+    phone: string | null;
+    whatsapp_number: string | null;
+    garage_address: string | null;
+  };
+  park_vehicle?: {
+    id: number;
+    vehicle_code: string;
+    brand_name: string;
+    model_name: string;
+    plate_number: string | null;
+  } | null;
+}
+
 export interface Inquiry {
   id: number;
   vehicle_id: number;

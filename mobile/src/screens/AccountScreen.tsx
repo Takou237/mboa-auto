@@ -292,6 +292,11 @@ export function AccountScreen() {
                 onPress={() => navigation.navigate('Notifications')}
               />
               <MenuRow
+                icon={Wrench}
+                label="Garages & Rendez-vous"
+                onPress={() => navigation.navigate('Garages')}
+              />
+              <MenuRow
                 icon={BookOpen}
                 label={t.userSpace.advice}
                 onPress={() => navigation.navigate('Advice')}
