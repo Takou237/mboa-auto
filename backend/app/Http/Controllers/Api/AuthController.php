@@ -132,4 +132,100 @@ class AuthController extends Controller
 
         return response()->json(['user' => $user->fresh()]);
     }
+
+    public function updateEmail(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:150', 'unique:users,email,' . $user->id],
+            'current_password' => ['required', 'string'],
+        ]);
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['Le mot de passe actuel est incorrect.'],
+            ]);
+        }
+
+        $user->update(['email' => $validated['email']]);
+
+        return response()->json(['user' => $user->fresh()]);
+    }
+
+    public function updatePassword(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['Le mot de passe actuel est incorrect.'],
+            ]);
+        }
+
+        $user->update(['password' => Hash::make($validated['password'])]);
+
+        return response()->json(['message' => 'Mot de passe mis à jour avec succès.']);
+    }
+
+    public function verifyPhone(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'phone' => ['nullable', 'string', 'max:30'],
+        ]);
+
+        $phone = $validated['phone'] ?? $user->phone;
+        if (empty($phone)) {
+            throw ValidationException::withMessages([
+                'phone' => ['Veuillez renseigner un numéro de téléphone avant de le vérifier.'],
+            ]);
+        }
+
+        $user->update([
+            'phone' => $phone,
+            'whatsapp_number' => $user->whatsapp_number ?: preg_replace('/\D+/', '', $phone),
+            'is_verified' => true,
+        ]);
+
+        return response()->json(['user' => $user->fresh()]);
+    }
+
+    public function updateCommunication(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'newsletter_opt_in' => ['required', 'boolean'],
+        ]);
+
+        $user = $request->user();
+        $user->update(['newsletter_opt_in' => $validated['newsletter_opt_in']]);
+
+        return response()->json(['user' => $user->fresh()]);
+    }
+
+    public function deleteAccount(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! Hash::check($validated['password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'password' => ['Mot de passe incorrect.'],
+            ]);
+        }
+
+        $user->tokens()->delete();
+        $user->delete();
+
+        return response()->json(['message' => 'Votre compte a été supprimé.']);
+    }
 }

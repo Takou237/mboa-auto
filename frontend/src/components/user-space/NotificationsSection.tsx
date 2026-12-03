@@ -2,16 +2,34 @@ import { AlertTriangle, Bell, Check, CheckCheck, FileText } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apiRequest } from '../../lib/api';
-import type { UserNotification } from '../../types';
+import type { User, UserNotification } from '../../types';
 
 interface NotificationsSectionProps {
   onNavigateTab: (tab: string) => void;
 }
 
 export function NotificationsSection({ onNavigateTab }: NotificationsSectionProps) {
-  const { refreshNotifications } = useApp();
+  const { user, setUser, refreshNotifications } = useApp();
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [savingNewsletter, setSavingNewsletter] = useState(false);
+  const [showConsent, setShowConsent] = useState(false);
+
+  const newsletterOptIn = Boolean(user?.newsletter_opt_in);
+
+  const toggleNewsletter = async () => {
+    if (savingNewsletter) return;
+    setSavingNewsletter(true);
+    try {
+      const res = await apiRequest<{ user: User }>('/auth/communication', {
+        method: 'PUT',
+        body: JSON.stringify({ newsletter_opt_in: !newsletterOptIn }),
+      });
+      setUser(res.user);
+    } finally {
+      setSavingNewsletter(false);
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -48,14 +66,75 @@ export function NotificationsSection({ onNavigateTab }: NotificationsSectionProp
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6 rounded-2xl border border-[#2B2D35] bg-[#16171C] p-5 sm:p-7">
+      {/* Ma communication par e-mail (style mobile.de) */}
+      <div className="space-y-5">
         <div>
-          <h2 className="text-lg font-extrabold text-white">Alertes & Notifications</h2>
-          <p className="text-xs text-[#9CA3AF]">
-            Rappels automatiques (1 mois, 1 semaine, 1 jour avant échéance) et alertes sur vos devis reçus ou modifiés.
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Ma communication par e-mail</h1>
+          <p className="mt-2 max-w-2xl text-xs leading-relaxed text-gray-300 sm:text-sm">
+            Sur cette page, vous pouvez choisir les sujets sur lesquels vous souhaitez recevoir des e-mails de notre part.
+            La désinscription est gratuite et possible à tout moment.
           </p>
         </div>
+
+        <div className="space-y-3">
+          <h2 className="text-lg font-bold text-white">Communication par e-mail</h2>
+          <div className="rounded-xl border border-[#2B2D35] bg-[#1B1C22] p-4 sm:p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1.5">
+                <p className="text-sm font-bold text-white">Newsletter</p>
+                <p className="max-w-2xl text-xs leading-relaxed text-gray-300">
+                  J’accepte le traitement de mes données, tel que décrit dans la{' '}
+                  <button
+                    type="button"
+                    onClick={() => setShowConsent((v) => !v)}
+                    className="font-medium text-[#FA3C00] underline underline-offset-2 hover:text-[#ff5c28]"
+                  >
+                    déclaration de consentement
+                  </button>{' '}
+                  de MboaAuto.cm, à des fins de publicité personnalisée par e-mail, y compris la mesure d’audience.
+                  La révocation est possible à tout moment.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={newsletterOptIn}
+                aria-label="Activer la newsletter"
+                disabled={savingNewsletter}
+                onClick={toggleNewsletter}
+                className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:opacity-60 ${
+                  newsletterOptIn ? 'bg-[#FA3C00]' : 'bg-[#CBD5E1]'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                    newsletterOptIn ? 'translate-x-5' : 'translate-x-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {showConsent && (
+              <div className="mt-3 rounded-lg border border-[#2B2D35] bg-[#121318] p-3 text-xs leading-relaxed text-gray-400">
+                MboaAuto.cm utilise votre adresse e-mail uniquement pour vous envoyer des offres automobiles, conseils
+                d’entretien et actualités du marché camerounais. Vous pouvez retirer votre consentement à tout moment en
+                désactivant ce bouton.
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Alertes & Notifications */}
+      <div className="space-y-4 border-t border-[#2B2D35] pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold text-white">Alertes & Notifications</h2>
+            <p className="text-xs text-[#9CA3AF]">
+              Rappels automatiques (1 mois, 1 semaine, 1 jour avant échéance) et alertes sur vos devis reçus ou modifiés.
+            </p>
+          </div>
         {notifications.some((n) => !n.read_at) && (
           <button
             type="button"
@@ -136,6 +215,7 @@ export function NotificationsSection({ onNavigateTab }: NotificationsSectionProp
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

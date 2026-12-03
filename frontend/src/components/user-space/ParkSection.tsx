@@ -20,6 +20,7 @@ import { apiRequest } from '../../lib/api';
 import { formatFcfa, formatKm } from '../../lib/format';
 import { DARK_INPUT_CLS, getExpiryBadge, getWorkCategoryLabel, printQuotePdf } from '../../lib/userSpace';
 import type { Expense, ParkVehicle, Quote, QuoteItem, VehicleConstat } from '../../types';
+import { AddParkVehicleModal } from './AddParkVehicleModal';
 
 interface ParkVehicleDetailPayload {
   vehicle: ParkVehicle;
@@ -57,6 +58,7 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
   const [vehicles, setVehicles] = useState<ParkVehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<ParkVehicle | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
@@ -136,11 +138,7 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
   };
 
   const openAddForm = () => {
-    setEditingVehicle(null);
-    setForm(emptyForm);
-    setPhotoFile(null);
-    setError('');
-    setShowForm(true);
+    setShowAddModal(true);
   };
 
   const openEditForm = (v: ParkVehicle) => {
@@ -557,20 +555,27 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-white">Mon Parc Automobile</h2>
-          <p className="text-xs text-[#9CA3AF]">
-            Enregistrez vos véhicules pour suivre vos devis, pièces changées, constats et alertes d’échéance.
+          <h2 className="text-2xl font-extrabold text-white">Mes véhicules — Mon Parc</h2>
+          <p className="mt-1 text-xs text-[#9CA3AF]">
+            MboaAuto vous offre un espace pour le jumeau numérique de votre véhicule : suivez vos échéances, constats, devis et pièces changées.
           </p>
         </div>
         <button
           type="button"
           onClick={openAddForm}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white hover:bg-[#e03600]"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#7C3AED] px-4 py-2 text-xs font-bold text-white hover:bg-[#6D28D9]"
         >
           <Plus className="h-4 w-4" />
           Ajouter un véhicule
         </button>
       </div>
+
+      {showAddModal && (
+        <AddParkVehicleModal
+          onClose={() => setShowAddModal(false)}
+          onCreated={loadVehicles}
+        />
+      )}
 
       {showForm && (
         <form onSubmit={handleSave} className="space-y-4 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
@@ -730,12 +735,37 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
       {loading ? (
         <p className="py-10 text-center text-sm text-[#9CA3AF]">Chargement de votre parc...</p>
       ) : vehicles.length === 0 ? (
-        <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-8 text-center">
-          <Car className="mx-auto h-10 w-10 text-gray-600" />
-          <p className="mt-3 text-sm font-bold text-white">Votre parc est vide</p>
-          <p className="mt-1 text-xs text-[#9CA3AF]">
-            Ajoutez votre premier véhicule pour obtenir son code unique et suivre ses entretiens et échéances.
-          </p>
+        <div className="overflow-hidden rounded-xl border border-[#2B2D35] bg-[#1B1C22]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2B2D35] px-5 py-4">
+            <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+              <Plus className="h-5 w-5 text-gray-300" />
+              <span>Aucun véhicule enregistré pour le moment</span>
+            </div>
+            <button
+              type="button"
+              onClick={openAddForm}
+              className="rounded-lg bg-[#7C3AED] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#6D28D9]"
+            >
+              Ajouter un véhicule
+            </button>
+          </div>
+          <div className="px-5 py-5">
+            <h3 className="text-sm font-bold text-white">Le jumeau numérique de votre véhicule</h3>
+            <ul className="mt-3 space-y-2 text-xs text-gray-300">
+              <li className="flex items-start gap-2">
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-400" />
+                <span>Ne manquez plus aucune échéance : assurance, visite technique, vignette et vidange.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-400" />
+                <span>Toutes les données du véhicule, devis, constats et dépenses en un coup d’œil !</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-400" />
+                <span>Valeur et historique vérifié MboaAuto pour revendre au meilleur prix.</span>
+              </li>
+            </ul>
+          </div>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">

@@ -146,24 +146,51 @@ class VehicleController extends Controller
             'vehicle_type' => ['required', 'in:car,pickup,moto,utility'],
             'title' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:4000'],
-            'price_fcfa' => ['required', 'integer', 'min:100000'],
+            'youtube_url' => ['nullable', 'string', 'max:255'],
+            'price_fcfa' => ['required', 'integer', 'min:0'],
+            'price_type' => ['nullable', 'in:fixe,negociable'],
+            'seller_type' => ['nullable', 'in:particulier,commercial'],
+            'status' => ['nullable', 'in:active,draft,sold'],
             'year' => ['required', 'integer', 'min:1980', 'max:2027'],
+            'first_registration_month' => ['nullable', 'integer', 'min:1', 'max:12'],
             'mileage_km' => ['required', 'integer', 'min:0', 'max:2000000'],
             'fuel_type' => ['required', 'in:essence,diesel,hybride,electrique'],
             'transmission' => ['required', 'in:manuelle,automatique'],
             'body_type' => ['required', 'in:berline,suv,pickup,citadine,utilitaire,coupe,moto'],
-            'power_hp' => ['nullable', 'integer', 'min:10', 'max:1500'],
+            'doors' => ['nullable', 'string', 'max:10'],
+            'seats' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'power_hp' => ['nullable', 'integer', 'min:1', 'max:1500'],
             'color' => ['nullable', 'string', 'max:50'],
             'condition' => ['required', 'in:occasion_cameroun,import_europe,neuf'],
             'city' => ['required', 'string', 'max:80'],
             'neighborhood' => ['nullable', 'string', 'max:100'],
-            'features' => ['nullable', 'array'],
-            'images' => ['nullable', 'array', 'max:8'],
-            'images.*' => ['image', 'max:5120'],
-            'image_urls' => ['nullable', 'array', 'max:8'],
+            'features' => ['nullable'],
+            'vehicle_details_json' => ['nullable'],
+            'equipment_details_json' => ['nullable'],
+            'contact_details_json' => ['nullable'],
+            'completed_steps_json' => ['nullable'],
+            'images' => ['nullable', 'array', 'max:15'],
+            'images.*' => ['image', 'max:10240'],
+            'image_urls' => ['nullable', 'array', 'max:15'],
             'image_urls.*' => ['url'],
             'park_vehicle_id' => ['nullable', 'exists:park_vehicles,id'],
         ]);
+
+        $status = $validated['status'] ?? 'active';
+        if ($status === 'active' && $validated['price_fcfa'] < 100000) {
+            return response()->json(['message' => 'Le prix doit être d’au moins 100 000 FCFA pour publier l’annonce.'], 422);
+        }
+
+        $decodeJsonField = function ($value): array {
+            if (is_array($value)) {
+                return $value;
+            }
+            if (is_string($value) && $value !== '') {
+                $decoded = json_decode($value, true);
+                return is_array($decoded) ? $decoded : [];
+            }
+            return [];
+        };
 
         $parkVehicleId = null;
         $hasVerifiedHistory = false;
@@ -186,20 +213,30 @@ class VehicleController extends Controller
             'vehicle_type' => $validated['vehicle_type'],
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
+            'youtube_url' => $validated['youtube_url'] ?? null,
             'price_fcfa' => $validated['price_fcfa'],
+            'price_type' => $validated['price_type'] ?? 'fixe',
+            'seller_type' => $validated['seller_type'] ?? 'particulier',
             'price_rating' => 'good',
             'year' => $validated['year'],
+            'first_registration_month' => $validated['first_registration_month'] ?? null,
             'mileage_km' => $validated['mileage_km'],
             'fuel_type' => $validated['fuel_type'],
             'transmission' => $validated['transmission'],
             'body_type' => $validated['body_type'],
+            'doors' => $validated['doors'] ?? null,
+            'seats' => $validated['seats'] ?? null,
             'power_hp' => $validated['power_hp'] ?? null,
             'color' => $validated['color'] ?? null,
             'condition' => $validated['condition'],
             'city' => $validated['city'],
             'neighborhood' => $validated['neighborhood'] ?? null,
-            'features' => $validated['features'] ?? [],
-            'status' => 'active',
+            'features' => $decodeJsonField($request->input('features')),
+            'vehicle_details_json' => $decodeJsonField($request->input('vehicle_details_json')),
+            'equipment_details_json' => $decodeJsonField($request->input('equipment_details_json')),
+            'contact_details_json' => $decodeJsonField($request->input('contact_details_json')),
+            'completed_steps_json' => $decodeJsonField($request->input('completed_steps_json')),
+            'status' => $status,
         ]);
 
         $sortOrder = 0;
@@ -249,13 +286,82 @@ class VehicleController extends Controller
         $validated = $request->validate([
             'title' => ['sometimes', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:4000'],
-            'price_fcfa' => ['sometimes', 'integer', 'min:100000'],
+            'youtube_url' => ['nullable', 'string', 'max:255'],
+            'price_fcfa' => ['sometimes', 'integer', 'min:0'],
+            'price_type' => ['sometimes', 'in:fixe,negociable'],
+            'seller_type' => ['sometimes', 'in:particulier,commercial'],
             'status' => ['sometimes', 'in:active,sold,draft'],
+            'year' => ['sometimes', 'integer', 'min:1980', 'max:2027'],
+            'first_registration_month' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'mileage_km' => ['sometimes', 'integer', 'min:0', 'max:2000000'],
+            'fuel_type' => ['sometimes', 'in:essence,diesel,hybride,electrique'],
+            'transmission' => ['sometimes', 'in:manuelle,automatique'],
+            'body_type' => ['sometimes', 'in:berline,suv,pickup,citadine,utilitaire,coupe,moto'],
+            'doors' => ['nullable', 'string', 'max:10'],
+            'seats' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'power_hp' => ['nullable', 'integer', 'min:1', 'max:1500'],
+            'color' => ['nullable', 'string', 'max:50'],
+            'condition' => ['sometimes', 'in:occasion_cameroun,import_europe,neuf'],
             'city' => ['sometimes', 'string', 'max:80'],
             'neighborhood' => ['nullable', 'string', 'max:100'],
+            'features' => ['nullable'],
+            'vehicle_details_json' => ['nullable'],
+            'equipment_details_json' => ['nullable'],
+            'contact_details_json' => ['nullable'],
+            'completed_steps_json' => ['nullable'],
+            'images' => ['nullable', 'array', 'max:15'],
+            'images.*' => ['image', 'max:10240'],
+            'remove_image_ids' => ['nullable'],
         ]);
 
-        $vehicle->update($validated);
+        $nextStatus = $validated['status'] ?? $vehicle->status;
+        $nextPrice = $validated['price_fcfa'] ?? $vehicle->price_fcfa;
+        if ($nextStatus === 'active' && $nextPrice < 100000) {
+            return response()->json(['message' => 'Le prix doit être d’au moins 100 000 FCFA pour publier l’annonce.'], 422);
+        }
+
+        $decodeJsonField = function ($value): array {
+            if (is_array($value)) {
+                return $value;
+            }
+            if (is_string($value) && $value !== '') {
+                $decoded = json_decode($value, true);
+                return is_array($decoded) ? $decoded : [];
+            }
+            return [];
+        };
+
+        $updateData = collect($validated)->except(['images', 'remove_image_ids', 'features', 'vehicle_details_json', 'equipment_details_json', 'contact_details_json', 'completed_steps_json'])->toArray();
+        foreach (['features', 'vehicle_details_json', 'equipment_details_json', 'contact_details_json', 'completed_steps_json'] as $jsonCol) {
+            if ($request->has($jsonCol)) {
+                $updateData[$jsonCol] = $decodeJsonField($request->input($jsonCol));
+            }
+        }
+
+        $vehicle->update($updateData);
+
+        if ($request->has('remove_image_ids')) {
+            $removeIds = $decodeJsonField($request->input('remove_image_ids'));
+            if (! empty($removeIds)) {
+                $vehicle->images()->whereIn('id', $removeIds)->delete();
+            }
+        }
+
+        if ($request->hasFile('images')) {
+            $maxSort = (int) ($vehicle->images()->max('sort_order') ?? -1);
+            $hasImages = $vehicle->images()->count() > 0;
+            foreach ($request->file('images') as $file) {
+                $path = $file->store('vehicles', 'public');
+                $maxSort++;
+                VehicleImage::create([
+                    'vehicle_id' => $vehicle->id,
+                    'path' => Storage::url($path),
+                    'is_primary' => ! $hasImages,
+                    'sort_order' => $maxSort,
+                ]);
+                $hasImages = true;
+            }
+        }
 
         return response()->json(['vehicle' => $vehicle->fresh(['brand', 'carModel', 'images'])]);
     }

@@ -11,6 +11,8 @@ export interface User {
   account_type: 'particulier' | 'concessionnaire';
   company_name: string | null;
   is_verified: boolean;
+  newsletter_opt_in?: boolean;
+  is_admin?: boolean;
   is_garage?: boolean;
   garage_specialties?: string[] | null;
   garage_address?: string | null;
@@ -67,6 +69,16 @@ export interface Vehicle {
   neighborhood: string | null;
   features: string[] | null;
   status: 'active' | 'sold' | 'draft';
+  seller_type?: 'particulier' | 'commercial';
+  price_type?: 'fixe' | 'negociable';
+  first_registration_month?: number | null;
+  doors?: string | null;
+  seats?: number | null;
+  youtube_url?: string | null;
+  vehicle_details_json?: Record<string, unknown> | null;
+  equipment_details_json?: Record<string, unknown> | null;
+  contact_details_json?: Record<string, unknown> | null;
+  completed_steps_json?: Record<string, boolean> | null;
   is_featured: boolean;
   has_verified_history?: boolean;
   park_vehicle_id?: number | null;
@@ -276,4 +288,97 @@ export interface AdviceArticle {
   title: string;
   summary: string;
   content: string;
+  is_published?: boolean;
+  sort_order?: number;
+}
+
+export interface HomeCard {
+  id: number;
+  section: 'selected_category' | 'popular_category' | 'body_type';
+  key_slug: string | null;
+  title_fr: string;
+  title_en: string;
+  subtitle_fr: string | null;
+  subtitle_en: string | null;
+  query_url: string;
+  image_url: string | null;
+  tint_class: string | null;
+  icon_name: string | null;
+  tags_fr: string[] | null;
+  tags_en: string[] | null;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface SiteSettingRow {
+  id: number;
+  key: string;
+  value: string | null;
+  type: 'text' | 'textarea' | 'image' | 'boolean' | 'json';
+  group: 'general' | 'hero' | 'home' | 'footer' | 'contact';
+  label: string;
+}
+
+export interface SiteConfig {
+  settings: Record<string, string | boolean | string[] | null | undefined>;
+  home_cards: {
+    selected_category: HomeCard[];
+    popular_category: HomeCard[];
+    body_type: HomeCard[];
+  };
+}
+
+export interface AdminDashboardData {
+  kpis: {
+    users_total: number;
+    users_verified: number;
+    users_concessionnaires: number;
+    users_garages: number;
+    users_admins: number;
+    vehicles_total: number;
+    vehicles_active: number;
+    vehicles_sold: number;
+    vehicles_draft: number;
+    vehicles_featured: number;
+    vehicles_views: number;
+    inquiries_total: number;
+    appointments_total: number;
+    appointments_pending: number;
+    inspections_total: number;
+    inspections_pending: number;
+    park_vehicles_total: number;
+    quotes_total: number;
+    quotes_validated: number;
+    quotes_total_fcfa: number;
+    works_total: number;
+    expenses_total_fcfa: number;
+    brands_total: number;
+    models_total: number;
+  };
+  charts: {
+    by_city: { city: string; total: number }[];
+    by_fuel: { fuel_type: string; total: number }[];
+    by_body: { body_type: string; total: number }[];
+  };
+  recent: {
+    users: User[];
+    vehicles: Vehicle[];
+    appointments: {
+      id: number;
+      service_type: string;
+      preferred_date: string;
+      status: string;
+      user?: { id: number; name: string };
+      garage?: { id: number; name: string; company_name?: string | null };
+    }[];
+    quotes: {
+      id: number;
+      quote_number: string;
+      title: string;
+      total_fcfa: number;
+      status: string;
+      author?: { id: number; name: string };
+      client?: { id: number; name: string } | null;
+    }[];
+  };
 }
