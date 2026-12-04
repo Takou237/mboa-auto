@@ -71,11 +71,36 @@ export function ListingHubWizard({
         <div>
           <p className="text-xs font-semibold text-gray-400">Créer une annonce</p>
           <h1 className="mt-1 text-2xl font-extrabold text-white sm:text-3xl">
-            Sélectionnez le type de vendeur
+            Type d’annonce & vendeur
           </h1>
         </div>
 
+        <div className="space-y-2">
+          <p className="text-xs font-bold text-gray-200">Que souhaitez-vous faire avec ce véhicule ?</p>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { id: 'sale' as const, title: 'À vendre', desc: 'Vendre définitivement le véhicule' },
+              { id: 'rent' as const, title: 'À louer', desc: 'Proposer en location (jour / sem. / mois)' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDraft((p) => ({ ...p, listingType: opt.id }))}
+                className={`rounded-xl border p-4 text-left transition ${
+                  draft.listingType === opt.id
+                    ? 'border-[#FA3C00] bg-[#FA3C00]/10'
+                    : 'border-[#2B2D35] bg-[#16171C] hover:border-[#3A3D47]'
+                }`}
+              >
+                <p className="text-sm font-extrabold text-white">{opt.title}</p>
+                <p className="mt-1 text-xs text-gray-400">{opt.desc}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="space-y-3">
+          <p className="text-xs font-bold text-gray-200">Sélectionnez le type de vendeur</p>
           <label
             className={`block cursor-pointer rounded-xl border p-5 transition ${
               draft.sellerType === 'particulier'

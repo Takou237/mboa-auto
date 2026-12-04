@@ -11,7 +11,7 @@ export function AdminCatalogSection() {
   const [brandPopular, setBrandPopular] = useState(false);
   const [modelBrandId, setModelBrandId] = useState<number | ''>('');
   const [modelName, setModelName] = useState('');
-  const [modelType, setModelType] = useState<'car' | 'pickup' | 'moto' | 'utility'>('car');
+  const [modelType, setModelType] = useState<'car' | 'pickup' | 'moto' | 'utility' | 'camper' | 'heavy_machinery'>('car');
 
   const [adviceForm, setAdviceForm] = useState({
     category: 'code_route',
@@ -65,7 +65,7 @@ export function AdminCatalogSection() {
     if (!modelBrandId) return;
     setError('');
     try {
-      const res = await adminRequest<{ model: { id: number; brand_id: number; name: string; slug: string; vehicle_type: 'car' | 'pickup' | 'moto' | 'utility' } }>(
+      const res = await adminRequest<{ model: { id: number; brand_id: number; name: string; slug: string; vehicle_type: 'car' | 'pickup' | 'moto' | 'utility' | 'camper' | 'heavy_machinery' } }>(
         `/admin/brands/${modelBrandId}/models`,
         {
           method: 'POST',
@@ -171,13 +171,15 @@ export function AdminCatalogSection() {
                 </select>
                 <select
                   value={modelType}
-                  onChange={(e) => setModelType(e.target.value as 'car' | 'pickup' | 'moto' | 'utility')}
+                  onChange={(e) => setModelType(e.target.value as typeof modelType)}
                   className="rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white"
                 >
                   <option value="car">Voiture</option>
                   <option value="pickup">Pick-up</option>
                   <option value="moto">Moto</option>
                   <option value="utility">Utilitaire</option>
+                  <option value="camper">Campeur</option>
+                  <option value="heavy_machinery">Engin lourd</option>
                 </select>
               </div>
               <input

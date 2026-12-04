@@ -2,6 +2,7 @@ import {
   Bell,
   Car,
   CarFront,
+  Cog,
   Heart,
   LayoutGrid,
   LogOut,
@@ -9,7 +10,6 @@ import {
   Megaphone,
   Menu,
   MessageSquare,
-  PlusCircle,
   Search,
   Settings,
   SlidersHorizontal,
@@ -31,7 +31,8 @@ function getInitials(name: string): string {
 }
 
 export function Header() {
-  const { lang, setLang, user, unreadNotificationsCount, siteConfig, logout } = useApp();
+  const { lang, setLang, user, unreadNotificationsCount, unreadMessagesCount, siteConfig, logout } = useApp();
+  const totalBellUnread = unreadNotificationsCount + unreadMessagesCount;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -60,7 +61,7 @@ export function Header() {
 
   const profileMenuItems = [
     { label: lang === 'fr' ? 'Aperçu' : 'Overview', to: '/compte?tab=overview', icon: LayoutGrid },
-    { label: lang === 'fr' ? 'Messages' : 'Messages', to: '/compte?tab=messages', icon: MessageSquare },
+    { label: lang === 'fr' ? 'Messages' : 'Messages', to: '/compte?tab=messages', icon: MessageSquare, badge: unreadMessagesCount },
     { label: lang === 'fr' ? 'Mes recherches' : 'My searches', to: '/compte?tab=searches', icon: Star },
     { label: lang === 'fr' ? 'Parking (Favoris)' : 'Parking (Saved)', to: '/compte?tab=favorites', icon: Heart },
     { label: lang === 'fr' ? 'Demandes de renseignements' : 'Inquiries', to: '/compte?tab=inquiries', icon: Mail },
@@ -68,7 +69,7 @@ export function Header() {
     { label: lang === 'fr' ? 'Ventes directes' : 'Direct sales', to: '/compte?tab=direct-sales', icon: Tag },
     { label: lang === 'fr' ? 'Mes véhicules' : 'My vehicles', to: '/compte?tab=park', icon: CarFront },
     { label: lang === 'fr' ? 'Paramètres' : 'Settings', to: '/compte?tab=profile', icon: Settings },
-    { label: lang === 'fr' ? 'Communication' : 'Communication', to: '/compte?tab=notifications', icon: Megaphone },
+    { label: lang === 'fr' ? 'Communication' : 'Communication', to: '/compte?tab=notifications', icon: Megaphone, badge: unreadNotificationsCount },
   ];
 
   const handleLogout = async () => {
@@ -109,22 +110,22 @@ export function Header() {
           </Link>
 
           <Link
-            to="/vendre"
+            to="/pieces-detachees"
             className="hidden items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-[#2B2D35] hover:text-white md:flex"
           >
-            <PlusCircle className="h-4 w-4 text-[#FA3C00]" />
-            <span>{lang === 'fr' ? 'Vendre' : 'Sell'}</span>
+            <Cog className="h-4 w-4 text-[#FA3C00]" />
+            <span>{lang === 'fr' ? 'Pièces détachées' : 'Spare parts'}</span>
           </Link>
 
           <Link
-            to="/compte?tab=notifications"
+            to={unreadMessagesCount > 0 && unreadNotificationsCount === 0 ? '/compte?tab=messages' : '/compte?tab=notifications'}
             title={lang === 'fr' ? 'Alertes & Notifications' : 'Notifications'}
             className="relative rounded-full p-2 text-gray-300 transition hover:bg-[#2B2D35] hover:text-white"
           >
             <Bell className="h-4 w-4" />
-            {unreadNotificationsCount > 0 && (
-              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FA3C00] px-1 text-[10px] font-bold text-white">
-                {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
+            {totalBellUnread > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white shadow">
+                {totalBellUnread > 99 ? '99+' : totalBellUnread}
               </span>
             )}
           </Link>
@@ -137,9 +138,14 @@ export function Header() {
                 title={`${user.company_name || user.name} — ${lang === 'fr' ? 'Mon espace' : 'My account'}`}
                 aria-label={lang === 'fr' ? 'Menu profil' : 'Profile menu'}
                 aria-expanded={profileMenuOpen}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C7D2FE] text-xs font-extrabold tracking-tight text-[#1E1B4B] ring-2 ring-purple-400/30 transition hover:ring-purple-400/70"
+                className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C7D2FE] text-xs font-extrabold tracking-tight text-[#1E1B4B] ring-2 ring-purple-400/30 transition hover:ring-purple-400/70"
               >
                 {getInitials(user.company_name || user.name) || <UserIcon className="h-4 w-4" />}
+                {unreadMessagesCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white shadow">
+                    {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
+                  </span>
+                )}
               </button>
 
               {profileMenuOpen && (
@@ -152,10 +158,17 @@ export function Header() {
                           key={item.label}
                           to={item.to}
                           onClick={() => setProfileMenuOpen(false)}
-                          className="flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-gray-200 transition hover:bg-[#23252C] hover:text-white"
+                          className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-gray-200 transition hover:bg-[#23252C] hover:text-white"
                         >
-                          <Icon className="h-4 w-4 shrink-0 text-gray-400" />
-                          <span>{item.label}</span>
+                          <span className="flex items-center gap-3">
+                            <Icon className="h-4 w-4 shrink-0 text-gray-400" />
+                            <span>{item.label}</span>
+                          </span>
+                          {item.badge ? (
+                            <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                              {item.badge > 99 ? '99+' : item.badge}
+                            </span>
+                          ) : null}
                         </Link>
                       );
                     })}
@@ -242,12 +255,12 @@ export function Header() {
               <span>Garages</span>
             </Link>
             <Link
-              to="/vendre"
+              to="/pieces-detachees"
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-200 hover:bg-[#1C1D22] hover:text-white"
             >
-              <PlusCircle className="h-4 w-4 text-[#FA3C00]" />
-              <span>{lang === 'fr' ? 'Vendre un véhicule' : 'Sell a vehicle'}</span>
+              <Cog className="h-4 w-4 text-[#FA3C00]" />
+              <span>{lang === 'fr' ? 'Pièces détachées' : 'Spare parts'}</span>
             </Link>
             <Link
               to={user ? '/compte?tab=overview' : '/connexion'}

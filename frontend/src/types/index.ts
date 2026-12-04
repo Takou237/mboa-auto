@@ -26,7 +26,7 @@ export interface CarModel {
   brand_id: number;
   name: string;
   slug: string;
-  vehicle_type?: 'car' | 'pickup' | 'moto' | 'utility' | 'camper';
+  vehicle_type?: 'car' | 'pickup' | 'moto' | 'utility' | 'camper' | 'heavy_machinery';
 }
 
 export interface Brand {
@@ -52,10 +52,12 @@ export interface Vehicle {
   user_id: number;
   brand_id: number;
   car_model_id: number;
-  vehicle_type: 'car' | 'pickup' | 'moto' | 'utility' | 'camper';
+  vehicle_type: 'car' | 'pickup' | 'moto' | 'utility' | 'camper' | 'heavy_machinery';
+  listing_type?: 'sale' | 'rent';
   title: string;
   description: string | null;
   price_fcfa: number;
+  rent_period?: 'day' | 'week' | 'month' | null;
   price_rating: 'very_good' | 'good' | 'fair';
   year: number;
   mileage_km: number;
@@ -96,7 +98,9 @@ export interface MetaFilters {
   cities: { name: string; count: number }[];
   fuel_types: { value: string; label_fr: string; label_en: string }[];
   transmissions: { value: string; label_fr: string; label_en: string }[];
-  body_types: { value: string; label_fr: string; label_en: string }[];
+  body_types: { value: string; label_fr: string; label_en: string; count?: number }[];
+  heavy_machinery_body_types?: { value: string; label_fr: string; label_en: string; count?: number }[];
+  moto_body_types?: { value: string; label_fr: string; label_en: string; count?: number }[];
   conditions: { value: string; label_fr: string; label_en: string }[];
 }
 
@@ -113,6 +117,7 @@ export interface Inquiry {
   sender_name: string;
   sender_phone: string;
   message: string;
+  read_at?: string | null;
   created_at: string;
   vehicle?: {
     id: number;
@@ -341,6 +346,13 @@ export interface AdminDashboardData {
     vehicles_draft: number;
     vehicles_featured: number;
     vehicles_views: number;
+    vehicles_rent?: number;
+    vehicles_sale?: number;
+    vehicles_heavy_machinery?: number;
+    spare_parts_total?: number;
+    spare_parts_active?: number;
+    spare_parts_featured?: number;
+    saved_searches_total?: number;
     inquiries_total: number;
     appointments_total: number;
     appointments_pending: number;
@@ -381,4 +393,38 @@ export interface AdminDashboardData {
       client?: { id: number; name: string } | null;
     }[];
   };
+}
+
+export interface SparePart {
+  id: number;
+  user_id: number;
+  title: string;
+  part_type: string;
+  vehicle_category?: 'car' | 'moto' | 'utility' | 'heavy_machinery';
+  manufacturer: string;
+  oem_reference: string | null;
+  compatible_brands: string[] | null;
+  compatible_models: string | null;
+  condition: 'neuf' | 'occasion' | 'reconditionne';
+  price_fcfa: number;
+  quantity: number;
+  city: string;
+  neighborhood: string | null;
+  contact_phone: string | null;
+  description: string | null;
+  image_url: string | null;
+  is_featured: boolean;
+  status: 'active' | 'sold' | 'draft';
+  views_count: number;
+  created_at: string;
+  user?: User;
+}
+
+export interface SparePartMeta {
+  total_active: number;
+  vehicle_categories?: { value: string; label_fr: string; label_en: string; count: number }[];
+  part_types: { value: string; label_fr: string; label_en: string; count: number }[];
+  manufacturers: { name: string; count: number }[];
+  conditions: { value: string; label_fr: string; label_en: string }[];
+  cities: { name: string; count: number }[];
 }

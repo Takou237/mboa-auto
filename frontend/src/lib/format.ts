@@ -4,6 +4,28 @@ export function formatFcfa(amount: number): string {
   return `${new Intl.NumberFormat('fr-FR').format(amount)} FCFA`;
 }
 
+export function formatListingPrice(
+  amount: number,
+  listingType?: 'sale' | 'rent',
+  rentPeriod?: 'day' | 'week' | 'month' | null,
+  lang: Lang = 'fr'
+): string {
+  const base = formatFcfa(amount);
+  if (listingType !== 'rent') return base;
+  const suffixMap: Record<'day' | 'week' | 'month', { fr: string; en: string }> = {
+    day: { fr: '/ jour', en: '/ day' },
+    week: { fr: '/ sem.', en: '/ wk' },
+    month: { fr: '/ mois', en: '/ mo' },
+  };
+  const suffix = suffixMap[rentPeriod || 'day']?.[lang] ?? '/ jour';
+  return `${base} ${suffix}`;
+}
+
+export function getListingTypeLabel(listingType?: 'sale' | 'rent', lang: Lang = 'fr'): string {
+  if (listingType === 'rent') return lang === 'fr' ? 'À louer' : 'For rent';
+  return lang === 'fr' ? 'À vendre' : 'For sale';
+}
+
 export function formatKm(km: number): string {
   return `${new Intl.NumberFormat('fr-FR').format(km)} km`;
 }

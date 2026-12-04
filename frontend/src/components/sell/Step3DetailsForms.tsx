@@ -199,35 +199,74 @@ export function Step3DetailsForms({
     );
   }
 
+  const isRent = draft.listingType === 'rent';
+  const minAmount = isRent ? 1000 : 100000;
+
   return (
     <div className="mx-auto max-w-xl space-y-6 py-4">
       <div>
         <p className="text-xs font-semibold text-gray-400">3. Détails</p>
         <h1 className="mt-1 text-2xl font-extrabold text-white">
-          Prix <span className="text-[#FA3C00]">( 3 / 3 )</span>
+          {isRent ? 'Tarif de location' : 'Prix'} <span className="text-[#FA3C00]">( 3 / 3 )</span>
         </h1>
       </div>
 
       <div>
+        <p className="mb-2 text-xs font-bold text-gray-200">Type d’annonce</p>
+        <div className="grid grid-cols-2 gap-2.5">
+          {[
+            { id: 'sale' as const, label: 'À vendre' },
+            { id: 'rent' as const, label: 'À louer' },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setDraft((p) => ({ ...p, listingType: opt.id }))}
+              className={`rounded-lg border px-3 py-2 text-xs font-bold transition ${
+                draft.listingType === opt.id
+                  ? 'border-[#FA3C00] bg-[#FA3C00]/15 text-white'
+                  : 'border-[#353844] bg-[#16171C] text-gray-300 hover:border-gray-500'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
         <label className="mb-1.5 block text-xs font-bold text-gray-200">
-          <span className="text-[#FA3C00]">*</span> Prix
+          <span className="text-[#FA3C00]">*</span> {isRent ? 'Tarif de location' : 'Prix'}
         </label>
-        <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
+        <div className={`grid gap-3 ${isRent ? 'sm:grid-cols-[1fr_150px_150px]' : 'sm:grid-cols-[1fr_180px]'}`}>
           <div className="relative">
             <input
               type="number"
-              min={100000}
-              step={50000}
+              min={minAmount}
+              step={isRent ? 1000 : 50000}
               required
               value={draft.priceFcfa}
               onChange={(e) => setDraft((p) => ({ ...p, priceFcfa: e.target.value }))}
-              placeholder="ex. 8500000"
+              placeholder={isRent ? 'ex. 25000' : 'ex. 8500000'}
               className={`${inputClass} pr-16`}
             />
             <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">
               FCFA
             </span>
           </div>
+          {isRent && (
+            <select
+              value={draft.rentPeriod}
+              onChange={(e) =>
+                setDraft((p) => ({ ...p, rentPeriod: e.target.value as 'day' | 'week' | 'month' }))
+              }
+              className={inputClass}
+            >
+              <option value="day">Par jour</option>
+              <option value="week">Par semaine</option>
+              <option value="month">Par mois</option>
+            </select>
+          )}
           <select
             value={draft.priceType}
             onChange={(e) =>
@@ -235,7 +274,7 @@ export function Step3DetailsForms({
             }
             className={inputClass}
           >
-            <option value="fixe">Prix fixe</option>
+            <option value="fixe">{isRent ? 'Tarif fixe' : 'Prix fixe'}</option>
             <option value="negociable">Négociable</option>
           </select>
         </div>
@@ -247,7 +286,7 @@ export function Step3DetailsForms({
         </button>
         <button
           type="button"
-          disabled={!draft.priceFcfa || Number(draft.priceFcfa) < 100000}
+          disabled={!draft.priceFcfa || Number(draft.priceFcfa) < minAmount}
           onClick={onNext}
           className="rounded-lg bg-[#FA3C00] px-8 py-2.5 text-xs font-bold text-white hover:bg-[#D93400] disabled:opacity-45"
         >

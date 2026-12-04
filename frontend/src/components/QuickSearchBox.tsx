@@ -8,7 +8,9 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { getYearOptions } from '../data/vehicleEquipmentCatalog';
 import { apiRequest } from '../lib/api';
+import { SearchableSelect } from './SearchableSelect';
 import {
   BusSilhouetteIcon,
   CamperSilhouetteIcon,
@@ -50,7 +52,8 @@ export function QuickSearchBox() {
   const { lang, meta } = useApp();
   const navigate = useNavigate();
 
-  const [vehicleType, setVehicleType] = useState<'car' | 'moto' | 'pickup' | 'utility'>('car');
+  const [vehicleType, setVehicleType] = useState<'car' | 'moto' | 'pickup' | 'utility' | 'heavy_machinery'>('car');
+  const [listingType, setListingType] = useState<'' | 'sale' | 'rent'>('');
   const [bodyType, setBodyType] = useState('');
   const [brandId, setBrandId] = useState('');
   const [carModelId, setCarModelId] = useState('');
@@ -70,6 +73,7 @@ export function QuickSearchBox() {
   const buildParams = () => {
     const params = new URLSearchParams();
     params.set('vehicle_type', vehicleType);
+    if (listingType) params.set('listing_type', listingType);
     if (bodyType) params.set('body_type', bodyType);
     if (brandId) params.set('brand_id', brandId);
     if (carModelId) params.set('car_model_id', carModelId);
@@ -89,9 +93,10 @@ export function QuickSearchBox() {
     apiRequest<{ total: number }>(`/vehicles?${params.toString()}`)
       .then((res) => setMatchingCount(res.total))
       .catch(() => {});
-  }, [vehicleType, bodyType, brandId, carModelId, yearMin, mileageMax, priceMax, transmission, city, evOnly]);
+  }, [vehicleType, listingType, bodyType, brandId, carModelId, yearMin, mileageMax, priceMax, transmission, city, evOnly]);
 
   const handleReset = () => {
+    setListingType('');
     setBodyType('');
     setBrandId('');
     setCarModelId('');
@@ -119,6 +124,11 @@ export function QuickSearchBox() {
       label: lang === 'fr' ? 'Utilitaires' : 'Trucks',
       icon: selectedUtilityObj?.icon ?? TruckSilhouetteIcon,
     },
+    {
+      id: 'heavy_machinery' as const,
+      label: lang === 'fr' ? 'Engins lourds' : 'Heavy equip.',
+      icon: ExcavatorSilhouetteIcon,
+    },
   ];
 
   const selectClass =
@@ -129,21 +139,19 @@ export function QuickSearchBox() {
       <label className="mb-1 block text-xs font-medium text-gray-300">
         {lang === 'fr' ? 'Marque' : 'Make'}
       </label>
-      <select
+      <SearchableSelect
         value={brandId}
-        onChange={(e) => {
-          setBrandId(e.target.value);
+        onChange={(val) => {
+          setBrandId(val);
           setCarModelId('');
         }}
+        options={(meta?.brands ?? []).map((b) => ({ value: String(b.id), label: b.name }))}
+        placeholder={lang === 'fr' ? 'Toutes' : 'All'}
+        searchPlaceholder={lang === 'fr' ? 'Rechercher une marque...' : 'Search make...'}
+        emptyLabel={lang === 'fr' ? 'Toutes' : 'All'}
+        noResultsLabel={lang === 'fr' ? 'Aucun résultat' : 'No results'}
         className={selectClass}
-      >
-        <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-        {meta?.brands.map((b) => (
-          <option key={b.id} value={b.id}>
-            {b.name}
-          </option>
-        ))}
-      </select>
+      />
     </div>
   );
 
@@ -152,19 +160,17 @@ export function QuickSearchBox() {
       <label className="mb-1 block text-xs font-medium text-gray-300">
         {lang === 'fr' ? 'Modèle' : 'Model'}
       </label>
-      <select
+      <SearchableSelect
         value={carModelId}
-        onChange={(e) => setCarModelId(e.target.value)}
+        onChange={setCarModelId}
         disabled={!brandId}
-        className={`${selectClass} disabled:opacity-50`}
-      >
-        <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-        {models.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.name}
-          </option>
-        ))}
-      </select>
+        options={models.map((m) => ({ value: String(m.id), label: m.name }))}
+        placeholder={lang === 'fr' ? 'Tous' : 'All'}
+        searchPlaceholder={lang === 'fr' ? 'Rechercher un modèle...' : 'Search model...'}
+        emptyLabel={lang === 'fr' ? 'Tous' : 'All'}
+        noResultsLabel={lang === 'fr' ? 'Aucun résultat' : 'No results'}
+        className={selectClass}
+      />
     </div>
   );
 
@@ -175,7 +181,7 @@ export function QuickSearchBox() {
       </label>
       <select value={yearMin} onChange={(e) => setYearMin(e.target.value)} className={selectClass}>
         <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-        {[2024, 2022, 2020, 2018, 2016, 2014, 2010].map((y) => (
+        {getYearOptions(new Date().getFullYear(), 1900).map((y) => (
           <option key={y} value={y}>
             {y}
           </option>
@@ -337,11 +343,17 @@ export function QuickSearchBox() {
             </div>
           )}
 
-          {(vehicleType === 'moto' || vehicleType === 'pickup') && (
+          {(vehicleType === 'moto' || vehicleType === 'pickup' || vehicleType === 'heavy_machinery') && (
             <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label className="mb-1 block text-xs font-medium text-gray-300">
-                  {lang === 'fr' ? 'Catégorie' : 'Category'}
+                  {vehicleType === 'heavy_machinery'
+                    ? lang === 'fr'
+                      ? "Type d'engin"
+                      : 'Machinery type'
+                    : lang === 'fr'
+                      ? 'Catégorie'
+                      : 'Category'}
                 </label>
                 <select
                   value={bodyType}
@@ -349,7 +361,10 @@ export function QuickSearchBox() {
                   className={selectClass}
                 >
                   <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-                  {meta?.body_types.map((b) => (
+                  {(vehicleType === 'heavy_machinery'
+                    ? meta?.heavy_machinery_body_types ?? []
+                    : meta?.body_types ?? []
+                  ).map((b) => (
                     <option key={b.value} value={b.value}>
                       {lang === 'fr' ? b.label_fr : b.label_en}
                     </option>
@@ -407,7 +422,27 @@ export function QuickSearchBox() {
 
           {/* Bottom bar */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-gray-300">
-            <div>
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="inline-flex overflow-hidden rounded-md border border-[#353742] bg-[#131418]">
+                {[
+                  { id: '' as const, label: lang === 'fr' ? 'Tous' : 'All' },
+                  { id: 'sale' as const, label: lang === 'fr' ? 'À vendre' : 'Buy' },
+                  { id: 'rent' as const, label: lang === 'fr' ? 'À louer' : 'Rent' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id || 'all'}
+                    type="button"
+                    onClick={() => setListingType(opt.id)}
+                    className={`px-2.5 py-1 text-xs font-semibold transition ${
+                      listingType === opt.id
+                        ? 'bg-[#FA3C00] text-white'
+                        : 'text-gray-300 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
               {vehicleType === 'car' && (
                 <label className="flex cursor-pointer items-center gap-2 text-gray-200">
                   <input

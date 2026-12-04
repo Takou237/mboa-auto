@@ -12,8 +12,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { SearchableSelect } from '../components/SearchableSelect';
 import { VehicleCard } from '../components/VehicleCard';
 import { useApp } from '../context/AppContext';
+import { getYearOptions } from '../data/vehicleEquipmentCatalog';
 import { apiRequest } from '../lib/api';
 import { formatFcfa, getConditionLabel, getFuelLabel, getTransmissionLabel } from '../lib/format';
 import type { Vehicle } from '../types';
@@ -158,6 +160,21 @@ export function SearchResultsPage() {
   // Active filter chips
   const activeChips: { key: string; label: string }[] = [];
   if (getParam('q')) activeChips.push({ key: 'q', label: `${lang === 'fr' ? 'Recherche' : 'Query'}: ${getParam('q')}` });
+  if (getParam('vehicle_type')) {
+    const vtLabels: Record<string, string> = {
+      car: lang === 'fr' ? 'Voitures' : 'Cars',
+      pickup: '4x4 / Pick-up',
+      moto: 'Motos',
+      utility: lang === 'fr' ? 'Utilitaires' : 'Utility',
+      camper: 'Campeur',
+      heavy_machinery: lang === 'fr' ? 'Engins lourds' : 'Heavy machinery',
+    };
+    activeChips.push({
+      key: 'vehicle_type',
+      label: vtLabels[getParam('vehicle_type')] || getParam('vehicle_type'),
+    });
+  }
+  if (getParam('listing_type')) activeChips.push({ key: 'listing_type', label: getParam('listing_type') === 'rent' ? (lang === 'fr' ? 'À louer' : 'For rent') : (lang === 'fr' ? 'À vendre' : 'For sale') });
   if (selectedBrand) activeChips.push({ key: 'brand_id', label: `${lang === 'fr' ? 'Marque' : 'Make'}: ${selectedBrand.name}` });
   if (selectedModel) activeChips.push({ key: 'car_model_id', label: `${lang === 'fr' ? 'Modèle' : 'Model'}: ${selectedModel.name}` });
   if (getParam('city')) activeChips.push({ key: 'city', label: `${lang === 'fr' ? 'Ville' : 'City'}: ${getParam('city')}` });
@@ -271,6 +288,52 @@ export function SearchResultsPage() {
             <span>{lang === 'fr' ? 'Plus de filtres' : 'More filters'}</span>
           </button>
 
+          {/* Catégorie / Type de véhicule */}
+          <div className="border-b border-[#2B2D35] pb-3">
+            <p className="font-bold text-white">{lang === 'fr' ? 'Catégorie' : 'Category'}</p>
+            <select
+              value={getParam('vehicle_type')}
+              onChange={(e) => updateFilter('vehicle_type', e.target.value)}
+              className="mt-2 w-full rounded-md border border-[#2B2D35] bg-[#131418] px-2.5 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none"
+            >
+              <option value="">{lang === 'fr' ? 'Tous les véhicules' : 'All vehicles'}</option>
+              <option value="car">{lang === 'fr' ? 'Voitures' : 'Cars'}</option>
+              <option value="pickup">4x4 / Pick-up</option>
+              <option value="moto">Motos</option>
+              <option value="utility">{lang === 'fr' ? 'Utilitaires' : 'Utility'}</option>
+              <option value="camper">{lang === 'fr' ? 'Camping-cars' : 'Campers'}</option>
+              <option value="heavy_machinery">{lang === 'fr' ? 'Engins lourds' : 'Heavy machinery'}</option>
+            </select>
+            {getParam('vehicle_type') === 'heavy_machinery' && meta?.heavy_machinery_body_types && (
+              <select
+                value={getParam('body_type')}
+                onChange={(e) => updateFilter('body_type', e.target.value)}
+                className="mt-2 w-full rounded-md border border-[#2B2D35] bg-[#131418] px-2.5 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none"
+              >
+                <option value="">{lang === 'fr' ? "Tous types d'engins" : 'All machinery types'}</option>
+                {meta.heavy_machinery_body_types.map((bt) => (
+                  <option key={bt.value} value={bt.value}>
+                    {lang === 'fr' ? bt.label_fr : bt.label_en}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {/* Type d'annonce (Vente / Location) */}
+          <div className="border-b border-[#2B2D35] pb-3">
+            <p className="font-bold text-white">{lang === 'fr' ? 'Type d’annonce' : 'Listing type'}</p>
+            <select
+              value={getParam('listing_type')}
+              onChange={(e) => updateFilter('listing_type', e.target.value)}
+              className="mt-2 w-full rounded-md border border-[#2B2D35] bg-[#131418] px-2.5 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none"
+            >
+              <option value="">{lang === 'fr' ? 'Tous (Vente & Location)' : 'All (Sale & Rent)'}</option>
+              <option value="sale">{lang === 'fr' ? 'À vendre' : 'For sale'}</option>
+              <option value="rent">{lang === 'fr' ? 'À louer' : 'For rent'}</option>
+            </select>
+          </div>
+
           {/* État */}
           <div className="border-b border-[#2B2D35] pb-3">
             <p className="font-bold text-white">{lang === 'fr' ? 'État' : 'Condition'}</p>
@@ -341,31 +404,27 @@ export function SearchResultsPage() {
             </div>
             {(openSections.make || Boolean(selectedBrand)) && (
               <div className="mt-2 space-y-2">
-                <select
+                <SearchableSelect
                   value={getParam('brand_id')}
-                  onChange={(e) => updateFilter('brand_id', e.target.value)}
+                  onChange={(val) => updateFilter('brand_id', val)}
+                  options={(meta?.brands ?? []).map((b) => ({ value: String(b.id), label: b.name }))}
+                  placeholder={lang === 'fr' ? 'Toutes marques' : 'All makes'}
+                  searchPlaceholder={lang === 'fr' ? 'Rechercher une marque...' : 'Search make...'}
+                  emptyLabel={lang === 'fr' ? 'Toutes marques' : 'All makes'}
+                  noResultsLabel={lang === 'fr' ? 'Aucun résultat' : 'No results'}
                   className="w-full rounded-md border border-[#2B2D35] bg-[#131418] px-2.5 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none"
-                >
-                  <option value="">{lang === 'fr' ? 'Toutes marques' : 'All makes'}</option>
-                  {meta?.brands.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-                <select
+                />
+                <SearchableSelect
                   value={getParam('car_model_id')}
-                  onChange={(e) => updateFilter('car_model_id', e.target.value)}
+                  onChange={(val) => updateFilter('car_model_id', val)}
                   disabled={!getParam('brand_id')}
-                  className="w-full rounded-md border border-[#2B2D35] bg-[#131418] px-2.5 py-2 text-xs text-white disabled:opacity-40 focus:border-[#FA3C00] focus:outline-none"
-                >
-                  <option value="">{lang === 'fr' ? 'Tous modèles' : 'All models'}</option>
-                  {models.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
+                  options={models.map((m) => ({ value: String(m.id), label: m.name }))}
+                  placeholder={lang === 'fr' ? 'Tous modèles' : 'All models'}
+                  searchPlaceholder={lang === 'fr' ? 'Rechercher un modèle...' : 'Search model...'}
+                  emptyLabel={lang === 'fr' ? 'Tous modèles' : 'All models'}
+                  noResultsLabel={lang === 'fr' ? 'Aucun résultat' : 'No results'}
+                  className="w-full rounded-md border border-[#2B2D35] bg-[#131418] px-2.5 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none"
+                />
               </div>
             )}
           </div>
@@ -413,7 +472,7 @@ export function SearchResultsPage() {
                 className="w-full rounded-md border border-[#2B2D35] bg-[#131418] px-2 py-2 text-xs text-gray-200 focus:border-[#FA3C00] focus:outline-none"
               >
                 <option value="">de</option>
-                {[2025, 2024, 2022, 2020, 2018, 2016, 2014, 2012, 2010].map((y) => (
+                {getYearOptions(new Date().getFullYear(), 1900).map((y) => (
                   <option key={y} value={y}>
                     {y}
                   </option>
@@ -425,7 +484,7 @@ export function SearchResultsPage() {
                 className="w-full rounded-md border border-[#2B2D35] bg-[#131418] px-2 py-2 text-xs text-gray-200 focus:border-[#FA3C00] focus:outline-none"
               >
                 <option value="">max.</option>
-                {[2026, 2024, 2022, 2020, 2018, 2015].map((y) => (
+                {getYearOptions(new Date().getFullYear(), 1900).map((y) => (
                   <option key={y} value={y}>
                     {y}
                   </option>

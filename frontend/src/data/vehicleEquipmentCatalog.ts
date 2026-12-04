@@ -1,3 +1,11 @@
+export function getYearOptions(maxYear = new Date().getFullYear(), minYear = 1900): string[] {
+  const years: string[] = [];
+  for (let y = maxYear; y >= minYear; y--) {
+    years.push(String(y));
+  }
+  return years;
+}
+
 export const MONTHS_FR = [
   { value: '1', label: 'Janvier' },
   { value: '2', label: 'Février' },

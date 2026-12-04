@@ -211,6 +211,79 @@ class ParkVehicleController extends Controller
         ]);
     }
 
+    /**
+     * Search clients in database for quote creation (Code client picker).
+     */
+    public function searchClients(Request $request): JsonResponse
+    {
+        $search = trim($request->string('q')->toString());
+
+        $query = User::query()
+            ->whereNotNull('client_code')
+            ->withCount('parkVehicles');
+
+        if ($search !== '') {
+            $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+            $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function ($q) use ($search, $likeOp) {
+                $q->where('name', $likeOp, "%{$search}%")
+                    ->orWhere('client_code', $likeOp, "%{$search}%")
+                    ->orWhere('phone', $likeOp, "%{$search}%")
+                    ->orWhere('company_name', $likeOp, "%{$search}%");
+            });
+        }
+
+        $clients = $query
+            ->orderByDesc('park_vehicles_count')
+            ->orderBy('name')
+            ->limit(30)
+            ->get(['id', 'name', 'company_name', 'client_code', 'phone', 'city']);
+
+        return response()->json(['clients' => $clients]);
+    }
+
+    /**
+     * List/search park vehicles belonging to a given client_code (Code auto picker).
+     */
+    public function clientVehicles(Request $request): JsonResponse
+    {
+        $clientCode = strtoupper(trim($request->string('client_code')->toString()));
+        $search = trim($request->string('q')->toString());
+
+        if ($clientCode === '') {
+            return response()->json(['vehicles' => [], 'client' => null]);
+        }
+
+        $client = User::whereRaw('UPPER(client_code) = ?', [$clientCode])
+            ->first(['id', 'name', 'company_name', 'client_code', 'phone']);
+
+        if (! $client) {
+            return response()->json(['message' => 'Code client introuvable.', 'vehicles' => [], 'client' => null], 404);
+        }
+
+        $query = ParkVehicle::query()->where('user_id', $client->id);
+
+        if ($search !== '') {
+            $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+            $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function ($q) use ($search, $likeOp) {
+                $q->where('brand_name', $likeOp, "%{$search}%")
+                    ->orWhere('model_name', $likeOp, "%{$search}%")
+                    ->orWhere('plate_number', $likeOp, "%{$search}%")
+                    ->orWhere('vehicle_code', $likeOp, "%{$search}%");
+            });
+        }
+
+        $vehicles = $query
+            ->orderByDesc('created_at')
+            ->get(['id', 'vehicle_code', 'brand_name', 'model_name', 'plate_number', 'year', 'mileage_km', 'fuel_type']);
+
+        return response()->json([
+            'client' => $client,
+            'vehicles' => $vehicles,
+        ]);
+    }
+
     public function updateMileage(Request $request, ParkVehicle $parkVehicle): JsonResponse
     {
         if ($parkVehicle->user_id !== $request->user()->id) {
@@ -232,6 +305,88 @@ class ParkVehicleController extends Controller
         return response()->json([
             'vehicle' => $parkVehicle->fresh(),
             'alerts_created' => $alertsCreated,
+        ]);
+    }
+
+    /**
+     * Public scannable QR code history for a park vehicle.
+     */
+    public function publicHistory(string $vehicleCode): JsonResponse
+    {
+        $parkVehicle = ParkVehicle::query()
+            ->whereRaw('UPPER(vehicle_code) = ?', [strtoupper(trim($vehicleCode))])
+            ->with('user:id,name,city,account_type,company_name,is_verified')
+            ->first();
+
+        if (! $parkVehicle) {
+            return response()->json(['message' => 'Véhicule introuvable.'], 404);
+        }
+
+        $validatedQuotes = $parkVehicle->quotes()
+            ->with([
+                'items',
+                'constat.author:id,name,company_name',
+                'author:id,name,company_name',
+            ])
+            ->whereIn('status', ['validated', 'completed'])
+            ->latest('validated_at')
+            ->get();
+
+        $workOrders = $parkVehicle->workOrders()
+            ->latest()
+            ->get();
+
+        $replacedParts = QuoteItem::query()
+            ->whereHas('quote', function ($q) use ($parkVehicle) {
+                $q->where('park_vehicle_id', $parkVehicle->id)
+                    ->whereIn('status', ['validated', 'completed']);
+            })
+            ->where(function ($q) {
+                $q->where('is_part_replaced', true)->orWhere('item_type', 'part');
+            })
+            ->with(['quote:id,quote_number,title,validated_at,work_category'])
+            ->latest()
+            ->get();
+
+        $constats = $parkVehicle->constats()
+            ->with(['author:id,name,company_name'])
+            ->latest()
+            ->get();
+
+        return response()->json([
+            'vehicle' => [
+                'id' => $parkVehicle->id,
+                'vehicle_code' => $parkVehicle->vehicle_code,
+                'brand_name' => $parkVehicle->brand_name,
+                'model_name' => $parkVehicle->model_name,
+                'plate_number' => $parkVehicle->plate_number,
+                'year' => $parkVehicle->year,
+                'mileage_km' => $parkVehicle->mileage_km,
+                'fuel_type' => $parkVehicle->fuel_type,
+                'transmission' => $parkVehicle->transmission,
+                'color' => $parkVehicle->color,
+                'photo_path' => $parkVehicle->photo_path,
+                'insurance_expires_at' => $parkVehicle->insurance_expires_at?->format('Y-m-d'),
+                'technical_visit_expires_at' => $parkVehicle->technical_visit_expires_at?->format('Y-m-d'),
+                'vignette_expires_at' => $parkVehicle->vignette_expires_at?->format('Y-m-d'),
+                'next_oil_change_date' => $parkVehicle->next_oil_change_date?->format('Y-m-d'),
+                'next_oil_change_km' => $parkVehicle->next_oil_change_km,
+                'owner' => $parkVehicle->user ? [
+                    'name' => $parkVehicle->user->company_name ?: $parkVehicle->user->name,
+                    'city' => $parkVehicle->user->city,
+                    'account_type' => $parkVehicle->user->account_type,
+                    'is_verified' => $parkVehicle->user->is_verified,
+                ] : null,
+            ],
+            'validated_quotes' => $validatedQuotes,
+            'work_orders' => $workOrders,
+            'replaced_parts' => $replacedParts,
+            'constats' => $constats,
+            'summary' => [
+                'interventions_count' => $validatedQuotes->count() + $workOrders->count(),
+                'replaced_parts_count' => $replacedParts->count(),
+                'constats_count' => $constats->count(),
+            ],
         ]);
     }
 }

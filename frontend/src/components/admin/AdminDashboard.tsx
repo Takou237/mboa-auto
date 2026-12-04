@@ -3,6 +3,7 @@ import {
   Car,
   CheckCircle2,
   ClipboardCheck,
+  Cog,
   Eye,
   FileText,
   ShieldCheck,
@@ -41,11 +42,12 @@ export function AdminDashboard() {
 
   const cards = [
     { label: 'Utilisateurs', value: kpis.users_total, sub: `${kpis.users_verified} vérifiés · ${kpis.users_garages} garages`, icon: Users, color: 'text-purple-400 bg-purple-500/15' },
-    { label: 'Annonces Actives', value: kpis.vehicles_active, sub: `${kpis.vehicles_total} total · ${kpis.vehicles_featured} à la une`, icon: Car, color: 'text-[#FA3C00] bg-[#FA3C00]/15' },
-    { label: 'Vues Annonces', value: kpis.vehicles_views.toLocaleString('fr-FR'), sub: `${kpis.inquiries_total} messages reçus`, icon: Eye, color: 'text-sky-400 bg-sky-500/15' },
+    { label: 'Annonces Actives', value: kpis.vehicles_active, sub: `${kpis.vehicles_sale ?? kpis.vehicles_total} vente · ${kpis.vehicles_rent ?? 0} location · ${kpis.vehicles_heavy_machinery ?? 0} engins`, icon: Car, color: 'text-[#FA3C00] bg-[#FA3C00]/15' },
+    { label: 'Pièces Détachées', value: kpis.spare_parts_active ?? 0, sub: `${kpis.spare_parts_total ?? 0} total · ${kpis.spare_parts_featured ?? 0} à la une`, icon: Cog, color: 'text-orange-400 bg-orange-500/15' },
+    { label: 'Vues & Alertes', value: kpis.vehicles_views.toLocaleString('fr-FR'), sub: `${kpis.inquiries_total} messages · ${kpis.saved_searches_total ?? 0} recherches suivies`, icon: Eye, color: 'text-sky-400 bg-sky-500/15' },
     { label: 'RDV Garages', value: kpis.appointments_total, sub: `${kpis.appointments_pending} en attente`, icon: Wrench, color: 'text-amber-400 bg-amber-500/15' },
     { label: 'Inspections', value: kpis.inspections_total, sub: `${kpis.inspections_pending} en attente`, icon: ClipboardCheck, color: 'text-emerald-400 bg-emerald-500/15' },
-    { label: 'Parc Auto', value: kpis.park_vehicles_total, sub: `${kpis.works_total} travaux suivis`, icon: ShieldCheck, color: 'text-indigo-400 bg-indigo-500/15' },
+    { label: 'Parc Auto (QR)', value: kpis.park_vehicles_total, sub: `${kpis.works_total} travaux suivis`, icon: ShieldCheck, color: 'text-indigo-400 bg-indigo-500/15' },
     { label: 'Devis (Total)', value: formatFcfa(kpis.quotes_total_fcfa), sub: `${kpis.quotes_validated}/${kpis.quotes_total} validés`, icon: FileText, color: 'text-teal-400 bg-teal-500/15' },
     { label: 'Dépenses Suivies', value: formatFcfa(kpis.expenses_total_fcfa), sub: `${kpis.brands_total} marques · ${kpis.models_total} modèles`, icon: Wallet, color: 'text-rose-400 bg-rose-500/15' },
   ];

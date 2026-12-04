@@ -8,6 +8,7 @@ import {
   MONTHS_FR,
   SLIDING_DOOR_OPTIONS,
   VEHICLE_TYPE_CONDITION_OPTIONS,
+  getYearOptions,
 } from '../../data/vehicleEquipmentCatalog';
 import type { MetaFilters } from '../../types';
 import type { SellDraftData } from '../../types/sellFlow';
@@ -29,25 +30,36 @@ export function Step1VehicleDataForms({
   onNext,
   onBack,
 }: Step1Props) {
-  const years = useMemo(() => {
-    const arr: string[] = [];
-    for (let y = 2027; y >= 1980; y--) arr.push(String(y));
-    return arr;
-  }, []);
+  const years = useMemo(() => getYearOptions(new Date().getFullYear() + 1, 1900), []);
 
   const inputClass =
     'w-full rounded-lg border border-[#353844] bg-[#16171C] px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-purple-500';
 
   if (subStep === 1) {
-    const bodyTypes = meta?.body_types ?? [
-      { value: 'berline', label_fr: 'Berline', label_en: 'Sedan' },
-      { value: 'suv', label_fr: 'SUV / 4x4', label_en: 'SUV / 4x4' },
-      { value: 'pickup', label_fr: 'Pick-up', label_en: 'Pick-up' },
-      { value: 'citadine', label_fr: 'Citadine', label_en: 'City car' },
-      { value: 'utilitaire', label_fr: 'Utilitaire', label_en: 'Utility' },
-      { value: 'coupe', label_fr: 'Coupé / Sport', label_en: 'Coupe' },
-      { value: 'moto', label_fr: 'Moto', label_en: 'Moto' },
-    ];
+    const isMoto = draft.vehicleType === 'moto';
+    const isHeavy = draft.vehicleType === 'heavy_machinery';
+    const bodyTypes = isHeavy
+      ? meta?.heavy_machinery_body_types ?? [
+          { value: 'pelle', label_fr: 'Pelle mécanique / Excavateur', label_en: 'Excavator' },
+          { value: 'bulldozer', label_fr: 'Bulldozer', label_en: 'Bulldozer' },
+          { value: 'chargeuse', label_fr: 'Chargeuse sur pneus', label_en: 'Wheel loader' },
+          { value: 'grue', label_fr: 'Grue mobile / Télescopique', label_en: 'Mobile crane' },
+          { value: 'compacteur', label_fr: 'Compacteur / Rouleau', label_en: 'Compactor' },
+          { value: 'niveleuse', label_fr: 'Niveleuse (Grader)', label_en: 'Motor grader' },
+          { value: 'chariot_elevateur', label_fr: 'Chariot élévateur', label_en: 'Forklift' },
+          { value: 'engin_autre', label_fr: 'Autre engin lourd', label_en: 'Other' },
+        ]
+      : isMoto
+        ? meta?.moto_body_types ?? [{ value: 'moto', label_fr: 'Moto classique', label_en: 'Motorcycle' }]
+        : meta?.body_types ?? [
+            { value: 'berline', label_fr: 'Berline', label_en: 'Sedan' },
+            { value: 'suv', label_fr: 'SUV / 4x4', label_en: 'SUV / 4x4' },
+            { value: 'pickup', label_fr: 'Pick-up', label_en: 'Pick-up' },
+            { value: 'citadine', label_fr: 'Citadine', label_en: 'City car' },
+            { value: 'utilitaire', label_fr: 'Utilitaire', label_en: 'Utility' },
+            { value: 'coupe', label_fr: 'Coupé / Sport', label_en: 'Coupe' },
+            { value: 'moto', label_fr: 'Moto', label_en: 'Moto' },
+          ];
 
     return (
       <div className="mx-auto max-w-xl space-y-6 py-4">
@@ -126,7 +138,7 @@ export function Step1VehicleDataForms({
 
           <div>
             <label className="mb-1.5 block text-xs font-bold text-gray-200">
-              <span className="text-[#FA3C00]">*</span> Catégorie
+              <span className="text-[#FA3C00]">*</span> {isHeavy ? "Type d'engin" : 'Catégorie'}
             </label>
             <select
               value={draft.bodyType}
@@ -146,52 +158,84 @@ export function Step1VehicleDataForms({
             </select>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-gray-200">Nombre de portes</label>
-            <select
-              value={draft.doors}
-              onChange={(e) =>
-                setDraft((p) => ({ ...p, doors: e.target.value as SellDraftData['doors'] }))
-              }
-              className={inputClass}
-            >
-              <option value="">Veuillez sélectionner</option>
-              {DOORS_OPTIONS.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          </div>
+          {isHeavy && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-gray-200">Heures moteur (h)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={draft.operatingHours}
+                  onChange={(e) => setDraft((p) => ({ ...p, operatingHours: e.target.value }))}
+                  placeholder="ex. 3200"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-gray-200">Tonnage (tonnes)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.5"
+                  value={draft.operatingWeightTons}
+                  onChange={(e) => setDraft((p) => ({ ...p, operatingWeightTons: e.target.value }))}
+                  placeholder="ex. 20"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+          )}
 
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-gray-200">Porte coulissante</label>
-            <select
-              value={draft.slidingDoor}
-              onChange={(e) => setDraft((p) => ({ ...p, slidingDoor: e.target.value }))}
-              className={inputClass}
-            >
-              <option value="">Veuillez sélectionner</option>
-              {SLIDING_DOOR_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!isMoto && !isHeavy && (
+            <>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-gray-200">Nombre de portes</label>
+                <select
+                  value={draft.doors}
+                  onChange={(e) =>
+                    setDraft((p) => ({ ...p, doors: e.target.value as SellDraftData['doors'] }))
+                  }
+                  className={inputClass}
+                >
+                  <option value="">Veuillez sélectionner</option>
+                  {DOORS_OPTIONS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-bold text-gray-200">Nombre de places</label>
-            <input
-              type="number"
-              min={1}
-              max={20}
-              value={draft.seats}
-              onChange={(e) => setDraft((p) => ({ ...p, seats: e.target.value }))}
-              placeholder="ex. 5"
-              className={inputClass}
-            />
-          </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-gray-200">Porte coulissante</label>
+                <select
+                  value={draft.slidingDoor}
+                  onChange={(e) => setDraft((p) => ({ ...p, slidingDoor: e.target.value }))}
+                  className={inputClass}
+                >
+                  <option value="">Veuillez sélectionner</option>
+                  {SLIDING_DOOR_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-gray-200">Nombre de places</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={draft.seats}
+                  onChange={(e) => setDraft((p) => ({ ...p, seats: e.target.value }))}
+                  placeholder="ex. 5"
+                  className={inputClass}
+                />
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex items-center justify-between border-t border-[#2B2D35] pt-5">
@@ -635,10 +679,10 @@ export function Step1VehicleDataForms({
               onChange={(e) => setDraft((p) => ({ ...p, huMonth: e.target.value }))}
               className={inputClass}
             >
-              <option value="">Mois</option>
-              {MONTHS_FR.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
+              <option value="">Mois (1 - 12)</option>
+              {Array.from({ length: 12 }, (_, i) => String(i + 1)).map((m) => (
+                <option key={m} value={m}>
+                  {m}
                 </option>
               ))}
             </select>

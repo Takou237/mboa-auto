@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ParkVehicle;
 use App\Models\Vehicle;
 use App\Models\VehicleImage;
+use App\Services\SavedSearchMatcherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,9 @@ class VehicleController extends Controller
             ->where('status', 'active');
 
         if ($search = $request->string('q')->trim()->toString()) {
-            $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+            $driver = DB::connection()->getDriverName();
+            $isSqlite = $driver === 'sqlite';
+            $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
             if ($isSqlite) {
                 $pdo = DB::connection()->getPdo();
                 $pdo->sqliteCreateFunction(
@@ -32,21 +35,56 @@ class VehicleController extends Controller
             }
 
             $tokens = preg_split('/\s+/', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [$search];
+            $stopwords = ['a', 'au', 'aux', 'de', 'des', 'du', 'en', 'et', 'le', 'la', 'les', 'un', 'une', 'pour', 'sur'];
             foreach ($tokens as $token) {
                 $normToken = mb_strtolower(Str::ascii($token));
-                $matchCol = function ($q, string $column) use ($isSqlite, $token, $normToken) {
+                if (count($tokens) > 1 && in_array($normToken, $stopwords, true)) {
+                    continue;
+                }
+
+                if (in_array($normToken, ['louer', 'location', 'rent', 'rental'], true)) {
+                    $query->where(function ($q) use ($likeOp, $token) {
+                        $q->where('listing_type', 'rent')
+                            ->orWhere('title', $likeOp, "%{$token}%")
+                            ->orWhere('description', $likeOp, "%{$token}%");
+                    });
+
+                    continue;
+                }
+
+                if (in_array($normToken, ['vendre', 'vente', 'acheter', 'achat', 'sale', 'buy'], true)) {
+                    $query->where(function ($q) use ($likeOp, $token) {
+                        $q->where('listing_type', 'sale')
+                            ->orWhere('title', $likeOp, "%{$token}%")
+                            ->orWhere('description', $likeOp, "%{$token}%");
+                    });
+
+                    continue;
+                }
+
+                if (in_array($normToken, ['engin', 'engins', 'lourd', 'lourds', 'chantier'], true)) {
+                    $query->where(function ($q) use ($likeOp, $token) {
+                        $q->where('vehicle_type', 'heavy_machinery')
+                            ->orWhere('title', $likeOp, "%{$token}%")
+                            ->orWhere('description', $likeOp, "%{$token}%");
+                    });
+
+                    continue;
+                }
+
+                $matchCol = function ($q, string $column) use ($isSqlite, $likeOp, $token, $normToken) {
                     if ($isSqlite) {
                         return $q->orWhereRaw("mboa_norm({$column}) like ?", ["%{$normToken}%"]);
                     }
 
-                    return $q->orWhere($column, 'like', "%{$token}%");
+                    return $q->orWhere($column, $likeOp, "%{$token}%");
                 };
 
-                $query->where(function ($q) use ($token, $normToken, $isSqlite, $matchCol) {
+                $query->where(function ($q) use ($token, $normToken, $isSqlite, $likeOp, $matchCol) {
                     if ($isSqlite) {
                         $q->whereRaw('mboa_norm(title) like ?', ["%{$normToken}%"]);
                     } else {
-                        $q->where('title', 'like', "%{$token}%");
+                        $q->where('title', $likeOp, "%{$token}%");
                     }
 
                     $matchCol($q, 'description');
@@ -58,17 +96,17 @@ class VehicleController extends Controller
                     $matchCol($q, 'color');
                     $matchCol($q, 'features');
 
-                    $q->orWhereHas('brand', function ($b) use ($isSqlite, $token, $normToken) {
+                    $q->orWhereHas('brand', function ($b) use ($isSqlite, $likeOp, $token, $normToken) {
                         if ($isSqlite) {
                             $b->whereRaw('mboa_norm(name) like ?', ["%{$normToken}%"]);
                         } else {
-                            $b->where('name', 'like', "%{$token}%");
+                            $b->where('name', $likeOp, "%{$token}%");
                         }
-                    })->orWhereHas('carModel', function ($m) use ($isSqlite, $token, $normToken) {
+                    })->orWhereHas('carModel', function ($m) use ($isSqlite, $likeOp, $token, $normToken) {
                         if ($isSqlite) {
                             $m->whereRaw('mboa_norm(name) like ?', ["%{$normToken}%"]);
                         } else {
-                            $m->where('name', 'like', "%{$token}%");
+                            $m->where('name', $likeOp, "%{$token}%");
                         }
                     });
 
@@ -81,6 +119,9 @@ class VehicleController extends Controller
 
         if ($request->filled('vehicle_type')) {
             $query->where('vehicle_type', $request->string('vehicle_type'));
+        }
+        if ($request->filled('listing_type')) {
+            $query->where('listing_type', $request->string('listing_type'));
         }
         if ($request->filled('brand_id')) {
             $query->where('brand_id', (int) $request->input('brand_id'));
@@ -263,20 +304,22 @@ class VehicleController extends Controller
         $validated = $request->validate([
             'brand_id' => ['required', 'exists:brands,id'],
             'car_model_id' => ['required', 'exists:car_models,id'],
-            'vehicle_type' => ['required', 'in:car,pickup,moto,utility,camper'],
+            'vehicle_type' => ['required', 'in:car,pickup,moto,utility,camper,heavy_machinery'],
+            'listing_type' => ['nullable', 'in:sale,rent'],
             'title' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:4000'],
             'youtube_url' => ['nullable', 'string', 'max:255'],
             'price_fcfa' => ['required', 'integer', 'min:0'],
+            'rent_period' => ['nullable', 'in:day,week,month'],
             'price_type' => ['nullable', 'in:fixe,negociable'],
             'seller_type' => ['nullable', 'in:particulier,commercial'],
             'status' => ['nullable', 'in:active,draft,sold'],
-            'year' => ['required', 'integer', 'min:1980', 'max:2027'],
+            'year' => ['required', 'integer', 'min:1900', 'max:2027'],
             'first_registration_month' => ['nullable', 'integer', 'min:1', 'max:12'],
             'mileage_km' => ['required', 'integer', 'min:0', 'max:2000000'],
             'fuel_type' => ['required', 'in:essence,diesel,hybride,electrique,autre'],
             'transmission' => ['required', 'in:manuelle,automatique,semi_automatique'],
-            'body_type' => ['required', 'in:berline,suv,pickup,citadine,utilitaire,coupe,break,cabriolet,monospace,chopper_cruiser,combination_sidecar,dirt_bike,enduro,lightweight_moto,moped,moto,naked_bike,other_moto,pocketbike,quad,racing,roadster,rally_cross,scooter,sport_touring,super_sport,streetfighter,super_moto,tourer,trike,alcoves,integrated,camper_van,mobile_home,partly_integrated,cabin,motorhome_other,motorhome_pickup,caravan,minibus,other_camper'],
+            'body_type' => ['required', 'in:berline,suv,pickup,citadine,utilitaire,coupe,break,cabriolet,monospace,chopper_cruiser,combination_sidecar,dirt_bike,enduro,lightweight_moto,moped,moto,naked_bike,other_moto,pocketbike,quad,racing,roadster,rally_cross,scooter,sport_touring,super_sport,streetfighter,super_moto,tourer,trike,alcoves,integrated,camper_van,mobile_home,partly_integrated,cabin,motorhome_other,motorhome_pickup,caravan,minibus,other_camper,pelle,bulldozer,chargeuse,grue,compacteur,niveleuse,chariot_elevateur,trancheuse,foreuse,engin_autre'],
             'doors' => ['nullable', 'string', 'max:10'],
             'seats' => ['nullable', 'integer', 'min:1', 'max:20'],
             'power_hp' => ['nullable', 'integer', 'min:1', 'max:1500'],
@@ -297,8 +340,14 @@ class VehicleController extends Controller
         ], $this->mediaValidationMessages());
 
         $status = $validated['status'] ?? 'active';
-        if ($status === 'active' && $validated['price_fcfa'] < 100000) {
-            return response()->json(['message' => 'Le prix doit être d’au moins 100 000 FCFA pour publier l’annonce.'], 422);
+        $listingType = $validated['listing_type'] ?? 'sale';
+        $minPrice = $listingType === 'rent' ? 1000 : 100000;
+        if ($status === 'active' && $validated['price_fcfa'] < $minPrice) {
+            return response()->json([
+                'message' => $listingType === 'rent'
+                    ? 'Le tarif de location doit être d’au moins 1 000 FCFA pour publier l’annonce.'
+                    : 'Le prix doit être d’au moins 100 000 FCFA pour publier l’annonce.',
+            ], 422);
         }
 
         $decodeJsonField = function ($value): array {
@@ -331,10 +380,12 @@ class VehicleController extends Controller
             'brand_id' => $validated['brand_id'],
             'car_model_id' => $validated['car_model_id'],
             'vehicle_type' => $validated['vehicle_type'],
+            'listing_type' => $listingType,
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
             'youtube_url' => $validated['youtube_url'] ?? null,
             'price_fcfa' => $validated['price_fcfa'],
+            'rent_period' => $listingType === 'rent' ? ($validated['rent_period'] ?? 'day') : null,
             'price_type' => $validated['price_type'] ?? 'fixe',
             'seller_type' => $validated['seller_type'] ?? 'particulier',
             'price_rating' => 'good',
@@ -385,6 +436,10 @@ class VehicleController extends Controller
 
         $vehicle->load(['brand', 'carModel', 'images', 'user']);
 
+        if ($vehicle->status === 'active') {
+            SavedSearchMatcherService::notifyMatchingSearches($vehicle);
+        }
+
         return response()->json(['vehicle' => $vehicle], 201);
     }
 
@@ -396,18 +451,20 @@ class VehicleController extends Controller
 
         $validated = $request->validate([
             'title' => ['sometimes', 'string', 'max:180'],
+            'listing_type' => ['sometimes', 'in:sale,rent'],
             'description' => ['nullable', 'string', 'max:4000'],
             'youtube_url' => ['nullable', 'string', 'max:255'],
             'price_fcfa' => ['sometimes', 'integer', 'min:0'],
+            'rent_period' => ['nullable', 'in:day,week,month'],
             'price_type' => ['sometimes', 'in:fixe,negociable'],
             'seller_type' => ['sometimes', 'in:particulier,commercial'],
             'status' => ['sometimes', 'in:active,sold,draft'],
-            'year' => ['sometimes', 'integer', 'min:1980', 'max:2027'],
+            'year' => ['sometimes', 'integer', 'min:1900', 'max:2027'],
             'first_registration_month' => ['nullable', 'integer', 'min:1', 'max:12'],
             'mileage_km' => ['sometimes', 'integer', 'min:0', 'max:2000000'],
-            'fuel_type' => ['sometimes', 'in:essence,diesel,hybride,electrique'],
-            'transmission' => ['sometimes', 'in:manuelle,automatique'],
-            'body_type' => ['sometimes', 'in:berline,suv,pickup,citadine,utilitaire,coupe,moto'],
+            'fuel_type' => ['sometimes', 'in:essence,diesel,hybride,electrique,autre'],
+            'transmission' => ['sometimes', 'in:manuelle,automatique,semi_automatique'],
+            'body_type' => ['sometimes', 'in:berline,suv,pickup,citadine,utilitaire,coupe,break,cabriolet,monospace,chopper_cruiser,combination_sidecar,dirt_bike,enduro,lightweight_moto,moped,moto,naked_bike,other_moto,pocketbike,quad,racing,roadster,rally_cross,scooter,sport_touring,super_sport,streetfighter,super_moto,tourer,trike,alcoves,integrated,camper_van,mobile_home,partly_integrated,cabin,motorhome_other,motorhome_pickup,caravan,minibus,other_camper,pelle,bulldozer,chargeuse,grue,compacteur,niveleuse,chariot_elevateur,trancheuse,foreuse,engin_autre'],
             'doors' => ['nullable', 'string', 'max:10'],
             'seats' => ['nullable', 'integer', 'min:1', 'max:20'],
             'power_hp' => ['nullable', 'integer', 'min:1', 'max:1500'],
@@ -426,9 +483,15 @@ class VehicleController extends Controller
         ], $this->mediaValidationMessages());
 
         $nextStatus = $validated['status'] ?? $vehicle->status;
+        $nextListingType = $validated['listing_type'] ?? $vehicle->listing_type ?? 'sale';
         $nextPrice = $validated['price_fcfa'] ?? $vehicle->price_fcfa;
-        if ($nextStatus === 'active' && $nextPrice < 100000) {
-            return response()->json(['message' => 'Le prix doit être d’au moins 100 000 FCFA pour publier l’annonce.'], 422);
+        $minPrice = $nextListingType === 'rent' ? 1000 : 100000;
+        if ($nextStatus === 'active' && $nextPrice < $minPrice) {
+            return response()->json([
+                'message' => $nextListingType === 'rent'
+                    ? 'Le tarif de location doit être d’au moins 1 000 FCFA pour publier l’annonce.'
+                    : 'Le prix doit être d’au moins 100 000 FCFA pour publier l’annonce.',
+            ], 422);
         }
 
         $decodeJsonField = function ($value): array {
@@ -474,7 +537,12 @@ class VehicleController extends Controller
             }
         }
 
-        return response()->json(['vehicle' => $vehicle->fresh(['brand', 'carModel', 'images'])]);
+        $freshVehicle = $vehicle->fresh(['brand', 'carModel', 'images']);
+        if ($freshVehicle && $freshVehicle->status === 'active') {
+            SavedSearchMatcherService::notifyMatchingSearches($freshVehicle);
+        }
+
+        return response()->json(['vehicle' => $freshVehicle]);
     }
 
     public function destroy(Request $request, Vehicle $vehicle): JsonResponse

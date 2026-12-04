@@ -2,7 +2,8 @@ export interface SellDraftData {
   vehicleId?: number;
   parkVehicleId?: string;
   sellerType: 'particulier' | 'commercial';
-  vehicleType: 'car' | 'pickup' | 'moto' | 'utility';
+  listingType: 'sale' | 'rent';
+  vehicleType: 'car' | 'pickup' | 'moto' | 'utility' | 'camper' | 'heavy_machinery';
   brandId: string;
   brandName: string;
   carModelId: string;
@@ -13,12 +14,31 @@ export interface SellDraftData {
   doors: '2/3' | '4/5' | '6/7' | '';
   slidingDoor: string;
   seats: string;
-  bodyType: 'berline' | 'suv' | 'pickup' | 'citadine' | 'utilitaire' | 'coupe' | 'moto';
-  fuelType: 'essence' | 'diesel' | 'hybride' | 'electrique';
+  bodyType:
+    | 'berline'
+    | 'suv'
+    | 'pickup'
+    | 'citadine'
+    | 'utilitaire'
+    | 'coupe'
+    | 'moto'
+    | 'pelle'
+    | 'bulldozer'
+    | 'chargeuse'
+    | 'grue'
+    | 'compacteur'
+    | 'niveleuse'
+    | 'chariot_elevateur'
+    | 'trancheuse'
+    | 'foreuse'
+    | 'engin_autre';
+  fuelType: 'essence' | 'diesel' | 'hybride' | 'electrique' | 'autre';
   powerValue: string;
   powerUnit: 'ch' | 'kW';
   displacementCc: string;
-  transmission: 'manuelle' | 'automatique';
+  operatingHours: string;
+  operatingWeightTons: string;
+  transmission: 'manuelle' | 'automatique' | 'semi_automatique';
   paddleShifters: boolean;
   driveType: string;
   emissionClass: string;
@@ -99,6 +119,7 @@ export interface SellDraftData {
   titleSuffix: string;
   description: string;
   priceFcfa: string;
+  rentPeriod: 'day' | 'week' | 'month';
   priceType: 'fixe' | 'negociable';
 
   // Step 4: Contact
@@ -127,6 +148,7 @@ export function createInitialSellDraft(userName = '', city = 'Douala', phone = '
 
   return {
     sellerType: 'particulier',
+    listingType: 'sale',
     vehicleType: 'car',
     brandId: '',
     brandName: '',
@@ -143,6 +165,8 @@ export function createInitialSellDraft(userName = '', city = 'Douala', phone = '
     powerValue: '',
     powerUnit: 'ch',
     displacementCc: '',
+    operatingHours: '',
+    operatingWeightTons: '',
     transmission: 'automatique',
     paddleShifters: false,
     driveType: '',
@@ -222,6 +246,7 @@ export function createInitialSellDraft(userName = '', city = 'Douala', phone = '
     titleSuffix: '',
     description: '',
     priceFcfa: '',
+    rentPeriod: 'day',
     priceType: 'fixe',
 
     salutation: 'M.',

@@ -1,4 +1,4 @@
-import { ArrowLeft, Calendar, Check, Eye, Fuel, Gauge, Heart, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Calendar, Check, Copy, Eye, Fuel, Gauge, Heart, MapPin, MessageCircle, Phone, Share2, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { VehicleCard } from '../components/VehicleCard';
@@ -7,8 +7,10 @@ import { apiRequest } from '../lib/api';
 import {
   formatFcfa,
   formatKm,
+  formatListingPrice,
   getConditionLabel,
   getFuelLabel,
+  getListingTypeLabel,
   getPriceRatingInfo,
   getTransmissionLabel,
 } from '../lib/format';
@@ -28,6 +30,7 @@ export function VehicleDetailPage() {
   const [inspectionOpen, setInspectionOpen] = useState(false);
   const [inspectionNotes, setInspectionNotes] = useState('');
   const [inspectionSent, setInspectionSent] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -65,7 +68,26 @@ export function VehicleDetailPage() {
 
   const rating = getPriceRatingInfo(vehicle.price_rating, lang);
   const isFav = favoriteIds.includes(vehicle.id);
-  const whatsappNumber = (vehicle.user?.whatsapp_number || vehicle.user?.phone || '237699451280').replace(/\D+/g, '');
+  const contactDetails = (vehicle.contact_details_json ?? {}) as Record<string, unknown>;
+  const contactPhoneRaw =
+    typeof contactDetails.phoneNumber === 'string' ? contactDetails.phoneNumber.trim() : '';
+  const contactCode =
+    typeof contactDetails.phoneCountryCode === 'string' && contactDetails.phoneCountryCode.trim()
+      ? contactDetails.phoneCountryCode.trim()
+      : '+237';
+  const adPhone = contactPhoneRaw
+    ? contactPhoneRaw.startsWith('+') || contactPhoneRaw.startsWith('00')
+      ? contactPhoneRaw
+      : `${contactCode} ${contactPhoneRaw}`
+    : '';
+  const isPhoneHidden = contactDetails.phoneReachability === 'none';
+  const sellerPhone = adPhone || vehicle.user?.phone || '+237 699 45 12 80';
+  const whatsappNumber = (
+    adPhone ||
+    vehicle.user?.whatsapp_number ||
+    vehicle.user?.phone ||
+    '237699451280'
+  ).replace(/\D+/g, '');
   const whatsappText = encodeURIComponent(
     `Bonjour, je suis intéressé par votre ${vehicle.title} (${formatFcfa(vehicle.price_fcfa)}) sur MboaAuto.cm.`
   );
@@ -142,7 +164,18 @@ export function VehicleDetailPage() {
           <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h1 className="text-xl font-extrabold text-white sm:text-2xl">{vehicle.title}</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded px-2.5 py-0.5 text-xs font-bold ${
+                      vehicle.listing_type === 'rent'
+                        ? 'bg-[#7C5DFA]/20 text-purple-300 border border-[#7C5DFA]/40'
+                        : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                    }`}
+                  >
+                    {getListingTypeLabel(vehicle.listing_type, lang)}
+                  </span>
+                  <h1 className="text-xl font-extrabold text-white sm:text-2xl">{vehicle.title}</h1>
+                </div>
                 {vehicle.has_verified_history && (
                   <span className="mt-1.5 inline-block rounded border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
                     Historique d’entretien suivi sur MboaAuto
@@ -160,7 +193,9 @@ export function VehicleDetailPage() {
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-2xl font-extrabold text-white">{formatFcfa(vehicle.price_fcfa)}</p>
+                <p className="text-2xl font-extrabold text-white">
+                  {formatListingPrice(vehicle.price_fcfa, vehicle.listing_type, vehicle.rent_period, lang)}
+                </p>
                 <span className={`mt-1 inline-block rounded px-2.5 py-0.5 text-xs font-semibold ${rating.bg}`}>
                   {rating.label}
                 </span>
@@ -301,10 +336,88 @@ export function VehicleDetailPage() {
                 <Phone className="h-4 w-4 text-[#FA3C00]" />
                 <span>
                   {showPhone
-                    ? vehicle.user?.phone || '+237 699 45 12 80'
-                    : lang === 'fr' ? 'Afficher le numéro' : 'Show phone number'}
+                    ? isPhoneHidden
+                      ? lang === 'fr'
+                        ? 'Numéro masqué par le vendeur'
+                        : 'Hidden by seller'
+                      : sellerPhone
+                    : lang === 'fr'
+                      ? 'Afficher le numéro'
+                      : 'Show phone number'}
                 </span>
               </button>
+
+              {/* Partage sur les réseaux sociaux */}
+              <div className="pt-2">
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+                  <Share2 className="h-3.5 w-3.5 text-[#FA3C00]" />
+                  <span>{lang === 'fr' ? 'Partager cette annonce' : 'Share this listing'}</span>
+                </p>
+                <div className="grid grid-cols-4 gap-2">
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(`${vehicle.title} — ${formatFcfa(vehicle.price_fcfa)}\n${window.location.href}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-center gap-1.5 rounded-md border border-[#2B2D35] bg-[#25262E] py-2 text-xs font-bold text-emerald-400 transition hover:border-emerald-500/60 hover:bg-emerald-500/10"
+                    title="WhatsApp"
+                    aria-label="Partager sur WhatsApp"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.73-.64-3.04-1.31-5.02-4.38-5.17-4.58-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.27-.3.6-.38.8-.38.2 0 .4 0 .58.01.19.01.44-.07.69.53.26.62.88 2.15.96 2.31.08.16.13.35.02.56-.1.2-.15.34-.31.52-.15.18-.32.4-.46.54-.15.15-.31.32-.13.62.18.3.79 1.3 1.7 2.11 1.17 1.04 2.15 1.36 2.46 1.51.3.15.48.13.66-.08.18-.2.76-.88.96-1.18.2-.3.4-.25.68-.15.27.1 1.74.82 2.04.97.3.15.5.22.58.35.07.12.07.72-.17 1.4Z" />
+                    </svg>
+                  </a>
+                  <a
+                    href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-center gap-1.5 rounded-md border border-[#2B2D35] bg-[#25262E] py-2 text-xs font-bold text-blue-400 transition hover:border-blue-500/60 hover:bg-blue-500/10"
+                    title="Facebook"
+                    aria-label="Partager sur Facebook"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                      <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z" />
+                    </svg>
+                  </a>
+                  <a
+                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${vehicle.title} — ${formatFcfa(vehicle.price_fcfa)}`)}&url=${encodeURIComponent(window.location.href)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-center gap-1.5 rounded-md border border-[#2B2D35] bg-[#25262E] py-2 text-xs font-bold text-gray-100 transition hover:border-gray-400/60 hover:bg-white/10"
+                    title="X / Twitter"
+                    aria-label="Partager sur X"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                    </svg>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const shareUrl = window.location.href;
+                      if (navigator.share) {
+                        try {
+                          await navigator.share({
+                            title: vehicle.title,
+                            text: `${vehicle.title} — ${formatFcfa(vehicle.price_fcfa)}`,
+                            url: shareUrl,
+                          });
+                          return;
+                        } catch {
+                          // Fallback to clipboard copy
+                        }
+                      }
+                      await navigator.clipboard.writeText(shareUrl);
+                      setCopiedLink(true);
+                      setTimeout(() => setCopiedLink(false), 2000);
+                    }}
+                    className="flex items-center justify-center gap-1 rounded-md border border-[#2B2D35] bg-[#25262E] py-2 text-xs font-bold text-gray-200 transition hover:border-[#FA3C00] hover:text-white"
+                    title={lang === 'fr' ? 'Copier le lien' : 'Copy link'}
+                  >
+                    {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span>{copiedLink ? (lang === 'fr' ? 'Copié' : 'Copied') : (lang === 'fr' ? 'Lien' : 'Link')}</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
             <form onSubmit={handleInquiry} className="mt-5 space-y-2.5 border-t border-[#2B2D35] pt-4">

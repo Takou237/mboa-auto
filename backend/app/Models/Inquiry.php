@@ -7,7 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Inquiry extends Model
 {
-    protected $fillable = ['vehicle_id', 'sender_name', 'sender_phone', 'message'];
+    protected $fillable = ['vehicle_id', 'sender_name', 'sender_phone', 'message', 'read_at'];
+
+    protected function casts(): array
+    {
+        return [
+            'read_at' => 'datetime',
+        ];
+    }
 
     public function vehicle(): BelongsTo
     {

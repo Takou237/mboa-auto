@@ -42,7 +42,7 @@ import { apiRequest } from '../lib/api';
 import type { Inquiry, ParkVehicle, SavedSearch, Vehicle } from '../types';
 
 export function AccountPage() {
-  const { user, setUser, token, meta, setAuthModalOpen, lang, unreadNotificationsCount, logout } = useApp();
+  const { user, setUser, token, meta, setAuthModalOpen, lang, unreadNotificationsCount, unreadMessagesCount, logout } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'overview';
   const [copiedClientCode, setCopiedClientCode] = useState(false);
@@ -128,7 +128,7 @@ export function AccountPage() {
     {
       items: [
         { id: 'overview', label: 'Aperçu', icon: LayoutGrid },
-        { id: 'messages', label: 'Messages', icon: MessageSquare, badge: inquiries.length || undefined },
+        { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount || undefined },
       ],
     },
     {
@@ -305,7 +305,7 @@ export function AccountPage() {
                             {item.label}
                           </span>
                           {item.badge ? (
-                            <span className="rounded-full bg-[#FA3C00] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                            <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
                               {item.badge}
                             </span>
                           ) : null}
@@ -342,7 +342,18 @@ export function AccountPage() {
               onSelectTab={(tab) => setSearchParams({ tab })}
             />
           )}
-          {activeTab === 'messages' && <MessagesSection inquiries={inquiries} />}
+          {activeTab === 'messages' && (
+            <MessagesSection
+              inquiries={inquiries}
+              onInquiryRead={(id) =>
+                setInquiries((prev) =>
+                  prev.map((inq) =>
+                    inq.id === id ? { ...inq, read_at: new Date().toISOString() } : inq
+                  )
+                )
+              }
+            />
+          )}
           {activeTab === 'park' && <ParkSection clientCode={user.client_code} />}
           {activeTab === 'quotes' && <QuotesSection />}
           {activeTab === 'works' && <WorksSection />}

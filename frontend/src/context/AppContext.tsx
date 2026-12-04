@@ -16,6 +16,8 @@ interface AppContextValue {
   favoriteIds: number[];
   toggleFavorite: (vehicleId: number) => Promise<boolean>;
   unreadNotificationsCount: number;
+  unreadMessagesCount: number;
+  setUnreadMessagesCount: React.Dispatch<React.SetStateAction<number>>;
   refreshNotifications: () => Promise<void>;
   authModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
@@ -45,6 +47,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const refreshSiteConfig = async () => {
@@ -64,11 +67,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refreshNotifications = async () => {
     if (!token) {
       setUnreadNotificationsCount(0);
+      setUnreadMessagesCount(0);
       return;
     }
     try {
-      const res = await apiRequest<{ unread_count: number }>('/notifications');
-      setUnreadNotificationsCount(res.unread_count ?? 0);
+      const [notifRes, inqRes] = await Promise.all([
+        apiRequest<{ unread_count: number }>('/notifications'),
+        apiRequest<{ unread_count?: number }>('/my-inquiries'),
+      ]);
+      setUnreadNotificationsCount(notifRes.unread_count ?? 0);
+      if (typeof inqRes.unread_count === 'number') {
+        setUnreadMessagesCount(inqRes.unread_count);
+      }
     } catch {
       // ignore
     }
@@ -93,6 +103,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setFavoriteIds([]);
       setUnreadNotificationsCount(0);
+      setUnreadMessagesCount(0);
       return;
     }
 
@@ -110,6 +121,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     apiRequest<{ unread_count: number }>('/notifications')
       .then((res) => setUnreadNotificationsCount(res.unread_count ?? 0))
+      .catch(() => {});
+
+    apiRequest<{ unread_count?: number }>('/my-inquiries')
+      .then((res) => setUnreadMessagesCount(res.unread_count ?? 0))
       .catch(() => {});
   }, [token]);
 
@@ -131,6 +146,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setFavoriteIds([]);
     setUnreadNotificationsCount(0);
+    setUnreadMessagesCount(0);
   };
 
   const toggleFavorite = async (vehicleId: number) => {
@@ -163,6 +179,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         favoriteIds,
         toggleFavorite,
         unreadNotificationsCount,
+        unreadMessagesCount,
+        setUnreadMessagesCount,
         refreshNotifications,
         authModalOpen,
         setAuthModalOpen,
