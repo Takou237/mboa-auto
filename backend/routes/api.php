@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AdviceController;
+use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConstatController;
 use App\Http\Controllers\Api\ExpenseController;
@@ -30,6 +31,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/vehicles/{vehicle}', [VehicleController::class, 'show']);
     Route::post('/vehicles/{vehicle}/inquiries', [InquiryController::class, 'store']);
     Route::get('/garages', [GarageController::class, 'index']);
+    Route::post('/assistant/chat', [AssistantController::class, 'chat']);
 
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
