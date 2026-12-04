@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Video from 'react-native-video';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Calendar,
@@ -80,6 +81,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIdx, setGalleryIdx] = useState(0);
   const [zoomed, setZoomed] = useState(false);
+  const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
   const fullscreenListRef = useRef<FlatList<string> | null>(null);
 
   const [inquiryOpen, setInquiryOpen] = useState(false);
@@ -213,6 +215,10 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
   };
 
   const openVideo = (url: string) => {
+    setActiveVideoUrl(url);
+  };
+
+  const openVideoExternal = (url: string) => {
     Linking.openURL(url).catch(() => {
       appAlert(
         t.common.error,
@@ -729,6 +735,43 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
         </SafeAreaView>
       </Modal>
 
+      {/* In-App Video Player Modal */}
+      <Modal
+        visible={Boolean(activeVideoUrl)}
+        animationType="fade"
+        transparent={false}
+        onRequestClose={() => setActiveVideoUrl(null)}
+      >
+        <SafeAreaView style={styles.fsSafe} edges={['top', 'bottom']}>
+          <View style={styles.fsHeader}>
+            <Text style={styles.fsCounter}>
+              {lang === 'fr' ? 'Vidéo du véhicule' : 'Vehicle video'}
+            </Text>
+            <TouchableOpacity
+              style={styles.fsIconBtn}
+              onPress={() => setActiveVideoUrl(null)}
+            >
+              <X size={20} color={colors.white} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.videoPlayerWrap}>
+            {activeVideoUrl && (
+              <Video
+                source={{ uri: activeVideoUrl }}
+                style={styles.videoPlayer}
+                controls
+                resizeMode="contain"
+                onError={() => {
+                  const url = activeVideoUrl;
+                  setActiveVideoUrl(null);
+                  if (url) openVideoExternal(url);
+                }}
+              />
+            )}
+          </View>
+        </SafeAreaView>
+      </Modal>
+
       {/* Inquiry Modal */}
       <Modal
         visible={inquiryOpen}
@@ -1153,5 +1196,15 @@ const createStyles = (COLORS: ThemePalette) => ({
     padding: 28,
     borderRadius: 20,
     backgroundColor: 'rgba(255,255,255,0.06)',
+  },
+  videoPlayerWrap: {
+    flex: 1,
+    backgroundColor: '#000000',
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
+  },
+  videoPlayer: {
+    width: SCREEN_WIDTH,
+    height: SCREEN_HEIGHT * 0.72,
   },
 });
