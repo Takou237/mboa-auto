@@ -7,17 +7,22 @@ import { NativeModules, Platform } from 'react-native';
  * Sur émulateur Android, 10.0.2.2:8000 / 10.0.2.2:8080 sont testés automatiquement.
  * En Wi-Fi (Metro distant), l'IP du serveur Metro est également détectée automatiquement.
  */
-export const API_ORIGIN = 'http://127.0.0.1:8000';
+export const PRODUCTION_API_ORIGIN = 'https://backend-production-b44a4930.up.railway.app';
+export const LOCAL_API_ORIGIN = 'http://127.0.0.1:8000';
 export const SECONDARY_API_ORIGIN = 'http://127.0.0.1:8080';
 export const ANDROID_EMULATOR_ORIGIN = 'http://10.0.2.2:8000';
 export const ANDROID_EMULATOR_FALLBACK_ORIGIN = 'http://10.0.2.2:8080';
+
+const IS_DEV = typeof __DEV__ !== 'undefined' && __DEV__;
+
+export const API_ORIGIN = IS_DEV ? LOCAL_API_ORIGIN : PRODUCTION_API_ORIGIN;
 export const API_BASE = `${API_ORIGIN}/api/v1`;
 
 let activeOrigin = API_ORIGIN;
 let originConfirmed = false;
 
 function getMetroHostCandidates(): string[] {
-  if (typeof __DEV__ !== 'undefined' && !__DEV__) return [];
+  if (!IS_DEV) return [];
   const scriptURL: string | undefined = NativeModules?.SourceCode?.scriptURL;
   if (!scriptURL) return [];
   const match = scriptURL.match(/^https?:\/\/([^/:]+)(?::\d+)?/i);
@@ -29,14 +34,24 @@ function getMetroHostCandidates(): string[] {
 }
 
 export function getApiOrigins(): string[] {
+  if (!IS_DEV) {
+    return Array.from(
+      new Set([
+        ...(originConfirmed ? [activeOrigin] : []),
+        PRODUCTION_API_ORIGIN,
+      ]),
+    );
+  }
+
   const candidates = [
     ...(originConfirmed ? [activeOrigin] : []),
-    API_ORIGIN,
+    LOCAL_API_ORIGIN,
     SECONDARY_API_ORIGIN,
     ...getMetroHostCandidates(),
     ...(Platform.OS === 'android'
       ? [ANDROID_EMULATOR_ORIGIN, ANDROID_EMULATOR_FALLBACK_ORIGIN]
       : []),
+    PRODUCTION_API_ORIGIN,
     activeOrigin,
   ];
   return Array.from(new Set(candidates));
