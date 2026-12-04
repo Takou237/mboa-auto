@@ -21,7 +21,7 @@ Navigation latérale (desktop) / barre horizontale (mobile) dans `AccountPage` r
 
 - [ ] **1.1 Code Client sur `users`**
   - Migration : ajouter `client_code` (string unique, ex. `CLI-8F2A91`, indexé) à la table `users`.
-  - Générer automatiquement `client_code` à la création d'un utilisateur (`User` boot / `AuthController::register`) et backfill pour les utilisateurs existants.
+  - Générer automatiquement `client_code` à la création d'un utilisateur (`User` boot / /q`AuthController::register`) et backfill pour les utilisateurs existants.
 - [ ] **1.2 Table `park_vehicles` (Mon Parc)**
   - Champs : `id`, `user_id` (FK), `vehicle_code` (unique, ex. `VEH-4K92B1`), `brand_name`, `model_name`, `brand_id` (nullable FK), `car_model_id` (nullable FK), `plate_number` (immatriculation), `year`, `mileage_km`, `fuel_type`, `transmission`, `color`, `vin` (optionnel), `photo_path` (nullable), `insurance_expires_at` (date), `technical_visit_expires_at` (date), `vignette_expires_at` (date), `next_oil_change_km` / `next_oil_change_date`, `notes`, `timestamps`.
 - [ ] **1.3 Table `vehicle_constats` (Constats écrits & audio)**
