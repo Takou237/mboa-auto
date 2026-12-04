@@ -14,7 +14,7 @@ export interface PickedPhoto {
   fileSize?: number;
 }
 
-const MAX_MEDIA_FILE_BYTES = 12 * 1024 * 1024; // Matches server 12M upload_max_filesize
+const MAX_MEDIA_FILE_BYTES = 50 * 1024 * 1024; // Matches Laravel max:51200 (50 MB)
 
 function normalizeMimeType(rawType: string | undefined, fileName: string | undefined): string {
   const lower = (rawType || '').toLowerCase().trim();
@@ -81,8 +81,8 @@ function mapAssets(res: ImagePickerResponse, lang: Lang): PickedPhoto[] {
     appAlert(
       lang === 'fr' ? 'Fichier trop volumineux' : 'File too large',
       lang === 'fr'
-        ? `${oversizedCount} média(s) dépassent la limite de 12 Mo et n’ont pas été ajoutés.`
-        : `${oversizedCount} media file(s) exceed the 12 MB limit and were skipped.`,
+        ? `${oversizedCount} média(s) dépassent la limite de 50 Mo et n’ont pas été ajoutés.`
+        : `${oversizedCount} media file(s) exceed the 50 MB limit and were skipped.`,
       undefined,
       { variant: 'warning' },
     );

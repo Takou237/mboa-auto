@@ -46,4 +46,5 @@ export type RootStackParamList = {
   Inquiries: undefined;
   Garages: undefined;
   DirectSale: undefined;
+  Services: undefined;
 };

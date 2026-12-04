@@ -17,6 +17,7 @@ import {
   Car,
   ChevronDown,
   ChevronRight,
+  ClipboardCheck,
   FileText,
   Globe,
   LogOut,
@@ -299,6 +300,11 @@ export function AccountScreen() {
                 icon={Wrench}
                 label="Garages & Rendez-vous"
                 onPress={() => navigation.navigate('Garages')}
+              />
+              <MenuRow
+                icon={ClipboardCheck}
+                label={lang === 'fr' ? 'Inspections & Services' : 'Inspections & Services'}
+                onPress={() => navigation.navigate('Services')}
               />
               <MenuRow
                 icon={BookOpen}

@@ -20,6 +20,7 @@ import Video from 'react-native-video';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Calendar,
+  ClipboardCheck,
   Eye,
   Fuel,
   Gauge,
@@ -36,6 +37,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react-native';
+import { FormModal } from '../components/FormModal';
 import { PriceRatingBadge } from '../components/PriceRatingBadge';
 import { SafeImage } from '../components/SafeImage';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -56,6 +58,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { useFavorites } from '../providers/FavoritesProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useTheme } from '../providers/ThemeProvider';
+import { userSpaceService } from '../services/userSpaceService';
 import { vehicleService } from '../services/vehicleService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
@@ -68,7 +71,7 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 export function VehicleDetailScreen({ navigation, route }: Props) {
   const { vehicleId } = route.params;
   const { lang, t } = useLanguage();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const { favoriteIds, toggleFavorite } = useFavorites();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -89,6 +92,10 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
   const [senderPhone, setSenderPhone] = useState(user?.phone ?? '');
   const [message, setMessage] = useState(t.detail.defaultInquiry);
   const [sending, setSending] = useState(false);
+
+  const [inspectionOpen, setInspectionOpen] = useState(false);
+  const [inspectionNotes, setInspectionNotes] = useState('');
+  const [requestingInspection, setRequestingInspection] = useState(false);
 
   const loadVehicle = useCallback(async () => {
     setLoading(true);
@@ -168,6 +175,27 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
     }
   };
 
+  const handleRequestInspection = async () => {
+    setRequestingInspection(true);
+    try {
+      await userSpaceService.requestInspection(vehicleId, {
+        buyer_notes: inspectionNotes.trim() || undefined,
+      });
+      setInspectionOpen(false);
+      setInspectionNotes('');
+      appAlert(
+        t.common.success,
+        lang === 'fr'
+          ? 'Votre demande d’inspection pré-achat a été enregistrée.'
+          : 'Your pre-purchase inspection request has been submitted.',
+      );
+    } catch (err) {
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setRequestingInspection(false);
+    }
+  };
+
   if (loading) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -175,7 +203,39 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.orange} />
         </View>
-      </SafeAreaView>
+        {/* Inspection Request Modal */}
+      <FormModal
+        visible={inspectionOpen}
+        title={lang === 'fr' ? 'Inspection pré-achat' : 'Pre-purchase inspection'}
+        onClose={() => setInspectionOpen(false)}
+      >
+        <TextInput
+          value={inspectionNotes}
+          onChangeText={setInspectionNotes}
+          placeholder={
+            lang === 'fr'
+              ? 'Points à vérifier en priorité (moteur, châssis, papiers...)'
+              : 'Key points to check (engine, chassis, documents...)'
+          }
+          placeholderTextColor={colors.muted}
+          multiline
+          style={[styles.modalInput, { height: 96, textAlignVertical: 'top', paddingTop: 10 }]}
+        />
+        <TouchableOpacity
+          style={styles.sendBtn}
+          onPress={handleRequestInspection}
+          disabled={requestingInspection}
+        >
+          {requestingInspection ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.sendBtnText}>
+              {lang === 'fr' ? 'Envoyer la demande' : 'Submit request'}
+            </Text>
+          )}
+        </TouchableOpacity>
+      </FormModal>
+    </SafeAreaView>
     );
   }
 
@@ -190,7 +250,39 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
             <Text style={styles.retryBtnText}>{t.common.retry}</Text>
           </TouchableOpacity>
         </View>
-      </SafeAreaView>
+        {/* Inspection Request Modal */}
+      <FormModal
+        visible={inspectionOpen}
+        title={lang === 'fr' ? 'Inspection pré-achat' : 'Pre-purchase inspection'}
+        onClose={() => setInspectionOpen(false)}
+      >
+        <TextInput
+          value={inspectionNotes}
+          onChangeText={setInspectionNotes}
+          placeholder={
+            lang === 'fr'
+              ? 'Points à vérifier en priorité (moteur, châssis, papiers...)'
+              : 'Key points to check (engine, chassis, documents...)'
+          }
+          placeholderTextColor={colors.muted}
+          multiline
+          style={[styles.modalInput, { height: 96, textAlignVertical: 'top', paddingTop: 10 }]}
+        />
+        <TouchableOpacity
+          style={styles.sendBtn}
+          onPress={handleRequestInspection}
+          disabled={requestingInspection}
+        >
+          {requestingInspection ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.sendBtnText}>
+              {lang === 'fr' ? 'Envoyer la demande' : 'Submit request'}
+            </Text>
+          )}
+        </TouchableOpacity>
+      </FormModal>
+    </SafeAreaView>
     );
   }
 
@@ -575,6 +667,25 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               ) : null}
             </View>
           </View>
+          {user?.id !== vehicle.user_id && (
+            <TouchableOpacity
+              style={styles.inspectBtn}
+              onPress={() => {
+                if (!token) {
+                  navigation.navigate('Login');
+                  return;
+                }
+                setInspectionOpen(true);
+              }}
+            >
+              <ClipboardCheck size={16} color={colors.orange} />
+              <Text style={styles.inspectBtnText}>
+                {lang === 'fr'
+                  ? 'Demander une inspection pré-achat'
+                  : 'Request pre-purchase inspection'}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Similar Listings */}
@@ -732,7 +843,39 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               )}
             />
           )}
-        </SafeAreaView>
+          {/* Inspection Request Modal */}
+      <FormModal
+        visible={inspectionOpen}
+        title={lang === 'fr' ? 'Inspection pré-achat' : 'Pre-purchase inspection'}
+        onClose={() => setInspectionOpen(false)}
+      >
+        <TextInput
+          value={inspectionNotes}
+          onChangeText={setInspectionNotes}
+          placeholder={
+            lang === 'fr'
+              ? 'Points à vérifier en priorité (moteur, châssis, papiers...)'
+              : 'Key points to check (engine, chassis, documents...)'
+          }
+          placeholderTextColor={colors.muted}
+          multiline
+          style={[styles.modalInput, { height: 96, textAlignVertical: 'top', paddingTop: 10 }]}
+        />
+        <TouchableOpacity
+          style={styles.sendBtn}
+          onPress={handleRequestInspection}
+          disabled={requestingInspection}
+        >
+          {requestingInspection ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.sendBtnText}>
+              {lang === 'fr' ? 'Envoyer la demande' : 'Submit request'}
+            </Text>
+          )}
+        </TouchableOpacity>
+      </FormModal>
+    </SafeAreaView>
       </Modal>
 
       {/* In-App Video Player Modal */}
@@ -769,7 +912,39 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               />
             )}
           </View>
-        </SafeAreaView>
+          {/* Inspection Request Modal */}
+      <FormModal
+        visible={inspectionOpen}
+        title={lang === 'fr' ? 'Inspection pré-achat' : 'Pre-purchase inspection'}
+        onClose={() => setInspectionOpen(false)}
+      >
+        <TextInput
+          value={inspectionNotes}
+          onChangeText={setInspectionNotes}
+          placeholder={
+            lang === 'fr'
+              ? 'Points à vérifier en priorité (moteur, châssis, papiers...)'
+              : 'Key points to check (engine, chassis, documents...)'
+          }
+          placeholderTextColor={colors.muted}
+          multiline
+          style={[styles.modalInput, { height: 96, textAlignVertical: 'top', paddingTop: 10 }]}
+        />
+        <TouchableOpacity
+          style={styles.sendBtn}
+          onPress={handleRequestInspection}
+          disabled={requestingInspection}
+        >
+          {requestingInspection ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.sendBtnText}>
+              {lang === 'fr' ? 'Envoyer la demande' : 'Submit request'}
+            </Text>
+          )}
+        </TouchableOpacity>
+      </FormModal>
+    </SafeAreaView>
       </Modal>
 
       {/* Inquiry Modal */}
@@ -830,6 +1005,38 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      {/* Inspection Request Modal */}
+      <FormModal
+        visible={inspectionOpen}
+        title={lang === 'fr' ? 'Inspection pré-achat' : 'Pre-purchase inspection'}
+        onClose={() => setInspectionOpen(false)}
+      >
+        <TextInput
+          value={inspectionNotes}
+          onChangeText={setInspectionNotes}
+          placeholder={
+            lang === 'fr'
+              ? 'Points à vérifier en priorité (moteur, châssis, papiers...)'
+              : 'Key points to check (engine, chassis, documents...)'
+          }
+          placeholderTextColor={colors.muted}
+          multiline
+          style={[styles.modalInput, { height: 96, textAlignVertical: 'top', paddingTop: 10 }]}
+        />
+        <TouchableOpacity
+          style={styles.sendBtn}
+          onPress={handleRequestInspection}
+          disabled={requestingInspection}
+        >
+          {requestingInspection ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.sendBtnText}>
+              {lang === 'fr' ? 'Envoyer la demande' : 'Submit request'}
+            </Text>
+          )}
+        </TouchableOpacity>
+      </FormModal>
     </SafeAreaView>
   );
 }
@@ -984,6 +1191,19 @@ const createStyles = (COLORS: ThemePalette) => ({
     paddingVertical: 5,
   },
   verifiedBadgeText: { color: COLORS.emerald, fontSize: 12, fontWeight: '700' as const },
+  inspectBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    backgroundColor: COLORS.orangeSoft,
+    borderWidth: 1,
+    borderColor: COLORS.orange,
+    borderRadius: 10,
+    paddingVertical: 10,
+    marginTop: 4,
+  },
+  inspectBtnText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' as const },
   youtubeBtn: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,

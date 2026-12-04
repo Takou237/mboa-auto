@@ -9,7 +9,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MessageCircle, Phone } from 'lucide-react-native';
+import { MessageCircle, MessageSquare, Phone } from 'lucide-react-native';
+import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { formatDate, formatFcfa } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
@@ -72,7 +73,7 @@ export function InquiriesScreen({ navigation }: Props) {
         <FlatList
           data={inquiries}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={{ padding: 14, gap: 10 }}
+          contentContainerStyle={{ padding: 14, gap: 10, flexGrow: 1 }}
           onRefresh={load}
           refreshing={loading}
           renderItem={({ item }) => {
@@ -127,9 +128,13 @@ export function InquiriesScreen({ navigation }: Props) {
             );
           }}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>{t.inquiries.empty}</Text>
-            </View>
+            <EmptyStateCard
+              icon={<MessageSquare size={32} color={colors.orange} />}
+              title={lang === 'fr' ? 'Aucun message reçu' : 'No messages yet'}
+              description={t.inquiries.empty}
+              ctaLabel={lang === 'fr' ? 'Parcourir les annonces' : 'Browse listings'}
+              onCtaPress={() => navigation.navigate('MainTabs', { screen: 'HomeTab' })}
+            />
           }
         />
       )}

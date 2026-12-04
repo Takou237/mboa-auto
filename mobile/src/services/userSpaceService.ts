@@ -3,6 +3,7 @@ import type {
   Expense,
   GarageAppointment,
   GaragePartner,
+  InspectionRequest,
   ParkVehicle,
   Quote,
   QuoteHeader,
@@ -164,5 +165,32 @@ export const userSpaceService = {
     httpRequest<{ appointment: GarageAppointment }>(`/appointments/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
+    }),
+
+  getInspections: () =>
+    httpRequest<{ my_requests: InspectionRequest[]; inspector_missions: InspectionRequest[] }>(
+      '/inspections',
+    ),
+
+  requestInspection: (
+    vehicleId: number,
+    payload: { inspector_id?: number | null; buyer_notes?: string },
+  ) =>
+    httpRequest<{ inspection: InspectionRequest }>(`/vehicles/${vehicleId}/inspections`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  completeInspection: (
+    inspectionId: number,
+    payload: {
+      title: string;
+      description?: string;
+      inspector_recommendation: 'recommended' | 'with_reserves' | 'not_recommended';
+    },
+  ) =>
+    httpRequest(`/inspections/${inspectionId}/complete`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
 };

@@ -363,3 +363,25 @@ export interface AdviceArticle {
   summary: string;
   content: string;
 }
+
+export interface InspectionRequest {
+  id: number;
+  vehicle_id: number;
+  buyer_id: number;
+  inspector_id: number | null;
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  buyer_notes: string | null;
+  inspector_recommendation: 'recommended' | 'with_reserves' | 'not_recommended' | null;
+  completed_at: string | null;
+  created_at?: string;
+  vehicle?: {
+    id: number;
+    title: string;
+    price_fcfa: number;
+    city: string;
+    year: number;
+  };
+  buyer?: User;
+  inspector?: User;
+  constat?: VehicleConstat | null;
+}

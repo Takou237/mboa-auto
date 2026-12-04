@@ -23,6 +23,7 @@ import { ParkVehicleDetailScreen } from '../screens/ParkVehicleDetailScreen';
 import { QuotesScreen } from '../screens/QuotesScreen';
 import { SearchResultsScreen } from '../screens/SearchResultsScreen';
 import { SellVehicleScreen } from '../screens/SellVehicleScreen';
+import { ServicesScreen } from '../screens/ServicesScreen';
 import { VehicleDetailScreen } from '../screens/VehicleDetailScreen';
 import { WorksScreen } from '../screens/WorksScreen';
 import type { MainTabParamList, RootStackParamList } from './types';
@@ -140,6 +141,7 @@ export function AppNavigator() {
         <Stack.Screen name="Inquiries" component={InquiriesScreen} />
         <Stack.Screen name="Garages" component={GaragesScreen} />
         <Stack.Screen name="DirectSale" component={DirectSaleScreen} />
+        <Stack.Screen name="Services" component={ServicesScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
