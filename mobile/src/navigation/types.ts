@@ -1,0 +1,50 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { VehicleSearchFilters } from '../types';
+
+export interface SellTabParams {
+  editVehicleId?: number;
+  parkVehicle?: {
+    id: number;
+    brand_name: string;
+    model_name: string;
+    year?: number | null;
+    mileage_km?: number | null;
+    fuel_type?: string | null;
+    transmission?: string | null;
+  };
+  nonce?: number;
+}
+
+export type MainTabParamList = {
+  HomeTab: undefined;
+  SearchTab:
+    | {
+        initialFilters?: VehicleSearchFilters;
+        focusSearch?: boolean;
+        focusNonce?: number;
+      }
+    | undefined;
+  FavoritesTab: undefined;
+  SellTab: SellTabParams | undefined;
+  ParkTab: undefined;
+};
+
+export type RootStackParamList = {
+  MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
+  Account: undefined;
+  SearchResults: { filters: VehicleSearchFilters; title?: string };
+  DetailedSearch: { initialFilters?: VehicleSearchFilters };
+  VehicleDetail: { vehicleId: number };
+  Login: { initialMode?: 'login' | 'register' } | undefined;
+  ParkVehicleDetail: { parkVehicleId: number };
+  Quotes: { initialScope?: 'created' | 'received' } | undefined;
+  Works: undefined;
+  Expenses: undefined;
+  Notifications: undefined;
+  Advice: undefined;
+  MyVehicles: undefined;
+  Inquiries: undefined;
+  Garages: undefined;
+  DirectSale: undefined;
+  Services: undefined;
+};

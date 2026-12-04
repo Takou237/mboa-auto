@@ -1,0 +1,148 @@
+import React, { useMemo } from 'react';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Car, Heart, Home, PlusCircle, Search } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLanguage } from '../providers/LanguageProvider';
+import { useTheme } from '../providers/ThemeProvider';
+import { AccountScreen } from '../screens/AccountScreen';
+import { AdviceScreen } from '../screens/AdviceScreen';
+import { DetailedSearchScreen } from '../screens/DetailedSearchScreen';
+import { ExpensesScreen } from '../screens/ExpensesScreen';
+import { FavoritesScreen } from '../screens/FavoritesScreen';
+import { HomeScreen } from '../screens/HomeScreen';
+import { DirectSaleScreen } from '../screens/DirectSaleScreen';
+import { GaragesScreen } from '../screens/GaragesScreen';
+import { InquiriesScreen } from '../screens/InquiriesScreen';
+import { LoginScreen } from '../screens/LoginScreen';
+import { MyVehiclesScreen } from '../screens/MyVehiclesScreen';
+import { NotificationsScreen } from '../screens/NotificationsScreen';
+import { ParkScreen } from '../screens/ParkScreen';
+import { ParkVehicleDetailScreen } from '../screens/ParkVehicleDetailScreen';
+import { QuotesScreen } from '../screens/QuotesScreen';
+import { SearchResultsScreen } from '../screens/SearchResultsScreen';
+import { SellVehicleScreen } from '../screens/SellVehicleScreen';
+import { ServicesScreen } from '../screens/ServicesScreen';
+import { VehicleDetailScreen } from '../screens/VehicleDetailScreen';
+import { WorksScreen } from '../screens/WorksScreen';
+import type { MainTabParamList, RootStackParamList } from './types';
+
+const Tab = createBottomTabNavigator<MainTabParamList>();
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+function MainTabs() {
+  const { t } = useLanguage();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 12) + 8;
+
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          height: 56 + bottomPadding,
+          paddingBottom: bottomPadding,
+          paddingTop: 6,
+        },
+        tabBarActiveTintColor: colors.orange,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarItemStyle: {
+          paddingHorizontal: 0,
+        },
+        tabBarLabelStyle: {
+          fontSize: 10,
+          fontWeight: '600',
+        },
+      }}
+    >
+      <Tab.Screen
+        name="HomeTab"
+        component={HomeScreen}
+        options={{
+          tabBarLabel: t.tabs.home,
+          tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
+        }}
+      />
+      <Tab.Screen
+        name="SearchTab"
+        component={DetailedSearchScreen}
+        options={{
+          tabBarLabel: t.tabs.search,
+          tabBarIcon: ({ color, size }) => <Search size={size} color={color} />,
+        }}
+      />
+      <Tab.Screen
+        name="FavoritesTab"
+        component={FavoritesScreen}
+        options={{
+          tabBarLabel: t.tabs.favorites,
+          tabBarIcon: ({ color, size }) => <Heart size={size} color={color} />,
+        }}
+      />
+      <Tab.Screen
+        name="SellTab"
+        component={SellVehicleScreen}
+        options={{
+          tabBarLabel: t.tabs.sell,
+          tabBarIcon: ({ color, size }) => <PlusCircle size={size} color={color} />,
+        }}
+      />
+      <Tab.Screen
+        name="ParkTab"
+        component={ParkScreen}
+        options={{
+          tabBarLabel: t.tabs.park,
+          tabBarIcon: ({ color, size }) => <Car size={size} color={color} />,
+        }}
+      />
+    </Tab.Navigator>
+  );
+}
+
+export function AppNavigator() {
+  const { isDark, colors } = useTheme();
+  const navTheme = useMemo(
+    () => ({
+      ...DefaultTheme,
+      dark: isDark,
+      colors: {
+        ...DefaultTheme.colors,
+        primary: colors.orange,
+        background: colors.bg,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.orange,
+      },
+    }),
+    [isDark, colors],
+  );
+
+  return (
+    <NavigationContainer theme={navTheme}>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="MainTabs" component={MainTabs} />
+        <Stack.Screen name="Account" component={AccountScreen} />
+        <Stack.Screen name="SearchResults" component={SearchResultsScreen} />
+        <Stack.Screen name="DetailedSearch" component={DetailedSearchScreen} />
+        <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} />
+        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="ParkVehicleDetail" component={ParkVehicleDetailScreen} />
+        <Stack.Screen name="Quotes" component={QuotesScreen} />
+        <Stack.Screen name="Works" component={WorksScreen} />
+        <Stack.Screen name="Expenses" component={ExpensesScreen} />
+        <Stack.Screen name="Notifications" component={NotificationsScreen} />
+        <Stack.Screen name="Advice" component={AdviceScreen} />
+        <Stack.Screen name="MyVehicles" component={MyVehiclesScreen} />
+        <Stack.Screen name="Inquiries" component={InquiriesScreen} />
+        <Stack.Screen name="Garages" component={GaragesScreen} />
+        <Stack.Screen name="DirectSale" component={DirectSaleScreen} />
+        <Stack.Screen name="Services" component={ServicesScreen} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}

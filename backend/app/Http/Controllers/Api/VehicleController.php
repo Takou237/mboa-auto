@@ -8,7 +8,9 @@ use App\Models\Vehicle;
 use App\Models\VehicleImage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class VehicleController extends Controller
 {
@@ -19,13 +21,62 @@ class VehicleController extends Controller
             ->where('status', 'active');
 
         if ($search = $request->string('q')->trim()->toString()) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%")
-                    ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', "%{$search}%"))
-                    ->orWhereHas('carModel', fn ($m) => $m->where('name', 'like', "%{$search}%"));
-            });
+            $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+            if ($isSqlite) {
+                $pdo = DB::connection()->getPdo();
+                $pdo->sqliteCreateFunction(
+                    'mboa_norm',
+                    fn (?string $val): string => $val === null ? '' : mb_strtolower(Str::ascii($val)),
+                    1,
+                );
+            }
+
+            $tokens = preg_split('/\s+/', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [$search];
+            foreach ($tokens as $token) {
+                $normToken = mb_strtolower(Str::ascii($token));
+                $matchCol = function ($q, string $column) use ($isSqlite, $token, $normToken) {
+                    if ($isSqlite) {
+                        return $q->orWhereRaw("mboa_norm({$column}) like ?", ["%{$normToken}%"]);
+                    }
+
+                    return $q->orWhere($column, 'like', "%{$token}%");
+                };
+
+                $query->where(function ($q) use ($token, $normToken, $isSqlite, $matchCol) {
+                    if ($isSqlite) {
+                        $q->whereRaw('mboa_norm(title) like ?', ["%{$normToken}%"]);
+                    } else {
+                        $q->where('title', 'like', "%{$token}%");
+                    }
+
+                    $matchCol($q, 'description');
+                    $matchCol($q, 'city');
+                    $matchCol($q, 'neighborhood');
+                    $matchCol($q, 'body_type');
+                    $matchCol($q, 'fuel_type');
+                    $matchCol($q, 'transmission');
+                    $matchCol($q, 'color');
+                    $matchCol($q, 'features');
+
+                    $q->orWhereHas('brand', function ($b) use ($isSqlite, $token, $normToken) {
+                        if ($isSqlite) {
+                            $b->whereRaw('mboa_norm(name) like ?', ["%{$normToken}%"]);
+                        } else {
+                            $b->where('name', 'like', "%{$token}%");
+                        }
+                    })->orWhereHas('carModel', function ($m) use ($isSqlite, $token, $normToken) {
+                        if ($isSqlite) {
+                            $m->whereRaw('mboa_norm(name) like ?', ["%{$normToken}%"]);
+                        } else {
+                            $m->where('name', 'like', "%{$token}%");
+                        }
+                    });
+
+                    if (ctype_digit($token) && strlen($token) === 4) {
+                        $q->orWhere('year', (int) $token);
+                    }
+                });
+            }
         }
 
         if ($request->filled('vehicle_type')) {
@@ -34,8 +85,37 @@ class VehicleController extends Controller
         if ($request->filled('brand_id')) {
             $query->where('brand_id', (int) $request->input('brand_id'));
         }
+        if ($request->filled('exclude_brand_id')) {
+            $query->where('brand_id', '!=', (int) $request->input('exclude_brand_id'));
+        }
         if ($request->filled('car_model_id')) {
-            $query->where('car_model_id', (int) $request->input('car_model_id'));
+            $modelIds = array_values(array_filter(array_map(
+                'intval',
+                explode(',', $request->string('car_model_id')->toString()),
+            )));
+            if (count($modelIds) === 1) {
+                $query->where('car_model_id', $modelIds[0]);
+            } elseif (count($modelIds) > 1) {
+                $query->whereIn('car_model_id', $modelIds);
+            }
+        }
+        if ($request->filled('exclude_car_model_id')) {
+            $excludedModelIds = array_values(array_filter(array_map(
+                'intval',
+                explode(',', $request->string('exclude_car_model_id')->toString()),
+            )));
+            if (count($excludedModelIds) === 1) {
+                $query->where('car_model_id', '!=', $excludedModelIds[0]);
+            } elseif (count($excludedModelIds) > 1) {
+                $query->whereNotIn('car_model_id', $excludedModelIds);
+            }
+        }
+        if ($request->filled('variant')) {
+            $variant = $request->string('variant')->trim()->toString();
+            $query->where(function ($q) use ($variant) {
+                $q->where('title', 'like', "%{$variant}%")
+                    ->orWhere('description', 'like', "%{$variant}%");
+            });
         }
         if ($request->filled('price_min')) {
             $query->where('price_fcfa', '>=', (int) $request->input('price_min'));
@@ -58,6 +138,9 @@ class VehicleController extends Controller
         if ($request->filled('power_min')) {
             $query->where('power_hp', '>=', (int) $request->input('power_min'));
         }
+        if ($request->filled('power_max')) {
+            $query->where('power_hp', '<=', (int) $request->input('power_max'));
+        }
         if ($request->filled('color')) {
             $color = $request->string('color')->trim()->toString();
             $query->where('color', 'like', "%{$color}%");
@@ -66,11 +149,22 @@ class VehicleController extends Controller
             $query->whereIn('fuel_type', ['electrique', 'hybride']);
         }
         if ($request->filled('feature')) {
-            $feature = $request->string('feature')->trim()->toString();
-            $query->where(function ($q) use ($feature) {
-                $q->where('features', 'like', "%{$feature}%")
-                    ->orWhere('description', 'like', "%{$feature}%");
-            });
+            $features = array_values(array_filter(array_map(
+                'trim',
+                explode(',', $request->string('feature')->toString()),
+            )));
+            // Laravel casts JSON columns without JSON_UNESCAPED_UNICODE, so accented
+            // characters (e.g. "Caméra de recul") are stored as \u00e9 in SQLite/MySQL.
+            foreach ($features as $feature) {
+                $escaped = trim((string) json_encode($feature), '"');
+                $escapedForMysql = str_replace('\\', '\\\\', $escaped);
+                $query->where(function ($q) use ($feature, $escaped, $escapedForMysql) {
+                    $q->where('features', 'like', "%{$feature}%")
+                        ->orWhere('features', 'like', "%{$escaped}%")
+                        ->orWhere('features', 'like', "%{$escapedForMysql}%")
+                        ->orWhere('description', 'like', "%{$feature}%");
+                });
+            }
         }
         if ($request->boolean('verified')) {
             $query->whereHas('user', fn ($u) => $u->where('is_verified', true));
@@ -82,7 +176,33 @@ class VehicleController extends Controller
             $query->where('transmission', $request->string('transmission'));
         }
         if ($request->filled('body_type')) {
-            $query->where('body_type', $request->string('body_type'));
+            $bodyTypes = array_values(array_filter(array_map(
+                'trim',
+                explode(',', $request->string('body_type')->toString()),
+            )));
+            $expandMotoCategory = in_array('moto', $bodyTypes, true)
+                && $request->string('vehicle_type')->toString() !== 'moto';
+            $hasElectricMoto = in_array('moto_electrique', $bodyTypes, true);
+            $standardBodyTypes = array_values(array_diff($bodyTypes, ['moto_electrique']));
+
+            $query->where(function ($q) use ($standardBodyTypes, $expandMotoCategory, $hasElectricMoto) {
+                if (count($standardBodyTypes) === 1) {
+                    $q->where('body_type', $standardBodyTypes[0]);
+                } elseif (count($standardBodyTypes) > 1) {
+                    $q->whereIn('body_type', $standardBodyTypes);
+                }
+
+                if ($expandMotoCategory) {
+                    $q->orWhere('vehicle_type', 'moto');
+                }
+
+                if ($hasElectricMoto) {
+                    $q->orWhere(function ($eq) {
+                        $eq->where('vehicle_type', 'moto')
+                            ->where('fuel_type', 'electrique');
+                    });
+                }
+            });
         }
         if ($request->filled('condition')) {
             $query->where('condition', $request->string('condition'));
@@ -143,7 +263,7 @@ class VehicleController extends Controller
         $validated = $request->validate([
             'brand_id' => ['required', 'exists:brands,id'],
             'car_model_id' => ['required', 'exists:car_models,id'],
-            'vehicle_type' => ['required', 'in:car,pickup,moto,utility'],
+            'vehicle_type' => ['required', 'in:car,pickup,moto,utility,camper'],
             'title' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:4000'],
             'youtube_url' => ['nullable', 'string', 'max:255'],
@@ -154,9 +274,9 @@ class VehicleController extends Controller
             'year' => ['required', 'integer', 'min:1980', 'max:2027'],
             'first_registration_month' => ['nullable', 'integer', 'min:1', 'max:12'],
             'mileage_km' => ['required', 'integer', 'min:0', 'max:2000000'],
-            'fuel_type' => ['required', 'in:essence,diesel,hybride,electrique'],
-            'transmission' => ['required', 'in:manuelle,automatique'],
-            'body_type' => ['required', 'in:berline,suv,pickup,citadine,utilitaire,coupe,moto'],
+            'fuel_type' => ['required', 'in:essence,diesel,hybride,electrique,autre'],
+            'transmission' => ['required', 'in:manuelle,automatique,semi_automatique'],
+            'body_type' => ['required', 'in:berline,suv,pickup,citadine,utilitaire,coupe,break,cabriolet,monospace,chopper_cruiser,combination_sidecar,dirt_bike,enduro,lightweight_moto,moped,moto,naked_bike,other_moto,pocketbike,quad,racing,roadster,rally_cross,scooter,sport_touring,super_sport,streetfighter,super_moto,tourer,trike,alcoves,integrated,camper_van,mobile_home,partly_integrated,cabin,motorhome_other,motorhome_pickup,caravan,minibus,other_camper'],
             'doors' => ['nullable', 'string', 'max:10'],
             'seats' => ['nullable', 'integer', 'min:1', 'max:20'],
             'power_hp' => ['nullable', 'integer', 'min:1', 'max:1500'],
@@ -170,11 +290,11 @@ class VehicleController extends Controller
             'contact_details_json' => ['nullable'],
             'completed_steps_json' => ['nullable'],
             'images' => ['nullable', 'array', 'max:15'],
-            'images.*' => ['image', 'max:10240'],
+            'images.*' => ['file', 'mimes:jpg,jpeg,png,webp,gif,mp4,mov,webm,m4v', 'max:51200'],
             'image_urls' => ['nullable', 'array', 'max:15'],
             'image_urls.*' => ['url'],
             'park_vehicle_id' => ['nullable', 'exists:park_vehicles,id'],
-        ]);
+        ], $this->mediaValidationMessages());
 
         $status = $validated['status'] ?? 'active';
         if ($status === 'active' && $validated['price_fcfa'] < 100000) {
@@ -263,15 +383,6 @@ class VehicleController extends Controller
             }
         }
 
-        if ($sortOrder === 0) {
-            VehicleImage::create([
-                'vehicle_id' => $vehicle->id,
-                'path' => 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=80',
-                'is_primary' => true,
-                'sort_order' => 0,
-            ]);
-        }
-
         $vehicle->load(['brand', 'carModel', 'images', 'user']);
 
         return response()->json(['vehicle' => $vehicle], 201);
@@ -310,9 +421,9 @@ class VehicleController extends Controller
             'contact_details_json' => ['nullable'],
             'completed_steps_json' => ['nullable'],
             'images' => ['nullable', 'array', 'max:15'],
-            'images.*' => ['image', 'max:10240'],
+            'images.*' => ['file', 'mimes:jpg,jpeg,png,webp,gif,mp4,mov,webm,m4v', 'max:51200'],
             'remove_image_ids' => ['nullable'],
-        ]);
+        ], $this->mediaValidationMessages());
 
         $nextStatus = $validated['status'] ?? $vehicle->status;
         $nextPrice = $validated['price_fcfa'] ?? $vehicle->price_fcfa;
@@ -375,6 +486,21 @@ class VehicleController extends Controller
         $vehicle->delete();
 
         return response()->json(['message' => 'Annonce supprimée.']);
+    }
+
+    /**
+     * Clear, localized validation messages for media uploads (including PHP ini size limits).
+     */
+    private function mediaValidationMessages(): array
+    {
+        $maxUpload = ini_get('upload_max_filesize') ?: '12M';
+
+        return [
+            'images.max' => 'Vous ne pouvez pas ajouter plus de 15 médias.',
+            'images.*.uploaded' => "Échec du téléversement du fichier (taille maximale autorisée par le serveur : {$maxUpload}).",
+            'images.*.mimes' => 'Format de fichier non supporté. Formats acceptés : JPG, PNG, WebP, GIF, MP4, MOV, WebM.',
+            'images.*.max' => 'Le fichier est trop volumineux (maximum 50 Mo).',
+        ];
     }
 
     public function myVehicles(Request $request): JsonResponse

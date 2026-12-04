@@ -22,7 +22,7 @@ class SavedSearchController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'filters_json' => ['required', 'array'],
+            'filters_json' => ['present', 'array'],
         ]);
 
         $savedSearch = SavedSearch::create([
