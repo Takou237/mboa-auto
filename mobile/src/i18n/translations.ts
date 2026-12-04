@@ -84,7 +84,7 @@ export const translations = {
       searchKeywordPh: 'Marque, modèle, mot-clé...',
       reset: 'Réinitialiser',
       emptyHint:
-        'Aucune annonce chargée. Vérifie que Laravel tourne (port 8000 ou 8080) et que npm run reverse est actif.',
+        'Aucune annonce chargée pour le moment. Vérifiez votre connexion internet et réessayez.',
     },
     search: {
       resultsTitle: 'Résultats',
@@ -434,7 +434,7 @@ export const translations = {
       searchKeywordPh: 'Make, model, keyword...',
       reset: 'Reset',
       emptyHint:
-        'No listings loaded. Make sure Laravel is running (port 8000 or 8080) and npm run reverse is active.',
+        'No listings loaded yet. Check your internet connection and try again.',
     },
     search: {
       resultsTitle: 'Results',

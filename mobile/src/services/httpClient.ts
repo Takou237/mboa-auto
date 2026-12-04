@@ -7,9 +7,10 @@ import {
 } from '../lib/config';
 import { storageService } from './storage';
 
-const REQUEST_TIMEOUT_MS = 10000;
+const REQUEST_TIMEOUT_MS = 25000;
 const UPLOAD_TIMEOUT_MS = 60000;
-const PROBE_TIMEOUT_MS = 2200;
+const PROBE_TIMEOUT_MS = 10000;
+const IS_DEV = typeof __DEV__ !== 'undefined' && __DEV__;
 
 let pendingOriginProbe: Promise<string> | null = null;
 
@@ -95,6 +96,11 @@ async function resolveReachableOrigin(): Promise<string> {
   if (isOriginConfirmed()) {
     return getActiveApiOrigin();
   }
+  const origins = getApiOrigins();
+  if (origins.length === 1) {
+    setActiveApiOrigin(origins[0], true);
+    return origins[0];
+  }
   if (!pendingOriginProbe) {
     pendingOriginProbe = probeOrigins().finally(() => {
       pendingOriginProbe = null;
@@ -104,6 +110,17 @@ async function resolveReachableOrigin(): Promise<string> {
 }
 
 function buildNetworkError(err: unknown): Error {
+  if (!IS_DEV) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return new Error(
+        'Délai d’attente dépassé. Vérifiez votre connexion internet et réessayez.',
+      );
+    }
+    return new Error(
+      'Impossible de joindre le serveur MboaAuto. Vérifiez votre connexion internet et réessayez.',
+    );
+  }
+
   if (err instanceof Error && err.name === 'AbortError') {
     return new Error(
       'Délai dépassé : Laravel injoignable. En USB : rebranche le téléphone et lance npm run reverse. En Wi-Fi : lance php artisan serve --host=0.0.0.0 --port=8000.',
@@ -143,7 +160,10 @@ export async function httpRequest<T>(
         ...options,
         headers,
       }, timeoutMs);
-    } catch {
+    } catch (firstErr) {
+      if (getApiOrigins().length <= 1) {
+        throw firstErr;
+      }
       // Confirmed origin might have changed (e.g. Laravel restarted on another port)
       resetActiveApiOrigin();
       const nextOrigin = await resolveReachableOrigin();
