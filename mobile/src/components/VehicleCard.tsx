@@ -6,6 +6,7 @@ import {
   Gauge,
   Heart,
   MapPin,
+  PlayCircle,
   Settings2,
   ShieldCheck,
   Zap,
@@ -19,6 +20,7 @@ import {
   getConditionLabel,
   getFuelLabel,
   getTransmissionLabel,
+  isVideoUrl,
 } from '../lib/format';
 import { useFavorites } from '../providers/FavoritesProvider';
 import { useLanguage } from '../providers/LanguageProvider';
@@ -46,9 +48,11 @@ export function VehicleCard({
   const { favoriteIds, toggleFavorite } = useFavorites();
   const isFav = favoriteIds.includes(vehicle.id);
   const coverImg =
-    vehicle.images?.find((img) => !/\.(mp4|mov|webm|m4v)(\?|$)/i.test(img.path)) ??
+    vehicle.images?.find((img) => !isVideoUrl(img.path)) ??
     vehicle.images?.[0];
+  const isCoverVideo = isVideoUrl(coverImg?.path);
   const coverUrl = resolveMediaUrl(coverImg?.path);
+  const hasVideo = vehicle.images?.some((img) => isVideoUrl(img.path)) ?? false;
 
   const sellerName =
     vehicle.user?.account_type === 'concessionnaire'
@@ -72,11 +76,22 @@ export function VehicleCard({
       style={[styles.card, compact && styles.cardCompact]}
     >
       <View style={[styles.imageWrap, compact && styles.imageWrapCompact]}>
-        <SafeImage uri={coverUrl} style={styles.image} resizeMode="cover" />
+        {isCoverVideo ? (
+          <View style={styles.videoCover}>
+            <PlayCircle size={40} color={colors.orange} />
+            <Text style={styles.videoCoverText}>
+              {lang === 'fr' ? 'Vidéo disponible' : 'Video available'}
+            </Text>
+          </View>
+        ) : (
+          <SafeImage uri={coverUrl} style={styles.image} resizeMode="cover" />
+        )}
 
         {(vehicle.images?.length ?? 0) > 1 && (
           <View style={styles.photoCountBadge}>
-            <Text style={styles.photoCountText}>{vehicle.images?.length} photos</Text>
+            <Text style={styles.photoCountText}>
+              {vehicle.images?.length} {hasVideo ? (lang === 'fr' ? 'médias' : 'media') : 'photos'}
+            </Text>
           </View>
         )}
 
@@ -188,6 +203,19 @@ const createStyles = (colors: ThemePalette) => ({
   image: {
     width: '100%' as const,
     height: '100%' as const,
+  },
+  videoCover: {
+    width: '100%' as const,
+    height: '100%' as const,
+    backgroundColor: '#14161D',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+  },
+  videoCoverText: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: '700' as const,
   },
   photoCountBadge: {
     position: 'absolute' as const,

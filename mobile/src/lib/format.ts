@@ -143,3 +143,11 @@ export function getBodyTypeLabel(bodyType: string, lang: Lang): string {
   if (camperMatch) return camperMatch[lang];
   return bodyType;
 }
+
+/**
+ * Returns true when a media path or URL points to a supported video file.
+ */
+export function isVideoUrl(url?: string | null): boolean {
+  if (!url) return false;
+  return /\.(mp4|mov|webm|m4v|avi|mkv)(\?|#|$)/i.test(url.trim());
+}

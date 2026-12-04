@@ -3,8 +3,10 @@ import {
   ActivityIndicator,
   Dimensions,
   FlatList,
+  KeyboardAvoidingView,
   Linking,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -46,6 +48,7 @@ import {
   getConditionLabel,
   getFuelLabel,
   getTransmissionLabel,
+  isVideoUrl,
 } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
@@ -209,6 +212,17 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
     fullscreenListRef.current?.scrollToIndex({ index, animated: true });
   };
 
+  const openVideo = (url: string) => {
+    Linking.openURL(url).catch(() => {
+      appAlert(
+        t.common.error,
+        lang === 'fr'
+          ? 'Impossible d’ouvrir la vidéo sur cet appareil.'
+          : 'Unable to open the video on this device.',
+      );
+    });
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader
@@ -239,11 +253,29 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
               setActiveImageIdx(idx);
             }}
-            renderItem={({ item, index }) => (
-              <TouchableOpacity activeOpacity={0.92} onPress={() => openFullscreenGallery(index)}>
-                <SafeImage uri={item} style={styles.galleryImg} resizeMode="cover" />
-              </TouchableOpacity>
-            )}
+            renderItem={({ item, index }) =>
+              isVideoUrl(item) ? (
+                <TouchableOpacity
+                  activeOpacity={0.9}
+                  style={styles.videoSlide}
+                  onPress={() => openVideo(item)}
+                >
+                  <View style={styles.videoPlayCircle}>
+                    <PlayCircle size={46} color={colors.orange} />
+                  </View>
+                  <Text style={styles.videoSlideTitle}>
+                    {lang === 'fr' ? 'Vidéo du véhicule' : 'Vehicle video'}
+                  </Text>
+                  <Text style={styles.videoSlideSub}>
+                    {lang === 'fr' ? 'Appuyez pour lire la vidéo' : 'Tap to play video'}
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity activeOpacity={0.92} onPress={() => openFullscreenGallery(index)}>
+                  <SafeImage uri={item} style={styles.galleryImg} resizeMode="cover" />
+                </TouchableOpacity>
+              )
+            }
           />
           <TouchableOpacity
             style={styles.expandBtn}
@@ -592,16 +624,18 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               {galleryIdx + 1} / {images.length}
             </Text>
             <View style={styles.fsActions}>
-              <TouchableOpacity
-                style={styles.fsIconBtn}
-                onPress={() => setZoomed((prev) => !prev)}
-              >
-                {zoomed ? (
-                  <ZoomOut size={20} color={colors.white} />
-                ) : (
-                  <ZoomIn size={20} color={colors.white} />
-                )}
-              </TouchableOpacity>
+              {!isVideoUrl(images[galleryIdx]) && (
+                <TouchableOpacity
+                  style={styles.fsIconBtn}
+                  onPress={() => setZoomed((prev) => !prev)}
+                >
+                  {zoomed ? (
+                    <ZoomOut size={20} color={colors.white} />
+                  ) : (
+                    <ZoomIn size={20} color={colors.white} />
+                  )}
+                </TouchableOpacity>
+              )}
               <TouchableOpacity style={styles.fsIconBtn} onPress={() => setGalleryOpen(false)}>
                 <X size={20} color={colors.white} />
               </TouchableOpacity>
@@ -627,27 +661,45 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               setGalleryIdx(idx);
               setZoomed(false);
             }}
-            renderItem={({ item }) => (
-              <View style={styles.fsSlide}>
-                <ScrollView
-                  horizontal={zoomed}
-                  showsHorizontalScrollIndicator={false}
-                  showsVerticalScrollIndicator={false}
-                  contentContainerStyle={styles.fsZoomContainer}
-                >
+            renderItem={({ item }) =>
+              isVideoUrl(item) ? (
+                <View style={styles.fsSlide}>
                   <TouchableOpacity
-                    activeOpacity={1}
-                    onPress={() => setZoomed((prev) => !prev)}
+                    activeOpacity={0.88}
+                    style={styles.fsVideoCard}
+                    onPress={() => openVideo(item)}
                   >
-                    <SafeImage
-                      uri={item}
-                      style={zoomed ? styles.fsImageZoomed : styles.fsImage}
-                      resizeMode="contain"
-                    />
+                    <PlayCircle size={64} color={colors.orange} />
+                    <Text style={styles.videoSlideTitle}>
+                      {lang === 'fr' ? 'Vidéo du véhicule' : 'Vehicle video'}
+                    </Text>
+                    <Text style={styles.videoSlideSub}>
+                      {lang === 'fr' ? 'Appuyez pour lire la vidéo' : 'Tap to play video'}
+                    </Text>
                   </TouchableOpacity>
-                </ScrollView>
-              </View>
-            )}
+                </View>
+              ) : (
+                <View style={styles.fsSlide}>
+                  <ScrollView
+                    horizontal={zoomed}
+                    showsHorizontalScrollIndicator={false}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.fsZoomContainer}
+                  >
+                    <TouchableOpacity
+                      activeOpacity={1}
+                      onPress={() => setZoomed((prev) => !prev)}
+                    >
+                      <SafeImage
+                        uri={item}
+                        style={zoomed ? styles.fsImageZoomed : styles.fsImage}
+                        resizeMode="contain"
+                      />
+                    </TouchableOpacity>
+                  </ScrollView>
+                </View>
+              )
+            }
           />
 
           {images.length > 1 && (
@@ -663,7 +715,13 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
                   onPress={() => selectGalleryThumb(index)}
                   style={[styles.fsThumbWrap, index === galleryIdx && styles.fsThumbActive]}
                 >
-                  <SafeImage uri={item} style={styles.fsThumbImg} resizeMode="cover" />
+                  {isVideoUrl(item) ? (
+                    <View style={styles.fsThumbVideo}>
+                      <PlayCircle size={20} color={colors.orange} />
+                    </View>
+                  ) : (
+                    <SafeImage uri={item} style={styles.fsThumbImg} resizeMode="cover" />
+                  )}
                 </TouchableOpacity>
               )}
             />
@@ -674,16 +732,20 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
       {/* Inquiry Modal */}
       <Modal
         visible={inquiryOpen}
-        animationType="slide"
+        animationType="fade"
         transparent
+        statusBarTranslucent
         onRequestClose={() => setInquiryOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalBackdrop}
+        >
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setInquiryOpen(false)} />
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t.detail.inquiryTitle}</Text>
-              <TouchableOpacity onPress={() => setInquiryOpen(false)}>
+              <TouchableOpacity onPress={() => setInquiryOpen(false)} hitSlop={8}>
                 <X size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
@@ -709,7 +771,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               placeholderTextColor={colors.muted}
               multiline
               numberOfLines={3}
-              style={[styles.modalInput, { height: 84, textAlignVertical: 'top', paddingTop: 10 }]}
+              style={[styles.modalInput, { height: 92, textAlignVertical: 'top', paddingTop: 10 }]}
             />
             <TouchableOpacity
               style={styles.sendBtn}
@@ -723,7 +785,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               )}
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -795,6 +857,32 @@ const createStyles = (COLORS: ThemePalette) => ({
   },
   galleryWrap: { height: 250, backgroundColor: COLORS.surface, position: 'relative' as const },
   galleryImg: { width: SCREEN_WIDTH, height: 250 },
+  videoSlide: {
+    width: SCREEN_WIDTH,
+    height: 250,
+    backgroundColor: '#14161D',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    paddingHorizontal: 24,
+  },
+  videoPlayCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(250, 60, 0, 0.14)',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  videoSlideTitle: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: '700' as const,
+  },
+  videoSlideSub: {
+    color: '#9CA3AF',
+    fontSize: 13,
+  },
   expandBtn: {
     position: 'absolute' as const,
     top: 12,
@@ -970,17 +1058,25 @@ const createStyles = (COLORS: ThemePalette) => ({
   actionText: { color: COLORS.white, fontSize: 14, fontWeight: '700' as const },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    justifyContent: 'flex-end' as const,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
+    paddingHorizontal: 20,
   },
   modalCard: {
+    width: '100%' as const,
+    maxWidth: 400,
     backgroundColor: COLORS.card,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 16,
-    gap: 10,
-    borderTopWidth: 1,
+    borderRadius: 22,
+    padding: 20,
+    gap: 12,
+    borderWidth: 1,
     borderColor: COLORS.border,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.32,
+    shadowRadius: 24,
+    elevation: 16,
   },
   modalHeader: {
     flexDirection: 'row' as const,
@@ -1043,4 +1139,19 @@ const createStyles = (COLORS: ThemePalette) => ({
   },
   fsThumbActive: { borderColor: COLORS.orange, opacity: 1 },
   fsThumbImg: { width: '100%' as const, height: '100%' as const },
+  fsThumbVideo: {
+    width: '100%' as const,
+    height: '100%' as const,
+    backgroundColor: '#14161D',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  fsVideoCard: {
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 12,
+    padding: 28,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
 });
