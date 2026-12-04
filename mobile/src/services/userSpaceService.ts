@@ -9,7 +9,9 @@ import type {
   QuoteHeader,
   QuoteItem,
   UserNotification,
+  Vehicle,
   VehicleConstat,
+  VehicleSearchFilters,
   WorkOrder,
 } from '../types';
 import { httpRequest } from './httpClient';
@@ -190,6 +192,24 @@ export const userSpaceService = {
     },
   ) =>
     httpRequest(`/inspections/${inspectionId}/complete`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  askAdvisor: (payload: {
+    message: string;
+    lang: 'fr' | 'en';
+    history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  }) =>
+    httpRequest<{
+      reply: string;
+      mode: 'ai' | 'local';
+      recommended_category: string | null;
+      recommended_options: string[];
+      search_filters: VehicleSearchFilters;
+      vehicles: Vehicle[];
+      follow_up_prompts: string[];
+    }>('/assistant/chat', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
