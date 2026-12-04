@@ -1,11 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
-  Pressable,
   ScrollView,
   Share,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -32,9 +29,9 @@ import {
   User as UserIcon,
   Wallet,
   Wrench,
-  X,
 } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { FormModal } from '../components/FormModal';
 import { SelectModal } from '../components/SelectModal';
 import { CAMEROON_NEIGHBORHOODS_BY_CITY } from '../data/cameroonLocations';
 import type { RootStackParamList } from '../navigation/types';
@@ -319,17 +316,11 @@ export function AccountScreen() {
       </ScrollView>
 
       {/* Edit Profile Modal */}
-      <Modal visible={editOpen} animationType="slide" transparent onRequestClose={() => setEditOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setEditOpen(false)} />
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{t.account.editProfile}</Text>
-              <TouchableOpacity onPress={() => setEditOpen(false)}>
-                <X size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-
+      <FormModal
+        visible={editOpen}
+        title={t.account.editProfile}
+        onClose={() => setEditOpen(false)}
+      >
             <Text style={styles.fieldLabel}>{t.auth.accountType}</Text>
             <View style={styles.typeRow}>
               <TouchableOpacity
@@ -414,9 +405,7 @@ export function AccountScreen() {
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
             </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      </FormModal>
 
       <SelectModal
         visible={cityPickerOpen}

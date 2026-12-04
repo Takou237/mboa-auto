@@ -3,10 +3,6 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -22,10 +18,10 @@ import {
   Plus,
   Search,
   Trash2,
-  X,
 } from 'lucide-react-native';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { FormModal } from '../components/FormModal';
 import { SelectModal } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
 import { formatDate, formatFcfa } from '../lib/format';
@@ -409,23 +405,11 @@ export function QuotesScreen({ navigation, route }: Props) {
       )}
 
       {/* Create Quote Modal */}
-      <Modal
+      <FormModal
         visible={createOpen}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setCreateOpen(false)}
+        title={t.quotes.newQuote}
+        onClose={() => setCreateOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCreateOpen(false)} />
-          <SafeAreaView style={styles.modalSheet} edges={['bottom']}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>{t.quotes.newQuote}</Text>
-              <TouchableOpacity onPress={() => setCreateOpen(false)}>
-                <X size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView contentContainerStyle={{ gap: 10, paddingVertical: 8 }}>
               <View style={styles.tabs}>
                 <TouchableOpacity
                   style={[styles.tab, !isStandalone && styles.tabActive]}
@@ -631,27 +615,14 @@ export function QuotesScreen({ navigation, route }: Props) {
                   <Text style={styles.saveBtnText}>{t.quotes.createQuote}</Text>
                 )}
               </TouchableOpacity>
-            </ScrollView>
-          </SafeAreaView>
-        </View>
-      </Modal>
+      </FormModal>
 
       {/* Quote Header Modal */}
-      <Modal
+      <FormModal
         visible={headerOpen}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setHeaderOpen(false)}
+        title={t.quotes.headerTitle}
+        onClose={() => setHeaderOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setHeaderOpen(false)} />
-          <View style={styles.modalCard}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>{t.quotes.headerTitle}</Text>
-              <TouchableOpacity onPress={() => setHeaderOpen(false)}>
-                <X size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
             <TextInput
               value={companyName}
               onChangeText={setCompanyName}
@@ -714,28 +685,14 @@ export function QuotesScreen({ navigation, route }: Props) {
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
             </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      </FormModal>
 
       {/* Validate Modal */}
-      <Modal
+      <FormModal
         visible={validateQuote !== null}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setValidateQuote(null)}
+        title={`${t.quotes.validateTitle} ${validateQuote?.quote_number ?? ''}`}
+        onClose={() => setValidateQuote(null)}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setValidateQuote(null)} />
-          <View style={styles.modalCard}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>
-                {t.quotes.validateTitle} {validateQuote?.quote_number}
-              </Text>
-              <TouchableOpacity onPress={() => setValidateQuote(null)}>
-                <X size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
             <TextInput
               value={advanceAmount}
               onChangeText={setAdvanceAmount}
@@ -751,28 +708,14 @@ export function QuotesScreen({ navigation, route }: Props) {
             >
               <Text style={styles.saveBtnText}>{t.quotes.confirmValidation}</Text>
             </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      </FormModal>
 
       {/* Payment Modal */}
-      <Modal
+      <FormModal
         visible={paymentQuote !== null}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setPaymentQuote(null)}
+        title={`${t.quotes.paymentTitle} ${paymentQuote?.quote_number ?? ''}`}
+        onClose={() => setPaymentQuote(null)}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setPaymentQuote(null)} />
-          <View style={styles.modalCard}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>
-                {t.quotes.paymentTitle} {paymentQuote?.quote_number}
-              </Text>
-              <TouchableOpacity onPress={() => setPaymentQuote(null)}>
-                <X size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
             <TextInput
               value={paymentAmount}
               onChangeText={setPaymentAmount}
@@ -784,9 +727,7 @@ export function QuotesScreen({ navigation, route }: Props) {
             <TouchableOpacity style={styles.saveBtn} onPress={handleAddPayment} disabled={saving}>
               <Text style={styles.saveBtnText}>{t.quotes.savePayment}</Text>
             </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      </FormModal>
 
       <SelectModal
         visible={categoryPickerOpen}

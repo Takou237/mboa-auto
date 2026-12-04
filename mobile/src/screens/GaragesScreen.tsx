@@ -3,10 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   Linking,
-  Modal,
-  Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -22,9 +19,9 @@ import {
   Search,
   ShieldCheck,
   Wrench,
-  X,
 } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { FormModal } from '../components/FormModal';
 import { SafeImage } from '../components/SafeImage';
 import { resolveMediaUrl } from '../lib/config';
 import { formatDate } from '../lib/format';
@@ -372,24 +369,11 @@ export function GaragesScreen({ navigation }: Props) {
       )}
 
       {/* Booking Modal */}
-      <Modal
+      <FormModal
         visible={bookingGarage !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setBookingGarage(null)}
+        title={`RDV — ${bookingGarage?.company_name || bookingGarage?.name || ''}`}
+        onClose={() => setBookingGarage(null)}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setBookingGarage(null)} />
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
-                RDV — {bookingGarage?.company_name || bookingGarage?.name}
-              </Text>
-              <TouchableOpacity onPress={() => setBookingGarage(null)}>
-                <X size={20} color={colors.muted} />
-              </TouchableOpacity>
-            </View>
-
             <Text style={styles.fieldLabel}>Prestation / Spécialité</Text>
             <TextInput
               value={specialty}
@@ -455,9 +439,7 @@ export function GaragesScreen({ navigation }: Props) {
                 <Text style={styles.bookBtnText}>Confirmer le rendez-vous</Text>
               )}
             </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      </FormModal>
     </SafeAreaView>
   );
 }

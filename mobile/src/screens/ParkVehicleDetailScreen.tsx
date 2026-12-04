@@ -2,11 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  Modal,
-  Pressable,
   ScrollView,
   Share,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -25,9 +22,9 @@ import {
   Trash2,
   Wallet,
   Wrench,
-  X,
 } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { FormModal } from '../components/FormModal';
 import { resolveMediaUrl } from '../lib/config';
 import {
   formatDate,
@@ -606,23 +603,11 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
       </ScrollView>
 
       {/* Constat Modal */}
-      <Modal
+      <FormModal
         visible={constatModal}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setConstatModal(false)}
+        title={lang === 'fr' ? 'Nouveau constat écrit' : 'New written report'}
+        onClose={() => setConstatModal(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setConstatModal(false)} />
-          <View style={styles.modalCard}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.sectionTitle}>
-                {lang === 'fr' ? 'Nouveau constat écrit' : 'New written report'}
-              </Text>
-              <TouchableOpacity onPress={() => setConstatModal(false)}>
-                <X size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
             <TextInput
               value={constatTitle}
               onChangeText={setConstatTitle}
@@ -645,28 +630,14 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
             </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      </FormModal>
 
       {/* Edit Vehicle Modal */}
-      <Modal
+      <FormModal
         visible={editModal}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setEditModal(false)}
+        title={lang === 'fr' ? 'Échéances & Kilométrage' : 'Expiries & Mileage'}
+        onClose={() => setEditModal(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setEditModal(false)} />
-          <View style={styles.modalCard}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.sectionTitle}>
-                {lang === 'fr' ? 'Échéances & Kilométrage' : 'Expiries & Mileage'}
-              </Text>
-              <TouchableOpacity onPress={() => setEditModal(false)}>
-                <X size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
             <TextInput
               value={plateInput}
               onChangeText={setPlateInput}
@@ -737,28 +708,14 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
             </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      </FormModal>
 
       {/* Add Payment Modal */}
-      <Modal
+      <FormModal
         visible={!!payingQuote}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setPayingQuote(null)}
+        title={lang === 'fr' ? 'Ajouter un versement' : 'Record a payment'}
+        onClose={() => setPayingQuote(null)}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setPayingQuote(null)} />
-          <View style={styles.modalCard}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.sectionTitle}>
-                {lang === 'fr' ? 'Ajouter un versement' : 'Record a payment'}
-              </Text>
-              <TouchableOpacity onPress={() => setPayingQuote(null)}>
-                <X size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
             <TextInput
               value={paymentAmount}
               onChangeText={setPaymentAmount}
@@ -774,9 +731,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
             </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      </FormModal>
     </SafeAreaView>
   );
 }

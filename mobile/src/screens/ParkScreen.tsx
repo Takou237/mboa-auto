@@ -3,11 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
-  Modal,
-  Pressable,
-  ScrollView,
   Share,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -30,6 +26,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { FormModal } from '../components/FormModal';
 import { SelectModal } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
 import { formatKm, getFuelLabel, getTransmissionLabel } from '../lib/format';
@@ -335,24 +332,11 @@ export function ParkScreen() {
         />
       )}
 
-      <Modal
+      <FormModal
         visible={modalOpen}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setModalOpen(false)}
+        title={lang === 'fr' ? 'Ajouter un véhicule au parc' : 'Add vehicle to garage'}
+        onClose={() => setModalOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setModalOpen(false)} />
-          <SafeAreaView style={styles.modalCard} edges={['bottom']}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
-                {lang === 'fr' ? 'Ajouter un véhicule au parc' : 'Add vehicle to garage'}
-              </Text>
-              <TouchableOpacity onPress={() => setModalOpen(false)}>
-                <X size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-            <ScrollView contentContainerStyle={{ gap: 10 }} keyboardShouldPersistTaps="handled">
               <TextInput
                 value={brandName}
                 onChangeText={setBrandName}
@@ -466,10 +450,7 @@ export function ParkScreen() {
                   <Text style={styles.saveBtnText}>{t.common.save}</Text>
                 )}
               </TouchableOpacity>
-            </ScrollView>
-          </SafeAreaView>
-        </View>
-      </Modal>
+      </FormModal>
 
       <SelectModal
         visible={picker === 'fuel'}

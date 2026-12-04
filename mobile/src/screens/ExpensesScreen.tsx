@@ -2,9 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Modal,
-  Pressable,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -12,9 +9,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ChevronDown, Plus, Trash2, Wallet, X } from 'lucide-react-native';
+import { ChevronDown, Plus, Trash2, Wallet } from 'lucide-react-native';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { FormModal } from '../components/FormModal';
 import { SelectModal } from '../components/SelectModal';
 import { formatDate, formatFcfa } from '../lib/format';
 import { getExpenseCategories, getExpenseCategoryLabel } from '../lib/userSpace';
@@ -244,23 +242,11 @@ export function ExpensesScreen({ navigation }: Props) {
         />
       )}
 
-      <Modal
+      <FormModal
         visible={modalOpen}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setModalOpen(false)}
+        title={lang === 'fr' ? 'Nouvelle dépense' : 'New expense'}
+        onClose={() => setModalOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setModalOpen(false)} />
-          <View style={styles.modalCard}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.modalTitle}>
-                {lang === 'fr' ? 'Nouvelle dépense' : 'New expense'}
-              </Text>
-              <TouchableOpacity onPress={() => setModalOpen(false)}>
-                <X size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
             <TouchableOpacity style={[styles.input, styles.selectRow]} onPress={() => setPicker('add_cat')}>
               <Text style={{ color: colors.text }}>
                 {lang === 'fr' ? 'Catégorie' : 'Category'}: {getExpenseCategoryLabel(category, lang)}
@@ -318,9 +304,7 @@ export function ExpensesScreen({ navigation }: Props) {
                 <Text style={styles.saveBtnText}>{t.common.save}</Text>
               )}
             </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      </FormModal>
 
       <SelectModal
         visible={picker === 'add_cat' || picker === 'filter_cat'}
