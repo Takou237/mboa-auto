@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Modal,
@@ -39,6 +38,7 @@ import { userSpaceService } from '../services/userSpaceService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Quote, QuoteItem } from '../types';
+import { appAlert } from '../providers/AlertProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Quotes'>;
 
@@ -127,7 +127,7 @@ export function QuotesScreen({ navigation, route }: Props) {
 
   const handleSaveHeader = async () => {
     if (!companyName.trim()) {
-      Alert.alert(t.common.error, t.quotes.companyRequired);
+      appAlert(t.common.error, t.quotes.companyRequired);
       return;
     }
     setSaving(true);
@@ -153,9 +153,9 @@ export function QuotesScreen({ navigation, route }: Props) {
       }
       await userSpaceService.upsertQuoteHeader(payload);
       setHeaderOpen(false);
-      Alert.alert(t.common.success, t.quotes.headerSaved);
+      appAlert(t.common.success, t.quotes.headerSaved);
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
     }
@@ -168,7 +168,7 @@ export function QuotesScreen({ navigation, route }: Props) {
       setLookupResult(`${res.client_name} • ${res.vehicle_label}`);
     } catch (err) {
       setLookupResult(null);
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.quotes.codeNotFound);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.quotes.codeNotFound);
     }
   };
 
@@ -180,7 +180,7 @@ export function QuotesScreen({ navigation, route }: Props) {
   const handleCreateQuote = async () => {
     const validItems = items.filter((it) => it.designation.trim().length > 0);
     if (!title.trim() || validItems.length === 0) {
-      Alert.alert(t.common.error, t.quotes.titleLineRequired);
+      appAlert(t.common.error, t.quotes.titleLineRequired);
       return;
     }
     setSaving(true);
@@ -208,7 +208,7 @@ export function QuotesScreen({ navigation, route }: Props) {
       setScope('created');
       load();
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
     }
@@ -226,7 +226,7 @@ export function QuotesScreen({ navigation, route }: Props) {
       setAdvanceAmount('');
       load();
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
     }
@@ -241,7 +241,7 @@ export function QuotesScreen({ navigation, route }: Props) {
       setPaymentAmount('');
       load();
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
     }

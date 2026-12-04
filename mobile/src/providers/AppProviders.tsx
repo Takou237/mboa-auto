@@ -1,4 +1,5 @@
 import React from 'react';
+import { AlertProvider } from './AlertProvider';
 import { AuthProvider } from './AuthProvider';
 import { FavoritesProvider } from './FavoritesProvider';
 import { LanguageProvider } from './LanguageProvider';
@@ -10,13 +11,15 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
       <LanguageProvider>
-        <AuthProvider>
-          <MetaProvider>
-            <FavoritesProvider>
-              <NotificationsProvider>{children}</NotificationsProvider>
-            </FavoritesProvider>
-          </MetaProvider>
-        </AuthProvider>
+        <AlertProvider>
+          <AuthProvider>
+            <MetaProvider>
+              <FavoritesProvider>
+                <NotificationsProvider>{children}</NotificationsProvider>
+              </FavoritesProvider>
+            </MetaProvider>
+          </AuthProvider>
+        </AlertProvider>
       </LanguageProvider>
     </ThemeProvider>
   );

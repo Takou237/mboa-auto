@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Modal,
@@ -44,6 +43,7 @@ import { userSpaceService } from '../services/userSpaceService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { ParkVehicle } from '../types';
+import { appAlert } from '../providers/AlertProvider';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -111,7 +111,7 @@ export function ParkScreen() {
 
   const handleAdd = async () => {
     if (!brandName.trim() || !modelName.trim()) {
-      Alert.alert(t.common.error, lang === 'fr' ? 'Marque et modèle requis.' : 'Make and model are required.');
+      appAlert(t.common.error, lang === 'fr' ? 'Marque et modèle requis.' : 'Make and model are required.');
       return;
     }
     setSaving(true);
@@ -152,14 +152,14 @@ export function ParkScreen() {
       resetForm();
       loadPark();
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = (v: ParkVehicle) => {
-    Alert.alert(
+    appAlert(
       t.common.delete,
       lang === 'fr'
         ? `Supprimer ${v.brand_name} ${v.model_name} de votre parc ?`
@@ -174,7 +174,7 @@ export function ParkScreen() {
               await userSpaceService.deleteParkVehicle(v.id);
               setVehicles((prev) => prev.filter((item) => item.id !== v.id));
             } catch (err) {
-              Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+              appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
             }
           },
         },

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Text,
   TouchableOpacity,
@@ -22,6 +21,7 @@ import { favoritesService } from '../services/favoritesService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { SavedSearch, Vehicle } from '../types';
+import { appAlert } from '../providers/AlertProvider';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -70,7 +70,7 @@ export function FavoritesScreen() {
       await favoritesService.deleteSavedSearch(id);
       setSearches((prev) => prev.filter((s) => s.id !== id));
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     }
   };
 

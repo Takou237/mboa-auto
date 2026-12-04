@@ -8,6 +8,7 @@ import {
 import { storageService } from './storage';
 
 const REQUEST_TIMEOUT_MS = 10000;
+const UPLOAD_TIMEOUT_MS = 60000;
 const PROBE_TIMEOUT_MS = 2200;
 
 let pendingOriginProbe: Promise<string> | null = null;
@@ -132,6 +133,8 @@ export async function httpRequest<T>(
     ...((options.headers as Record<string, string>) || {}),
   };
 
+  const timeoutMs = isFormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+
   let response: Response;
   try {
     const origin = await resolveReachableOrigin();
@@ -139,7 +142,7 @@ export async function httpRequest<T>(
       response = await fetchWithTimeout(`${origin}/api/v1${path}`, {
         ...options,
         headers,
-      });
+      }, timeoutMs);
     } catch {
       // Confirmed origin might have changed (e.g. Laravel restarted on another port)
       resetActiveApiOrigin();
@@ -147,7 +150,7 @@ export async function httpRequest<T>(
       response = await fetchWithTimeout(`${nextOrigin}/api/v1${path}`, {
         ...options,
         headers,
-      });
+      }, timeoutMs);
     }
   } catch (err) {
     throw buildNetworkError(err);

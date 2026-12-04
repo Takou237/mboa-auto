@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -48,6 +47,7 @@ import { authService } from '../services/authService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { ThemeMode, User } from '../types';
+import { appAlert } from '../providers/AlertProvider';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -94,7 +94,7 @@ export function AccountScreen() {
 
   const handleSaveProfile = async () => {
     if (!name.trim()) {
-      Alert.alert(t.common.error, t.auth.missingName);
+      appAlert(t.common.error, t.auth.missingName);
       return;
     }
     setSavingProfile(true);
@@ -109,9 +109,9 @@ export function AccountScreen() {
       });
       setUser(res.user);
       setEditOpen(false);
-      Alert.alert(t.common.success, t.account.profileUpdated);
+      appAlert(t.common.success, t.account.profileUpdated);
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSavingProfile(false);
     }
@@ -131,7 +131,7 @@ export function AccountScreen() {
   ).map((c) => ({ value: c, label: c }));
 
   const handleLogout = () => {
-    Alert.alert(t.account.logout, t.account.logoutConfirm, [
+    appAlert(t.account.logout, t.account.logoutConfirm, [
       { text: t.common.cancel, style: 'cancel' },
       { text: t.account.logout, style: 'destructive', onPress: () => logout() },
     ]);

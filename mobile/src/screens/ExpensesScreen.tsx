@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -26,6 +25,7 @@ import { userSpaceService } from '../services/userSpaceService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Expense, ParkVehicle } from '../types';
+import { appAlert } from '../providers/AlertProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Expenses'>;
 type PickerKind = 'add_cat' | 'add_veh' | 'filter_cat' | 'filter_veh' | null;
@@ -83,7 +83,7 @@ export function ExpensesScreen({ navigation }: Props) {
 
   const handleAdd = async () => {
     if (!title.trim() || !amount) {
-      Alert.alert(
+      appAlert(
         t.common.error,
         lang === 'fr' ? 'Titre et montant requis.' : 'Title and amount are required.',
       );
@@ -106,14 +106,14 @@ export function ExpensesScreen({ navigation }: Props) {
       setExpenseDate(new Date().toISOString().slice(0, 10));
       load();
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = (id: number) => {
-    Alert.alert(
+    appAlert(
       t.common.delete,
       lang === 'fr' ? 'Supprimer cette dépense ?' : 'Delete this expense?',
       [

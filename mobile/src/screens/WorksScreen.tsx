@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -26,6 +25,7 @@ import { userSpaceService } from '../services/userSpaceService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { ParkVehicle, WorkOrder } from '../types';
+import { appAlert } from '../providers/AlertProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Works'>;
 type PickerKind = 'cat' | 'veh' | 'filter_cat' | 'filter_veh' | null;
@@ -92,7 +92,7 @@ export function WorksScreen({ navigation }: Props) {
 
   const handleCreate = async () => {
     if (!title.trim()) {
-      Alert.alert(t.common.error, lang === 'fr' ? 'Titre requis.' : 'Title is required.');
+      appAlert(t.common.error, lang === 'fr' ? 'Titre requis.' : 'Title is required.');
       return;
     }
     setSaving(true);
@@ -109,14 +109,14 @@ export function WorksScreen({ navigation }: Props) {
       setDescription('');
       load();
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = (id: number) => {
-    Alert.alert(
+    appAlert(
       t.common.delete,
       lang === 'fr' ? 'Supprimer ce travail ?' : 'Delete this work order?',
       [

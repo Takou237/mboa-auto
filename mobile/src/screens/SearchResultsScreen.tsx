@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   ScrollView,
   Text,
@@ -30,6 +29,7 @@ import type { RootStackParamList } from '../navigation/types';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Vehicle, VehicleSearchFilters } from '../types';
+import { appAlert } from '../providers/AlertProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SearchResults'>;
 
@@ -105,9 +105,9 @@ export function SearchResultsScreen({ navigation, route }: Props) {
     const label = route.params.title || filters.city || 'MboaAuto';
     try {
       await favoritesService.createSavedSearch(label, cleanFilters);
-      Alert.alert(t.search.savedTitle, t.search.savedBody);
+      appAlert(t.search.savedTitle, t.search.savedBody);
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     }
   };
 

@@ -294,7 +294,7 @@ class VehicleController extends Controller
             'image_urls' => ['nullable', 'array', 'max:15'],
             'image_urls.*' => ['url'],
             'park_vehicle_id' => ['nullable', 'exists:park_vehicles,id'],
-        ]);
+        ], $this->mediaValidationMessages());
 
         $status = $validated['status'] ?? 'active';
         if ($status === 'active' && $validated['price_fcfa'] < 100000) {
@@ -423,7 +423,7 @@ class VehicleController extends Controller
             'images' => ['nullable', 'array', 'max:15'],
             'images.*' => ['file', 'mimes:jpg,jpeg,png,webp,gif,mp4,mov,webm,m4v', 'max:51200'],
             'remove_image_ids' => ['nullable'],
-        ]);
+        ], $this->mediaValidationMessages());
 
         $nextStatus = $validated['status'] ?? $vehicle->status;
         $nextPrice = $validated['price_fcfa'] ?? $vehicle->price_fcfa;
@@ -486,6 +486,21 @@ class VehicleController extends Controller
         $vehicle->delete();
 
         return response()->json(['message' => 'Annonce supprimée.']);
+    }
+
+    /**
+     * Clear, localized validation messages for media uploads (including PHP ini size limits).
+     */
+    private function mediaValidationMessages(): array
+    {
+        $maxUpload = ini_get('upload_max_filesize') ?: '12M';
+
+        return [
+            'images.max' => 'Vous ne pouvez pas ajouter plus de 15 médias.',
+            'images.*.uploaded' => "Échec du téléversement du fichier (taille maximale autorisée par le serveur : {$maxUpload}).",
+            'images.*.mimes' => 'Format de fichier non supporté. Formats acceptés : JPG, PNG, WebP, GIF, MP4, MOV, WebM.',
+            'images.*.max' => 'Le fichier est trop volumineux (maximum 50 Mo).',
+        ];
     }
 
     public function myVehicles(Request $request): JsonResponse

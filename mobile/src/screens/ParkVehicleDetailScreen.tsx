@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Modal,
   Pressable,
@@ -57,6 +56,7 @@ import type {
   QuoteItem,
   VehicleConstat,
 } from '../types';
+import { appAlert } from '../providers/AlertProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParkVehicleDetail'>;
 type DetailTab = 'quotes' | 'parts' | 'constats' | 'expenses';
@@ -121,7 +121,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
 
   const handleAddConstat = async () => {
     if (!constatTitle.trim()) {
-      Alert.alert(t.common.error, lang === 'fr' ? 'Titre requis.' : 'Title is required.');
+      appAlert(t.common.error, lang === 'fr' ? 'Titre requis.' : 'Title is required.');
       return;
     }
     setSaving(true);
@@ -137,14 +137,14 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
       setConstatDesc('');
       load();
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteConstat = (id: number) => {
-    Alert.alert(
+    appAlert(
       t.common.delete,
       lang === 'fr' ? 'Supprimer ce constat ?' : 'Delete this report?',
       [
@@ -157,7 +157,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
               await userSpaceService.deleteConstat(id);
               setConstats((prev) => prev.filter((c) => c.id !== id));
             } catch (err) {
-              Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+              appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
             }
           },
         },
@@ -199,7 +199,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
       setEditModal(false);
       load();
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
     }
@@ -216,7 +216,7 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
       setPaymentAmount('');
       load();
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
     }

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Dimensions,
   FlatList,
   Linking,
@@ -57,6 +56,7 @@ import { vehicleService } from '../services/vehicleService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Vehicle } from '../types';
+import { appAlert } from '../providers/AlertProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'VehicleDetail'>;
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -144,7 +144,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
 
   const handleSendInquiry = async () => {
     if (!senderName.trim() || !senderPhone.trim() || !message.trim()) {
-      Alert.alert(t.common.error, t.detail.fillAllFields);
+      appAlert(t.common.error, t.detail.fillAllFields);
       return;
     }
     setSending(true);
@@ -155,9 +155,9 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
         message: message.trim(),
       });
       setInquiryOpen(false);
-      Alert.alert(t.common.success, t.detail.inquirySent);
+      appAlert(t.common.success, t.detail.inquirySent);
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSending(false);
     }

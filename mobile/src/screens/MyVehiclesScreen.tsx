@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Modal,
@@ -28,6 +27,7 @@ import { vehicleService } from '../services/vehicleService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Vehicle } from '../types';
+import { appAlert } from '../providers/AlertProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyVehicles'>;
 
@@ -89,7 +89,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
     if (!editing) return;
     const price = Number(priceFcfa);
     if (!title.trim() || !city.trim() || Number.isNaN(price) || price < 100000) {
-      Alert.alert(t.common.error, t.listings.invalidFields);
+      appAlert(t.common.error, t.listings.invalidFields);
       return;
     }
     setSaving(true);
@@ -104,9 +104,9 @@ export function MyVehiclesScreen({ navigation }: Props) {
       });
       setVehicles((prev) => prev.map((v) => (v.id === editing.id ? res.vehicle : v)));
       setEditing(null);
-      Alert.alert(t.common.success, t.listings.updated);
+      appAlert(t.common.success, t.listings.updated);
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
     }
@@ -118,12 +118,12 @@ export function MyVehiclesScreen({ navigation }: Props) {
       const res = await vehicleService.updateVehicle(v.id, { status: nextStatus });
       setVehicles((prev) => prev.map((item) => (item.id === v.id ? res.vehicle : item)));
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     }
   };
 
   const handleDelete = (id: number) => {
-    Alert.alert(t.common.delete, t.listings.deleteConfirm, [
+    appAlert(t.common.delete, t.listings.deleteConfirm, [
       { text: t.common.cancel, style: 'cancel' },
       {
         text: t.common.delete,
@@ -133,7 +133,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
             await vehicleService.deleteVehicle(id);
             setVehicles((prev) => prev.filter((v) => v.id !== id));
           } catch (err) {
-            Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+            appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
           }
         },
       },

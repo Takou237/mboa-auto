@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   BackHandler,
   FlatList,
   Image,
@@ -58,6 +57,7 @@ import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { Vehicle, VehicleImage } from '../types';
 import { createInitialSellDraft, type SellDraftData } from '../types/sellFlow';
+import { appAlert } from '../providers/AlertProvider';
 
 type NavProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'SellTab'>,
@@ -128,7 +128,7 @@ export function SellVehicleScreen() {
 
   const openDraftsModal = () => {
     if (!token) {
-      Alert.alert(t.common.loginRequired, t.sell.loginPrompt, [
+      appAlert(t.common.loginRequired, t.sell.loginPrompt, [
         { text: t.common.cancel, style: 'cancel' },
         { text: t.auth.signIn, onPress: () => navigation.navigate('Login') },
       ]);
@@ -139,7 +139,7 @@ export function SellVehicleScreen() {
   };
 
   const handleDeleteDraft = (id: number) => {
-    Alert.alert(
+    appAlert(
       t.common.delete,
       lang === 'fr' ? 'Supprimer ce brouillon ?' : 'Delete this draft?',
       [
@@ -152,7 +152,7 @@ export function SellVehicleScreen() {
               await vehicleService.deleteVehicle(id);
               setSavedDrafts((prev) => prev.filter((d) => d.id !== id));
             } catch (err) {
-              Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+              appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
             }
           },
         },
@@ -229,7 +229,7 @@ export function SellVehicleScreen() {
       })
       .catch((err) => {
         if (active) {
-          Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+          appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
         }
       })
       .finally(() => {
@@ -512,7 +512,7 @@ export function SellVehicleScreen() {
 
   const handleSubmit = async (status: 'draft' | 'active') => {
     if (!token) {
-      Alert.alert(t.common.loginRequired, t.sell.loginPrompt, [
+      appAlert(t.common.loginRequired, t.sell.loginPrompt, [
         { text: t.common.cancel, style: 'cancel' },
         { text: t.auth.signIn, onPress: () => navigation.navigate('Login') },
       ]);
@@ -520,7 +520,7 @@ export function SellVehicleScreen() {
     }
 
     if (!draft.brandId || !draft.carModelId) {
-      Alert.alert(
+      appAlert(
         t.common.error,
         lang === 'fr'
           ? 'Veuillez sélectionner la marque et le modèle dans l’étape 1 (Données du véhicule).'
@@ -531,7 +531,7 @@ export function SellVehicleScreen() {
 
     if (status === 'active') {
       if (photos.length + existingImages.length === 0) {
-        Alert.alert(
+        appAlert(
           t.common.error,
           lang === 'fr'
             ? 'Veuillez ajouter au moins une photo du véhicule dans l’étape 3 pour publier l’annonce.'
@@ -540,11 +540,11 @@ export function SellVehicleScreen() {
         return;
       }
       if (!draft.year || !draft.mileageKm || !draft.city) {
-        Alert.alert(t.common.error, t.sell.requiredFields);
+        appAlert(t.common.error, t.sell.requiredFields);
         return;
       }
       if ((Number(draft.priceFcfa) || 0) < 100000) {
-        Alert.alert(
+        appAlert(
           t.common.error,
           lang === 'fr'
             ? 'Le prix doit être d’au moins 100 000 FCFA pour publier l’annonce (étape 3).'
@@ -561,7 +561,7 @@ export function SellVehicleScreen() {
       const res = isEditing
         ? await vehicleService.updateVehicle(draft.vehicleId!, payload)
         : await vehicleService.createVehicle(payload);
-      Alert.alert(
+      appAlert(
         t.common.success,
         status === 'draft'
           ? lang === 'fr'
@@ -581,14 +581,14 @@ export function SellVehicleScreen() {
       setSubStep(1);
       navigation.navigate('VehicleDetail', { vehicleId: res.vehicle.id });
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleReset = () => {
-    Alert.alert(
+    appAlert(
       lang === 'fr' ? 'Réinitialiser l’annonce' : 'Reset listing',
       lang === 'fr'
         ? 'Voulez-vous effacer toutes les informations saisies ?'

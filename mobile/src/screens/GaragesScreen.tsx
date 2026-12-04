@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Linking,
   Modal,
@@ -37,6 +36,7 @@ import { userSpaceService } from '../services/userSpaceService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { GarageAppointment, GaragePartner, ParkVehicle } from '../types';
+import { appAlert } from '../providers/AlertProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Garages'>;
 type TabMode = 'garages' | 'appointments';
@@ -98,7 +98,7 @@ export function GaragesScreen({ navigation }: Props) {
 
   const openBooking = (garage: GaragePartner) => {
     if (!token) {
-      Alert.alert(t.common.loginRequired, 'Connectez-vous pour prendre rendez-vous.', [
+      appAlert(t.common.loginRequired, 'Connectez-vous pour prendre rendez-vous.', [
         { text: t.common.cancel, style: 'cancel' },
         { text: t.auth.signIn, onPress: () => navigation.navigate('Login') },
       ]);
@@ -124,16 +124,16 @@ export function GaragesScreen({ navigation }: Props) {
       setAppointments((prev) => [res.appointment, ...prev]);
       setBookingGarage(null);
       setTab('appointments');
-      Alert.alert(t.common.success, 'Rendez-vous envoyé au garage.');
+      appAlert(t.common.success, 'Rendez-vous envoyé au garage.');
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleCancelAppointment = (id: number) => {
-    Alert.alert('Annuler le rendez-vous', 'Confirmer l’annulation de ce rendez-vous ?', [
+    appAlert('Annuler le rendez-vous', 'Confirmer l’annulation de ce rendez-vous ?', [
       { text: t.common.cancel, style: 'cancel' },
       {
         text: 'Annuler le RDV',
@@ -145,7 +145,7 @@ export function GaragesScreen({ navigation }: Props) {
               prev.map((a) => (a.id === id ? { ...a, status: 'cancelled' } : a)),
             );
           } catch (err) {
-            Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+            appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
           }
         },
       },

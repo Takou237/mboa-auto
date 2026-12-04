@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   ScrollView,
   Text,
@@ -25,6 +24,7 @@ import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { GarageAppointment, GaragePartner } from '../types';
 import { createInitialSellDraft, estimateVehiclePriceFcfa, type SellDraftData } from '../types/sellFlow';
+import { appAlert } from '../providers/AlertProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DirectSale'>;
 type TabMode = 'book' | 'list';
@@ -142,18 +142,18 @@ export function DirectSaleScreen({ navigation }: Props) {
 
   const handleBookDirectSale = async () => {
     if (!token) {
-      Alert.alert(t.common.loginRequired, t.sell.loginPrompt, [
+      appAlert(t.common.loginRequired, t.sell.loginPrompt, [
         { text: t.common.cancel, style: 'cancel' },
         { text: t.auth.signIn, onPress: () => navigation.navigate('Login') },
       ]);
       return;
     }
     if (!draft.brandId || !draft.carModelId) {
-      Alert.alert(t.common.error, 'Veuillez sélectionner la marque et le modèle.');
+      appAlert(t.common.error, 'Veuillez sélectionner la marque et le modèle.');
       return;
     }
     if (!selectedGarage) {
-      Alert.alert(t.common.error, 'Aucun point de vente partenaire disponible.');
+      appAlert(t.common.error, 'Aucun point de vente partenaire disponible.');
       return;
     }
 
@@ -177,19 +177,19 @@ export function DirectSaleScreen({ navigation }: Props) {
       });
       setAppointments((prev) => [res.appointment, ...prev]);
       setTab('list');
-      Alert.alert(
+      appAlert(
         t.common.success,
         'Votre rendez-vous de vente directe en 24h a été enregistré !',
       );
     } catch (err) {
-      Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleCancel = (id: number) => {
-    Alert.alert('Annuler la vente directe', 'Confirmer l’annulation du rendez-vous ?', [
+    appAlert('Annuler la vente directe', 'Confirmer l’annulation du rendez-vous ?', [
       { text: t.common.cancel, style: 'cancel' },
       {
         text: 'Annuler',
@@ -201,7 +201,7 @@ export function DirectSaleScreen({ navigation }: Props) {
               prev.map((a) => (a.id === id ? { ...a, status: 'cancelled' } : a)),
             );
           } catch (err) {
-            Alert.alert(t.common.error, err instanceof Error ? err.message : t.common.error);
+            appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
           }
         },
       },
