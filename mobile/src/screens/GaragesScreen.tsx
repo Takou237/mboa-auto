@@ -5,7 +5,9 @@ import {
   FlatList,
   Linking,
   Modal,
+  Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -377,6 +379,7 @@ export function GaragesScreen({ navigation }: Props) {
         onRequestClose={() => setBookingGarage(null)}
       >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setBookingGarage(null)} />
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>

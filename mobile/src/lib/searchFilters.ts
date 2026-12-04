@@ -144,18 +144,24 @@ export function buildActiveFilterChips(
     });
   }
   if (filters.body_type) {
-    const body =
-      meta?.body_types?.find((b) => b.value === filters.body_type) ??
-      meta?.moto_body_types?.find((b) => b.value === filters.body_type) ??
-      meta?.camper_body_types?.find((b) => b.value === filters.body_type);
-    chips.push({
-      key: 'body_type',
-      label: body
-        ? lang === 'fr'
-          ? body.label_fr
-          : body.label_en
-        : getBodyTypeLabel(filters.body_type, lang),
-    });
+    const bodyLabels = filters.body_type
+      .split(',')
+      .map((v) => v.trim())
+      .filter(Boolean)
+      .map((val) => {
+        const body =
+          meta?.body_types?.find((b) => b.value === val) ??
+          meta?.moto_body_types?.find((b) => b.value === val) ??
+          meta?.camper_body_types?.find((b) => b.value === val);
+        return body
+          ? lang === 'fr'
+            ? body.label_fr
+            : body.label_en
+          : getBodyTypeLabel(val, lang);
+      });
+    if (bodyLabels.length > 0) {
+      chips.push({ key: 'body_type', label: bodyLabels.join(', ') });
+    }
   }
   if (filters.condition) {
     chips.push({
@@ -170,10 +176,16 @@ export function buildActiveFilterChips(
     });
   }
   if (filters.feature) {
-    chips.push({
-      key: 'feature',
-      label: filters.feature,
-    });
+    const featureLabels = filters.feature
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (featureLabels.length > 0) {
+      chips.push({
+        key: 'feature',
+        label: featureLabels.join(', '),
+      });
+    }
   }
   if (filters.account_type) {
     chips.push({

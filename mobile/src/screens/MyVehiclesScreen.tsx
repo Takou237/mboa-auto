@@ -5,6 +5,8 @@ import {
   FlatList,
   Image,
   Modal,
+  Pressable,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -234,6 +236,7 @@ export function MyVehiclesScreen({ navigation }: Props) {
         onRequestClose={() => setEditing(null)}
       >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setEditing(null)} />
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t.listings.editTitle}</Text>

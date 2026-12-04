@@ -149,17 +149,22 @@ class VehicleController extends Controller
             $query->whereIn('fuel_type', ['electrique', 'hybride']);
         }
         if ($request->filled('feature')) {
-            $feature = $request->string('feature')->trim()->toString();
+            $features = array_values(array_filter(array_map(
+                'trim',
+                explode(',', $request->string('feature')->toString()),
+            )));
             // Laravel casts JSON columns without JSON_UNESCAPED_UNICODE, so accented
             // characters (e.g. "Caméra de recul") are stored as \u00e9 in SQLite/MySQL.
-            $escaped = trim((string) json_encode($feature), '"');
-            $escapedForMysql = str_replace('\\', '\\\\', $escaped);
-            $query->where(function ($q) use ($feature, $escaped, $escapedForMysql) {
-                $q->where('features', 'like', "%{$feature}%")
-                    ->orWhere('features', 'like', "%{$escaped}%")
-                    ->orWhere('features', 'like', "%{$escapedForMysql}%")
-                    ->orWhere('description', 'like', "%{$feature}%");
-            });
+            foreach ($features as $feature) {
+                $escaped = trim((string) json_encode($feature), '"');
+                $escapedForMysql = str_replace('\\', '\\\\', $escaped);
+                $query->where(function ($q) use ($feature, $escaped, $escapedForMysql) {
+                    $q->where('features', 'like', "%{$feature}%")
+                        ->orWhere('features', 'like', "%{$escaped}%")
+                        ->orWhere('features', 'like', "%{$escapedForMysql}%")
+                        ->orWhere('description', 'like', "%{$feature}%");
+                });
+            }
         }
         if ($request->boolean('verified')) {
             $query->whereHas('user', fn ($u) => $u->where('is_verified', true));
@@ -285,7 +290,7 @@ class VehicleController extends Controller
             'contact_details_json' => ['nullable'],
             'completed_steps_json' => ['nullable'],
             'images' => ['nullable', 'array', 'max:15'],
-            'images.*' => ['image', 'max:10240'],
+            'images.*' => ['file', 'mimes:jpg,jpeg,png,webp,gif,mp4,mov,webm,m4v', 'max:51200'],
             'image_urls' => ['nullable', 'array', 'max:15'],
             'image_urls.*' => ['url'],
             'park_vehicle_id' => ['nullable', 'exists:park_vehicles,id'],
@@ -378,15 +383,6 @@ class VehicleController extends Controller
             }
         }
 
-        if ($sortOrder === 0) {
-            VehicleImage::create([
-                'vehicle_id' => $vehicle->id,
-                'path' => 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=80',
-                'is_primary' => true,
-                'sort_order' => 0,
-            ]);
-        }
-
         $vehicle->load(['brand', 'carModel', 'images', 'user']);
 
         return response()->json(['vehicle' => $vehicle], 201);
@@ -425,7 +421,7 @@ class VehicleController extends Controller
             'contact_details_json' => ['nullable'],
             'completed_steps_json' => ['nullable'],
             'images' => ['nullable', 'array', 'max:15'],
-            'images.*' => ['image', 'max:10240'],
+            'images.*' => ['file', 'mimes:jpg,jpeg,png,webp,gif,mp4,mov,webm,m4v', 'max:51200'],
             'remove_image_ids' => ['nullable'],
         ]);
 

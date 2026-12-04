@@ -5,8 +5,10 @@ import {
   FlatList,
   Image,
   Modal,
+  Pressable,
   ScrollView,
   Share,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -333,8 +335,14 @@ export function ParkScreen() {
         />
       )}
 
-      <Modal visible={modalOpen} animationType="slide" transparent>
+      <Modal
+        visible={modalOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setModalOpen(false)}
+      >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setModalOpen(false)} />
           <SafeAreaView style={styles.modalCard} edges={['bottom']}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>

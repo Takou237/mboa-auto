@@ -190,15 +190,35 @@ export function MoreFiltersModal({
         )
       : t.search.showOffers;
 
+  const selectedFeatures = (filters.feature ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const selectedBodyTypes = (filters.body_type ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const toggleCommaFilter = (
+    key: 'feature' | 'body_type',
+    current: string[],
+    item: string,
+  ) => {
+    const exists = current.includes(item);
+    const next = exists ? current.filter((v) => v !== item) : [...current, item];
+    onUpdateField(key, next.join(','));
+  };
+
   const renderFeatureChips = (items: string[]) => (
     <View style={styles.chipWrap}>
       {items.map((item) => {
-        const active = filters.feature === item;
+        const active = selectedFeatures.includes(item);
         return (
           <TouchableOpacity
             key={item}
             style={[styles.chip, active && styles.chipActive]}
-            onPress={() => onUpdateField('feature', active ? '' : item)}
+            onPress={() => toggleCommaFilter('feature', selectedFeatures, item)}
           >
             <Text style={[styles.chipText, active && styles.chipTextActive]}>{item}</Text>
           </TouchableOpacity>
@@ -233,12 +253,12 @@ export function MoreFiltersModal({
             </Text>
             <View style={styles.chipWrap}>
               {bodyTypeOptions.map((bt) => {
-                const active = filters.body_type === bt.value;
+                const active = selectedBodyTypes.includes(bt.value);
                 return (
                   <TouchableOpacity
                     key={bt.value}
                     style={[styles.chip, active && styles.chipActive]}
-                    onPress={() => onUpdateField('body_type', active ? '' : bt.value)}
+                    onPress={() => toggleCommaFilter('body_type', selectedBodyTypes, bt.value)}
                   >
                     <Text style={[styles.chipText, active && styles.chipTextActive]}>
                       {lang === 'fr' ? bt.fr : bt.en}

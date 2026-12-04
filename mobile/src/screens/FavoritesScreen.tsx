@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Bookmark, Heart, Play, Search, Trash2 } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -54,6 +54,12 @@ export function FavoritesScreen() {
       setLoading(false);
     }
   }, [token]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData]),
+  );
 
   useEffect(() => {
     loadData();

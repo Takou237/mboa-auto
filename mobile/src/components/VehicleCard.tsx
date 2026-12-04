@@ -45,7 +45,10 @@ export function VehicleCard({
   const styles = useThemedStyles(createStyles);
   const { favoriteIds, toggleFavorite } = useFavorites();
   const isFav = favoriteIds.includes(vehicle.id);
-  const coverUrl = resolveMediaUrl(vehicle.images?.[0]?.path);
+  const coverImg =
+    vehicle.images?.find((img) => !/\.(mp4|mov|webm|m4v)(\?|$)/i.test(img.path)) ??
+    vehicle.images?.[0];
+  const coverUrl = resolveMediaUrl(coverImg?.path);
 
   const sellerName =
     vehicle.user?.account_type === 'concessionnaire'

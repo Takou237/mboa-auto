@@ -19,25 +19,31 @@ function mapAssets(res: ImagePickerResponse): PickedPhoto[] {
   }
   return res.assets
     .filter((a): a is Asset & { uri: string } => Boolean(a.uri))
-    .map((a, idx) => ({
-      uri: a.uri,
-      type: a.type || 'image/jpeg',
-      name: a.fileName || `photo_${Date.now()}_${idx}.jpg`,
-    }));
+    .map((a, idx) => {
+      const isVideo = Boolean(a.type?.startsWith('video/'));
+      return {
+        uri: a.uri,
+        type: a.type || (isVideo ? 'video/mp4' : 'image/jpeg'),
+        name:
+          a.fileName ||
+          (isVideo ? `video_${Date.now()}_${idx}.mp4` : `photo_${Date.now()}_${idx}.jpg`),
+      };
+    });
 }
 
 /**
- * Prompts the user to pick one or more photos from the camera or gallery.
+ * Prompts the user to pick one or more photos (and optionally videos) from the camera or gallery.
  */
 export function pickPhotos(options: {
   lang: Lang;
   selectionLimit?: number;
+  allowVideo?: boolean;
 }): Promise<PickedPhoto[]> {
-  const { lang, selectionLimit = 1 } = options;
+  const { lang, selectionLimit = 1, allowVideo = false } = options;
 
   return new Promise((resolve) => {
     const pickerOpts = {
-      mediaType: 'photo' as const,
+      mediaType: allowVideo ? ('mixed' as const) : ('photo' as const),
       quality: 0.8 as const,
       maxWidth: 1600,
       maxHeight: 1600,
@@ -71,7 +77,13 @@ export function pickPhotos(options: {
     };
 
     Alert.alert(
-      lang === 'fr' ? 'Ajouter une photo' : 'Add a photo',
+      allowVideo
+        ? lang === 'fr'
+          ? 'Ajouter des photos ou vidéos'
+          : 'Add photos or videos'
+        : lang === 'fr'
+          ? 'Ajouter une photo'
+          : 'Add a photo',
       lang === 'fr' ? 'Choisissez la source' : 'Choose source',
       [
         { text: lang === 'fr' ? 'Galerie' : 'Gallery', onPress: () => { runLibrary(); } },

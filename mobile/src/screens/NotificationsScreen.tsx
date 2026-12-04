@@ -8,7 +8,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { CheckCheck } from 'lucide-react-native';
+import { Bell, Car, CheckCheck } from 'lucide-react-native';
+import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { formatDate } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
@@ -95,9 +96,18 @@ export function NotificationsScreen({ navigation }: Props) {
             </TouchableOpacity>
           )}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>{t.common.noResults}</Text>
-            </View>
+            <EmptyStateCard
+              icon={<Bell size={32} color={colors.orange} />}
+              title={lang === 'fr' ? 'Aucune alerte pour le moment' : 'No alerts yet'}
+              description={
+                lang === 'fr'
+                  ? 'Vos rappels d’assurance, visite technique, vignette et nouveaux devis apparaîtront ici.'
+                  : 'Your insurance, inspection, vignette reminders and new quotes will appear here.'
+              }
+              ctaLabel={lang === 'fr' ? 'Gérer Mon Parc' : 'Manage My Park'}
+              ctaIcon={<Car size={16} color={colors.white} />}
+              onCtaPress={() => navigation.navigate('MainTabs', { screen: 'ParkTab' })}
+            />
           }
         />
       )}
@@ -133,6 +143,4 @@ const createStyles = (COLORS: ThemePalette) => ({
   title: { color: COLORS.heading, fontSize: 14, fontWeight: '700' as const },
   body: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 19 },
   date: { color: COLORS.muted, fontSize: 11, marginTop: 2 },
-  empty: { padding: 32, alignItems: 'center' as const },
-  emptyText: { color: COLORS.muted, fontSize: 14 },
 });

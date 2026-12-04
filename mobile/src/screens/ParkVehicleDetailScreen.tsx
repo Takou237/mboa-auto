@@ -4,8 +4,10 @@ import {
   Alert,
   Image,
   Modal,
+  Pressable,
   ScrollView,
   Share,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -604,8 +606,14 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
       </ScrollView>
 
       {/* Constat Modal */}
-      <Modal visible={constatModal} animationType="slide" transparent>
+      <Modal
+        visible={constatModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setConstatModal(false)}
+      >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setConstatModal(false)} />
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
               <Text style={styles.sectionTitle}>
@@ -642,8 +650,14 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
       </Modal>
 
       {/* Edit Vehicle Modal */}
-      <Modal visible={editModal} animationType="slide" transparent>
+      <Modal
+        visible={editModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setEditModal(false)}
+      >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setEditModal(false)} />
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
               <Text style={styles.sectionTitle}>
@@ -728,8 +742,14 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
       </Modal>
 
       {/* Add Payment Modal */}
-      <Modal visible={!!payingQuote} animationType="slide" transparent>
+      <Modal
+        visible={!!payingQuote}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setPayingQuote(null)}
+      >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setPayingQuote(null)} />
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
               <Text style={styles.sectionTitle}>

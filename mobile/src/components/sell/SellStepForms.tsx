@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Camera, Check, ChevronDown, X } from 'lucide-react-native';
+import { Camera, Check, ChevronDown, Video, X } from 'lucide-react-native';
 import { SelectModal, type SelectOption } from '../SelectModal';
 import { getNeighborhoodsForCity } from '../../data/cameroonLocations';
 import {
@@ -48,11 +48,13 @@ import {
   getFuelLabel,
   getTransmissionLabel,
 } from '../../lib/format';
+import { resolveMediaUrl } from '../../lib/config';
 import type { PickedPhoto } from '../../lib/mediaPicker';
 import type { ThemePalette } from '../../theme/colors';
+import { useLanguage } from '../../providers/LanguageProvider';
 import { useTheme } from '../../providers/ThemeProvider';
 import { useThemedStyles } from '../../theme/useThemedStyles';
-import type { MetaFilters } from '../../types';
+import type { MetaFilters, VehicleImage } from '../../types';
 import { estimateVehiclePriceFcfa, type SellDraftData } from '../../types/sellFlow';
 
 interface SharedStepProps {
@@ -81,18 +83,26 @@ function StepFooter({
   onNext: () => void;
   nextLabel?: string;
 }) {
+  const { lang } = useLanguage();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.footerBar}>
       <TouchableOpacity style={styles.backBtn} onPress={onBack}>
-        <Text style={styles.backBtnText}>Retour</Text>
+        <Text style={styles.backBtnText}>{lang === 'fr' ? 'Retour' : 'Back'}</Text>
       </TouchableOpacity>
       <Text style={styles.subStepLabel}>
         {subStep}/{totalSubSteps}
       </Text>
       <TouchableOpacity style={styles.nextBtn} onPress={onNext}>
         <Text style={styles.nextBtnText}>
-          {nextLabel ?? (subStep < totalSubSteps ? 'Plus loin' : 'Terminer')}
+          {nextLabel ??
+            (subStep < totalSubSteps
+              ? lang === 'fr'
+                ? 'Plus loin'
+                : 'Next'
+              : lang === 'fr'
+                ? 'Terminer'
+                : 'Done')}
         </Text>
       </TouchableOpacity>
     </View>
@@ -1067,57 +1077,117 @@ export function Step3DetailsForm({
   draft,
   setDraft,
   photos,
+  existingImages,
   onPickPhotos,
   onRemovePhoto,
+  onRemoveExistingImage,
   subStep,
   onBack,
   onNext,
 }: SharedStepProps & {
   photos: PickedPhoto[];
+  existingImages: VehicleImage[];
   onPickPhotos: () => void;
   onRemovePhoto: (idx: number) => void;
+  onRemoveExistingImage: (imageId: number) => void;
 }) {
+  const { lang } = useLanguage();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const estimated = useMemo(() => estimateVehiclePriceFcfa(draft), [draft]);
+  const totalMediaCount = existingImages.length + photos.length;
+  const isVideoFile = (pathOrType: string) =>
+    pathOrType.startsWith('video/') || /\.(mp4|mov|webm|m4v)(\?|$)/i.test(pathOrType);
 
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>
         {subStep === 1
-          ? '3.1 Photos & Vidéo YouTube'
+          ? lang === 'fr'
+            ? '3.1 Photos & Vidéo'
+            : '3.1 Photos & Video'
           : subStep === 2
-            ? '3.2 Titre & Description'
-            : '3.3 Prix & Négociation'}
+            ? lang === 'fr'
+              ? '3.2 Titre & Description'
+              : '3.2 Title & Description'
+            : lang === 'fr'
+              ? '3.3 Prix & Négociation'
+              : '3.3 Price & Negotiation'}
       </Text>
 
       {subStep === 1 && (
         <View style={styles.body}>
-          <Text style={styles.label}>Photos du véhicule (jusqu’à 15)</Text>
+          <Text style={styles.label}>
+            {lang === 'fr'
+              ? 'Photos et vidéos du véhicule (jusqu’à 15)'
+              : 'Vehicle photos & videos (up to 15)'}
+          </Text>
           <View style={styles.photoRow}>
             <TouchableOpacity style={styles.addPhotoBtn} onPress={onPickPhotos}>
               <Camera size={22} color={colors.orange} />
-              <Text style={styles.addPhotoText}>Ajouter ({photos.length}/15)</Text>
+              <Text style={styles.addPhotoText}>
+                {lang === 'fr' ? 'Ajouter' : 'Add'} ({totalMediaCount}/15)
+              </Text>
             </TouchableOpacity>
-            {photos.map((p, idx) => (
-              <View key={`${p.uri}-${idx}`} style={styles.photoThumbWrap}>
-                <Image source={{ uri: p.uri }} style={styles.photoThumb} />
-                <TouchableOpacity
-                  style={styles.photoRemoveBtn}
-                  onPress={() => onRemovePhoto(idx)}
-                >
-                  <X size={12} color={colors.white} />
-                </TouchableOpacity>
-              </View>
-            ))}
+            {existingImages.map((img) => {
+              const url = resolveMediaUrl(img.path);
+              const isVid = isVideoFile(img.path);
+              return (
+                <View key={`existing-${img.id}`} style={styles.photoThumbWrap}>
+                  {isVid ? (
+                    <View style={[styles.photoThumb, styles.videoThumbBox]}>
+                      <Video size={22} color={colors.white} />
+                      <Text style={styles.videoThumbText}>
+                        {lang === 'fr' ? 'Vidéo' : 'Video'}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Image source={{ uri: url }} style={styles.photoThumb} />
+                  )}
+                  <TouchableOpacity
+                    style={styles.photoRemoveBtn}
+                    onPress={() => onRemoveExistingImage(img.id)}
+                  >
+                    <X size={12} color={colors.white} />
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
+            {photos.map((p, idx) => {
+              const isVid = isVideoFile(p.type) || isVideoFile(p.name);
+              return (
+                <View key={`${p.uri}-${idx}`} style={styles.photoThumbWrap}>
+                  {isVid ? (
+                    <View style={[styles.photoThumb, styles.videoThumbBox]}>
+                      <Video size={22} color={colors.white} />
+                      <Text style={styles.videoThumbText}>
+                        {lang === 'fr' ? 'Vidéo' : 'Video'}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Image source={{ uri: p.uri }} style={styles.photoThumb} />
+                  )}
+                  <TouchableOpacity
+                    style={styles.photoRemoveBtn}
+                    onPress={() => onRemovePhoto(idx)}
+                  >
+                    <X size={12} color={colors.white} />
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
           </View>
           <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Lien vidéo YouTube (optionnel)</Text>
+            <Text style={styles.label}>
+              {lang === 'fr'
+                ? 'Lien vidéo (YouTube, TikTok, Facebook, MP4... — optionnel)'
+                : 'Video link (YouTube, TikTok, Facebook, MP4... — optional)'}
+            </Text>
             <TextInput
               style={styles.input}
               value={draft.youtubeUrl}
               onChangeText={(v) => setDraft((p) => ({ ...p, youtubeUrl: v }))}
-              placeholder="https://www.youtube.com/watch?v=..."
+              placeholder="https://... (YouTube, TikTok, Instagram, MP4...)"
               placeholderTextColor={colors.muted}
               autoCapitalize="none"
             />
@@ -1610,6 +1680,17 @@ const createStyles = (colors: ThemePalette) => ({
   photoThumb: {
     width: 96,
     height: 84,
+  },
+  videoThumbBox: {
+    backgroundColor: '#18181B',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 4,
+  },
+  videoThumbText: {
+    color: colors.white,
+    fontSize: 11,
+    fontWeight: '700' as const,
   },
   photoRemoveBtn: {
     position: 'absolute' as const,

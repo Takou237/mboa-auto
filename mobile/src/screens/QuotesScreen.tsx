@@ -5,7 +5,9 @@ import {
   FlatList,
   Image,
   Modal,
+  Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -17,11 +19,13 @@ import {
   Building2,
   Camera,
   CheckCircle2,
+  FileText,
   Plus,
   Search,
   Trash2,
   X,
 } from 'lucide-react-native';
+import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
@@ -360,16 +364,59 @@ export function QuotesScreen({ navigation, route }: Props) {
             );
           }}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>{t.common.noResults}</Text>
-            </View>
+            <EmptyStateCard
+              icon={<FileText size={32} color={colors.orange} />}
+              title={
+                scope === 'created'
+                  ? lang === 'fr'
+                    ? 'Aucun devis créé'
+                    : 'No quotes created yet'
+                  : lang === 'fr'
+                    ? 'Aucun devis reçu'
+                    : 'No quotes received yet'
+              }
+              description={
+                scope === 'created'
+                  ? lang === 'fr'
+                    ? 'Créez un devis professionnel avec votre en-tête et partagez-le à vos clients.'
+                    : 'Create a professional quote with your header and share it with clients.'
+                  : lang === 'fr'
+                    ? 'Partagez votre code client et le code d’un véhicule de votre parc pour recevoir des devis.'
+                    : 'Share your client code and a park vehicle code to receive quotes.'
+              }
+              ctaLabel={
+                scope === 'created'
+                  ? t.quotes.newQuote
+                  : lang === 'fr'
+                    ? 'Voir Mon Parc'
+                    : 'View My Park'
+              }
+              ctaIcon={
+                scope === 'created' ? (
+                  <Plus size={16} color={colors.white} />
+                ) : (
+                  <Search size={16} color={colors.white} />
+                )
+              }
+              onCtaPress={() =>
+                scope === 'created'
+                  ? setCreateOpen(true)
+                  : navigation.navigate('MainTabs', { screen: 'ParkTab' })
+              }
+            />
           }
         />
       )}
 
       {/* Create Quote Modal */}
-      <Modal visible={createOpen} animationType="slide" transparent>
+      <Modal
+        visible={createOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setCreateOpen(false)}
+      >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCreateOpen(false)} />
           <SafeAreaView style={styles.modalSheet} edges={['bottom']}>
             <View style={styles.rowBetween}>
               <Text style={styles.modalTitle}>{t.quotes.newQuote}</Text>
@@ -590,8 +637,14 @@ export function QuotesScreen({ navigation, route }: Props) {
       </Modal>
 
       {/* Quote Header Modal */}
-      <Modal visible={headerOpen} animationType="slide" transparent>
+      <Modal
+        visible={headerOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setHeaderOpen(false)}
+      >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setHeaderOpen(false)} />
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
               <Text style={styles.modalTitle}>{t.quotes.headerTitle}</Text>
@@ -666,8 +719,14 @@ export function QuotesScreen({ navigation, route }: Props) {
       </Modal>
 
       {/* Validate Modal */}
-      <Modal visible={validateQuote !== null} animationType="slide" transparent>
+      <Modal
+        visible={validateQuote !== null}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setValidateQuote(null)}
+      >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setValidateQuote(null)} />
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
               <Text style={styles.modalTitle}>
@@ -697,8 +756,14 @@ export function QuotesScreen({ navigation, route }: Props) {
       </Modal>
 
       {/* Payment Modal */}
-      <Modal visible={paymentQuote !== null} animationType="slide" transparent>
+      <Modal
+        visible={paymentQuote !== null}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setPaymentQuote(null)}
+      >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setPaymentQuote(null)} />
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
               <Text style={styles.modalTitle}>
@@ -804,8 +869,6 @@ const createStyles = (COLORS: ThemePalette) => ({
   },
   delBtn: { padding: 7, borderRadius: 8, backgroundColor: COLORS.redSoft },
   validateText: { color: COLORS.white, fontSize: 12, fontWeight: '700' as const },
-  empty: { padding: 32, alignItems: 'center' as const },
-  emptyText: { color: COLORS.muted, fontSize: 14 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' as const },
   modalSheet: {
     backgroundColor: COLORS.card,

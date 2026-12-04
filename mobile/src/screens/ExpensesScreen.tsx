@@ -4,6 +4,8 @@ import {
   Alert,
   FlatList,
   Modal,
+  Pressable,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -11,7 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ChevronDown, Plus, Trash2, X } from 'lucide-react-native';
+import { ChevronDown, Plus, Trash2, Wallet, X } from 'lucide-react-native';
+import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal } from '../components/SelectModal';
 import { formatDate, formatFcfa } from '../lib/format';
@@ -225,15 +228,30 @@ export function ExpensesScreen({ navigation }: Props) {
             );
           }}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>{t.common.noResults}</Text>
-            </View>
+            <EmptyStateCard
+              icon={<Wallet size={32} color={colors.orange} />}
+              title={lang === 'fr' ? 'Aucune dépense enregistrée' : 'No expenses recorded yet'}
+              description={
+                lang === 'fr'
+                  ? 'Ajoutez vos frais de carburant, assurance ou entretien pour suivre votre budget auto.'
+                  : 'Log fuel, insurance, or maintenance costs to track your auto budget.'
+              }
+              ctaLabel={lang === 'fr' ? 'Ajouter une dépense' : 'Add an expense'}
+              ctaIcon={<Plus size={16} color={colors.white} />}
+              onCtaPress={() => setModalOpen(true)}
+            />
           }
         />
       )}
 
-      <Modal visible={modalOpen} animationType="slide" transparent>
+      <Modal
+        visible={modalOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setModalOpen(false)}
+      >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setModalOpen(false)} />
           <View style={styles.modalCard}>
             <View style={styles.rowBetween}>
               <Text style={styles.modalTitle}>
@@ -401,8 +419,6 @@ const createStyles = (COLORS: ThemePalette) => ({
   title: { color: COLORS.heading, fontSize: 14, fontWeight: '700' as const },
   date: { color: COLORS.muted, fontSize: 11, marginTop: 2 },
   amount: { color: COLORS.heading, fontSize: 14, fontWeight: '800' as const },
-  empty: { padding: 32, alignItems: 'center' as const },
-  emptyText: { color: COLORS.muted, fontSize: 14 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' as const },
   modalCard: {
     backgroundColor: COLORS.card,

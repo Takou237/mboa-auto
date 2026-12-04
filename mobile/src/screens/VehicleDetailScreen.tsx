@@ -6,7 +6,9 @@ import {
   FlatList,
   Linking,
   Modal,
+  Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -670,8 +672,14 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
       </Modal>
 
       {/* Inquiry Modal */}
-      <Modal visible={inquiryOpen} animationType="slide" transparent>
+      <Modal
+        visible={inquiryOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setInquiryOpen(false)}
+      >
         <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setInquiryOpen(false)} />
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t.detail.inquiryTitle}</Text>
