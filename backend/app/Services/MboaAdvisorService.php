@@ -53,7 +53,7 @@ class MboaAdvisorService
 
         try {
             if (! empty($geminiKey)) {
-                $model = config('services.gemini.model', 'gemini-2.5-flash');
+                $model = config('services.gemini.model', 'gemini-3.5-flash-lite');
                 $contents = [];
                 foreach (array_slice($history, -8) as $turn) {
                     $contents[] = [
