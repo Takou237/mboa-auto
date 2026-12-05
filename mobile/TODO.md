@@ -67,8 +67,8 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ---
 
 ## 9. Synchronisation Web → Mobile : Marques, Modèles & Articles (`modif.pdf` + demande utilisateur)
-- [ ] **Marques & Modèles complets (`MetaProvider.tsx`, `MakeModelModal.tsx`, Backend/Seeders)** : S'assurer que toutes les marques et modèles du web (voiture, moto, utilitaire, engins lourds : Caterpillar, chariot, tracteur, etc.) sont bien présents et remontés sans filtrage/troncature sur mobile.
-- [ ] **Articles / Conseils complets (`AdviceScreen.tsx` / `/advice`)** : S'assurer que tous les articles présents sur le web sont affichés et synchronisés sur mobile.
+- [x] **Marques & Modèles complets (`MetaProvider.tsx`, `MakeModelModal.tsx`, Backend/Seeders)** : S'assurer que toutes les marques et modèles du web (voiture, moto, utilitaire, engins lourds : Caterpillar, chariot, tracteur, etc.) sont bien présents et remontés sans filtrage/troncature sur mobile.
+- [x] **Articles / Conseils complets (`AdviceScreen.tsx` / `/advice`)** : S'assurer que tous les articles présents sur le web sont affichés et synchronisés sur mobile.
 
 ---
 

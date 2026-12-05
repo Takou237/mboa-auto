@@ -52,6 +52,19 @@ const CAMPER_POPULAR_SLUGS = new Set([
   'toyota',
 ]);
 
+const HEAVY_POPULAR_SLUGS = new Set([
+  'caterpillar',
+  'komatsu',
+  'jcb',
+  'volvo-ce',
+  'liebherr',
+  'hitachi',
+  'manitou',
+  'case',
+  'bobcat',
+  'doosan',
+]);
+
 interface MakeModelModalProps {
   visible: boolean;
   brands: Brand[];
@@ -153,7 +166,9 @@ export function MakeModelModal({
         ? sortedAll.filter((b) => MOTO_POPULAR_SLUGS.has(b.slug))
         : vehicleType === 'camper'
           ? sortedAll.filter((b) => CAMPER_POPULAR_SLUGS.has(b.slug))
-          : sortedAll.filter((b) => b.is_popular);
+          : vehicleType === 'heavy_machinery'
+            ? sortedAll.filter((b) => HEAVY_POPULAR_SLUGS.has(b.slug))
+            : sortedAll.filter((b) => b.is_popular);
     if (popular.length > 0) {
       sections.push({
         title: t.search.topMakes,

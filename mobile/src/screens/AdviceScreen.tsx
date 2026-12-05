@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -29,7 +29,7 @@ import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { Vehicle, VehicleSearchFilters } from '../types';
+import type { AdviceArticle, Vehicle, VehicleSearchFilters } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Advice'>;
 
@@ -57,6 +57,8 @@ function getCategoryBadgeLabel(cat: string | null | undefined, lang: 'fr' | 'en'
       return lang === 'fr' ? 'Utilitaire' : 'Utility';
     case 'camper':
       return lang === 'fr' ? 'Camping-car' : 'Camper';
+    case 'heavy_machinery':
+      return lang === 'fr' ? 'Engin lourd' : 'Heavy machinery';
     default:
       return null;
   }
@@ -84,6 +86,29 @@ export function AdviceScreen({ navigation }: Props) {
   const { lang } = useLanguage();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const [mode, setMode] = useState<'ai' | 'articles'>('ai');
+  const [articles, setArticles] = useState<AdviceArticle[]>([]);
+  const [articlesLoading, setArticlesLoading] = useState(false);
+  const [articleCat, setArticleCat] = useState<string>('');
+
+  const loadArticles = useCallback(async (cat = '') => {
+    setArticlesLoading(true);
+    try {
+      const res = await userSpaceService.getAdvice(cat || undefined);
+      setArticles(res.articles ?? []);
+    } catch {
+      setArticles([]);
+    } finally {
+      setArticlesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (mode === 'articles') {
+      loadArticles(articleCat);
+    }
+  }, [mode, articleCat, loadArticles]);
+
   const listRef = useRef<FlatList<ChatMessage> | null>(null);
 
   const initialGreeting: ChatMessage = {
@@ -181,20 +206,89 @@ export function AdviceScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader
-        title="Mboa Guide IA"
+        title="Mboa Guide & Conseils"
         subtitle={
           lang === 'fr'
-            ? 'Voiture • Moto • Utilitaire • Camping-car'
-            : 'Car • Moto • Utility • Camper'
+            ? 'Voiture • Moto • Utilitaire • Engins lourds'
+            : 'Car • Moto • Utility • Heavy machinery'
         }
         onBack={() => navigation.goBack()}
         rightElement={
-          <TouchableOpacity onPress={handleReset} style={styles.resetBtn} hitSlop={8}>
-            <RotateCcw size={18} color={colors.text} />
-          </TouchableOpacity>
+          mode === 'ai' ? (
+            <TouchableOpacity onPress={handleReset} style={styles.resetBtn} hitSlop={8}>
+              <RotateCcw size={18} color={colors.text} />
+            </TouchableOpacity>
+          ) : undefined
         }
       />
 
+      <View style={styles.modeTabs}>
+        <TouchableOpacity
+          style={[styles.modeTab, mode === 'ai' && styles.modeTabActive]}
+          onPress={() => setMode('ai')}
+        >
+          <Text style={[styles.modeTabText, mode === 'ai' && styles.modeTabTextActive]}>
+            {lang === 'fr' ? 'Conseiller IA' : 'AI Advisor'}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.modeTab, mode === 'articles' && styles.modeTabActive]}
+          onPress={() => setMode('articles')}
+        >
+          <Text style={[styles.modeTabText, mode === 'articles' && styles.modeTabTextActive]}>
+            {lang === 'fr' ? 'Articles & Code' : 'Articles & Rules'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {mode === 'articles' ? (
+        <View style={styles.flex}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.articleCatsRow}
+          >
+            {(
+              [
+                { key: '', label: lang === 'fr' ? 'Tous' : 'All' },
+                { key: 'code_route', label: lang === 'fr' ? 'Code de la route' : 'Traffic rules' },
+                { key: 'entretien', label: lang === 'fr' ? 'Entretien' : 'Maintenance' },
+                { key: 'securite', label: lang === 'fr' ? 'Sécurité' : 'Safety' },
+              ]
+            ).map((cat) => {
+              const active = articleCat === cat.key;
+              return (
+                <TouchableOpacity
+                  key={cat.key || 'all'}
+                  style={[styles.articleCatPill, active && styles.articleCatPillActive]}
+                  onPress={() => setArticleCat(cat.key)}
+                >
+                  <Text style={[styles.articleCatText, active && styles.articleCatTextActive]}>
+                    {cat.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+          {articlesLoading ? (
+            <ActivityIndicator color={colors.orange} size="large" style={{ marginTop: 32 }} />
+          ) : (
+            <FlatList
+              data={articles}
+              keyExtractor={(it) => String(it.id)}
+              contentContainerStyle={styles.articlesList}
+              renderItem={({ item: art }) => (
+                <View style={styles.articleCard}>
+                  <Text style={styles.articleCatBadge}>{art.category.replace('_', ' ')}</Text>
+                  <Text style={styles.articleTitle}>{art.title}</Text>
+                  {!!art.summary && <Text style={styles.articleSummary}>{art.summary}</Text>}
+                  <Text style={styles.articleBody}>{art.content}</Text>
+                </View>
+              )}
+            />
+          )}
+        </View>
+      ) : (
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -369,6 +463,7 @@ export function AdviceScreen({ navigation }: Props) {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+      )}
     </SafeAreaView>
   );
 }
@@ -376,6 +471,57 @@ export function AdviceScreen({ navigation }: Props) {
 const createStyles = (COLORS: ThemePalette) => ({
   safe: { flex: 1, backgroundColor: COLORS.bg },
   flex: { flex: 1 },
+  modeTabs: {
+    flexDirection: 'row' as const,
+    marginHorizontal: 14,
+    marginTop: 8,
+    marginBottom: 4,
+    backgroundColor: COLORS.card,
+    borderRadius: 12,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  modeTab: { flex: 1, paddingVertical: 8, alignItems: 'center' as const, borderRadius: 9 },
+  modeTabActive: { backgroundColor: COLORS.orange },
+  modeTabText: { color: COLORS.muted, fontSize: 13, fontWeight: '600' as const },
+  modeTabTextActive: { color: COLORS.white, fontWeight: '700' as const },
+  articleCatsRow: { paddingHorizontal: 14, paddingVertical: 8, gap: 8 },
+  articleCatPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 99,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  articleCatPillActive: { backgroundColor: COLORS.orange, borderColor: COLORS.orange },
+  articleCatText: { color: COLORS.muted, fontSize: 12, fontWeight: '600' as const },
+  articleCatTextActive: { color: COLORS.white, fontWeight: '700' as const },
+  articlesList: { padding: 14, gap: 12, paddingBottom: 32 },
+  articleCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 14,
+    gap: 6,
+  },
+  articleCatBadge: {
+    alignSelf: 'flex-start' as const,
+    fontSize: 10,
+    fontWeight: '700' as const,
+    textTransform: 'uppercase' as const,
+    color: COLORS.orange,
+    backgroundColor: COLORS.orangeSoft,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    overflow: 'hidden' as const,
+  },
+  articleTitle: { color: COLORS.heading, fontSize: 15, fontWeight: '800' as const },
+  articleSummary: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' as const },
+  articleBody: { color: COLORS.text, fontSize: 13, lineHeight: 20 },
   resetBtn: {
     width: 36,
     height: 36,
