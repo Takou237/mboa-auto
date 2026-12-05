@@ -1,0 +1,65 @@
+# TODO — Nouvelles fonctionnalités & alignement Mobile MboaAuto
+
+Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & Web du commit `1e3edd2`.
+
+---
+
+## 1. Location & Vente de véhicules (`listing_type` & `rent_period`)
+- [ ] **Types & Services** : Ajouter `listing_type?: 'sale' | 'rent'` et `rent_period?: 'day' | 'week' | 'month' | null` dans `src/types/index.ts`, `src/types/sellFlow.ts`, `src/lib/searchFilters.ts` et `src/services/vehicleService.ts`.
+- [ ] **Formatage prix** : Mettre à jour `formatPriceFcfa` / helper de prix dans `src/lib/format.ts` pour afficher `/ jour`, `/ semaine`, `/ mois` sur les annonces en location.
+- [ ] **Cartes & Détail véhicule** : Afficher le badge **À louer** / **À vendre** sur `VehicleCard.tsx` et `VehicleDetailScreen.tsx`.
+- [ ] **Recherche & Filtres** : Ajouter le filtre `listing_type` (Tous / À vendre / À louer) dans `HomeScreen.tsx`, `DetailedSearchScreen.tsx`, `MoreFiltersModal.tsx` et `SearchResultsScreen.tsx`.
+- [ ] **Publication d'annonce (`SellVehicleScreen.tsx`)** : Ajouter le choix **À vendre** / **À louer** + sélecteur `rent_period` et adapter le prix minimum (`1 000 FCFA` en location vs `100 000 FCFA` en vente).
+
+---
+
+## 2. Engins lourds, Années dès 1900, Visite technique & Recherche modèles
+- [ ] **Types & Meta** : Ajouter `heavy_machinery_body_types` dans `MetaProvider.tsx` et `src/types/index.ts` + support `fuel_type: 'autre'` et `transmission: 'semi_automatique'`.
+- [ ] **Accueil & Recherche** : Ajouter la catégorie **Engins lourds** dans `HomeScreen.tsx` et les filtres de `DetailedSearchScreen.tsx` / `MoreFiltersModal.tsx`.
+- [ ] **Formulaire dynamique (`SellVehicleScreen.tsx` / `SellStepForms.tsx`)** : Adapter le formulaire selon le type choisi (**Voiture**, **Moto**, **Engin lourd**).
+- [ ] **Années jusqu'à 1900** : Étendre le sélecteur d'année de l'année en cours jusqu'à **1900** dans la recherche et la création d'annonce.
+- [ ] **Visite technique (1 à 12)** : Remplacer le champ libre du mois de visite technique par un sélecteur de **1 à 12** (Janvier à Décembre) dans `SellVehicleScreen.tsx`.
+- [ ] **Autocomplete / Recherche modèles** : S'assurer que `MakeModelModal.tsx` charge tous les modèles de la marque sélectionnée avec recherche/filtrage instantané.
+
+---
+
+## 3. Espace « Pièces détachées »
+- [ ] **Types & Service** : Créer `src/services/sparePartService.ts` et ajouter les types `SparePart`, `SparePartMeta` dans `src/types/index.ts` (`GET /v1/spare-parts`, `GET /v1/spare-parts/meta`, `GET /v1/spare-parts/{id}`, `POST /v1/spare-parts`, `DELETE /v1/spare-parts/{id}`).
+- [ ] **Navigation** : Ajouter les routes `SparePartsHome`, `SparePartDetail`, `SparePartSell` dans `AppNavigator.tsx` et `navigation/types.ts`, et rendre l'espace accessible depuis `HomeScreen.tsx` / le menu.
+- [ ] **Accueil / Catalogue Pièces (`SparePartsHomeScreen.tsx`)** : Zone de recherche dédiée, filtres par catégorie/type de pièce, pièces à la une, fabricants avec compteurs.
+- [ ] **Fiche Pièce (`SparePartDetailScreen.tsx`)** : Photos, prix, état, compatibilité véhicule, coordonnées vendeur et partage.
+- [ ] **Publication Pièce (`SparePartSellScreen.tsx`)** : Formulaire de création d'annonce de pièce détachée avec upload photos.
+
+---
+
+## 4. Partage d'annonce sur les réseaux sociaux
+- [ ] **Fiche véhicule (`VehicleDetailScreen.tsx`)** : Ajouter un bouton de partage utilisant `Share.share(...)` natif (React Native) + raccourci WhatsApp et copie du lien de l'annonce.
+- [ ] **Fiche pièce (`SparePartDetailScreen.tsx`)** : Ajouter le même partage sur les fiches pièces détachées.
+
+---
+
+## 5. QR Code Parc Auto & Historique public
+- [ ] **Service (`userSpaceService.ts`)** : Ajouter `fetchPublicParkHistory(vehicleCode)` (`GET /v1/park/public/{vehicleCode}`).
+- [ ] **Génération & Affichage QR Code (`ParkVehicleDetailScreen.tsx`)** : Afficher le QR Code unique du véhicule du parc (via `vehicle_code` / URL publique `/parc-auto/{vehicleCode}`) avec option de partage/téléchargement.
+- [ ] **Vue Historique scannable (`ParkVehiclePublicScreen.tsx`)** : Créer l'écran affichant les infos du véhicule, le propriétaire, les devis validés, travaux effectués, pièces remplacées et constats (accessible via le bouton « Voir l'historique public » ou deep link).
+
+---
+
+## 6. Devis UX : Code client / Code auto, Aperçu & Compteurs
+- [ ] **Service (`userSpaceService.ts`)** : Ajouter `searchParkClients(q)` (`GET /v1/park/clients`) et `fetchClientParkVehicles(clientCode, q)` (`GET /v1/park/client-vehicles`).
+- [ ] **Code client & Code auto sur 2 lignes (`QuotesScreen.tsx`)** : Disposer **Code client** et **Code auto** sur 2 lignes distinctes avec un bouton de recherche ouvrant une modale de sélection des clients ou des véhicules habituels du client pour pré-remplir directement.
+- [ ] **Aperçu avant impression / partage WhatsApp (`QuotesScreen.tsx`)** : Ajouter une modale **Aperçu** fidèle du devis / facture avant d'exporter ou partager sur WhatsApp.
+- [ ] **Compteurs chiffrés (`QuotesScreen.tsx`)** : Afficher le nombre de **devis créés** et de **devis reçus**.
+
+---
+
+## 7. Compteur rouge Notifications & Messages non lus
+- [ ] **Service (`userSpaceService.ts`)** : Mettre à jour `fetchMyInquiries()` pour récupérer `unread_count` et ajouter `markInquiryRead(id)` (`POST /v1/my-inquiries/{inquiry}/read`).
+- [ ] **Messages (`InquiriesScreen.tsx` & `AccountScreen.tsx`)** : Afficher le badge compteur rouge des messages non lus sur l'entrée **Messages** dans `AccountScreen` (et/ou onglet) et décrémenter le compteur au clic sur un message dans `InquiriesScreen`.
+- [ ] **Notifications (`NotificationsProvider.tsx` & `NotificationsScreen.tsx`)** : Vérifier la synchronisation du compteur rouge sur la cloche avec les nouvelles alertes intelligentes (recherches enregistrées >= 50%) et décrémentation au clic.
+
+---
+
+## 8. Traductions & Tests
+- [ ] **i18n (`src/i18n/translations.ts`)** : Ajouter toutes les clés FR / EN pour les nouvelles fonctionnalités.
+- [ ] **Vérification** : Lancer `npx tsc --noEmit` et les tests Jest (`npm test`) après chaque lot.
