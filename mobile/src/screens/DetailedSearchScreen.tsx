@@ -31,6 +31,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  Truck,
   Umbrella,
   Wrench,
   X,
@@ -45,6 +46,7 @@ import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
 import {
   CAMPER_BODY_TYPES,
+  HEAVY_MACHINERY_BODY_TYPES,
   MOTO_BODY_TYPES,
   formatFcfa,
   formatKm,
@@ -102,8 +104,8 @@ const CAMPER_POPULAR_SLUGS = [
   'weinsberg',
   'hymer',
 ];
-const YEAR_MIN = 1990;
-const YEAR_MAX = 2026;
+const YEAR_MIN = 1900;
+const YEAR_MAX = new Date().getFullYear();
 const MILEAGE_MAX = 300000;
 const MOTO_MILEAGE_MAX = 100000;
 const PRICE_MAX = 50000000;
@@ -192,6 +194,7 @@ export function DetailedSearchScreen() {
 
   const isMoto = filters.vehicle_type === 'moto';
   const isCamper = filters.vehicle_type === 'camper';
+  const isHeavyMachinery = filters.vehicle_type === 'heavy_machinery';
 
   useEffect(() => {
     if (!meta) {
@@ -343,9 +346,14 @@ export function DetailedSearchScreen() {
         .filter((b) => (b.car_models ?? []).some((m) => m.vehicle_type === 'camper'))
         .slice(0, 8);
     }
+    if (isHeavyMachinery) {
+      return all
+        .filter((b) => (b.car_models ?? []).some((m) => m.vehicle_type === 'heavy_machinery'))
+        .slice(0, 8);
+    }
     const pop = all.filter((b) => b.is_popular);
     return (pop.length >= 4 ? pop : all).slice(0, 8);
-  }, [meta?.brands, isMoto, isCamper]);
+  }, [meta?.brands, isMoto, isCamper, isHeavyMachinery]);
 
   const fuelOptions = useMemo(() => {
     const raw = meta?.fuel_types?.length ? meta.fuel_types : FALLBACK_FUELS;
@@ -360,6 +368,14 @@ export function DetailedSearchScreen() {
   }, [meta?.transmissions, isMoto, isCamper]);
 
   const subBodyTypeOptions = useMemo(() => {
+    if (isHeavyMachinery) {
+      if (meta?.heavy_machinery_body_types?.length) return meta.heavy_machinery_body_types;
+      return HEAVY_MACHINERY_BODY_TYPES.map((h) => ({
+        value: h.value,
+        label_fr: h.fr,
+        label_en: h.en,
+      }));
+    }
     if (isCamper) {
       if (meta?.camper_body_types?.length) return meta.camper_body_types;
       return CAMPER_BODY_TYPES.map((c) => ({
@@ -377,7 +393,13 @@ export function DetailedSearchScreen() {
         label_en: m.en,
       })),
     ];
-  }, [isCamper, meta?.camper_body_types, meta?.moto_body_types]);
+  }, [
+    isHeavyMachinery,
+    isCamper,
+    meta?.heavy_machinery_body_types,
+    meta?.camper_body_types,
+    meta?.moto_body_types,
+  ]);
 
   const pickerConfig = useMemo((): {
     title: string;
@@ -400,19 +422,20 @@ export function DetailedSearchScreen() {
 
   const extraFiltersCount = useMemo(() => {
     let count = 0;
-    if (!isMoto && !isCamper && filters.body_type) count += 1;
+    if (!isMoto && !isCamper && !isHeavyMachinery && filters.body_type) count += 1;
     if (filters.condition) count += 1;
     if (filters.color) count += 1;
     if (filters.feature) count += 1;
     if (filters.verified === '1') count += 1;
     return count;
-  }, [filters, isMoto, isCamper]);
+  }, [filters, isMoto, isCamper, isHeavyMachinery]);
 
   const categoryTabs = useMemo(
     () => [
       { key: 'car', icon: Car, active: filters.vehicle_type === 'car' },
       { key: 'moto', icon: Motorbike, active: filters.vehicle_type === 'moto' },
       { key: 'camper', icon: CamperIcon, active: filters.vehicle_type === 'camper' },
+      { key: 'heavy_machinery', icon: Truck, active: filters.vehicle_type === 'heavy_machinery' },
     ],
     [filters.vehicle_type],
   );
@@ -442,7 +465,12 @@ export function DetailedSearchScreen() {
           : {}),
       };
     });
-    if (expanded === 'vehicleType' && nextType !== 'moto' && nextType !== 'camper') {
+    if (
+      expanded === 'vehicleType' &&
+      nextType !== 'moto' &&
+      nextType !== 'camper' &&
+      nextType !== 'heavy_machinery'
+    ) {
       setExpanded(null);
     }
   };
@@ -725,6 +753,54 @@ export function DetailedSearchScreen() {
         })}
       </View>
 
+      {/* Listing Type Strip (All / Sale / Rent) */}
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: 8,
+          paddingHorizontal: 16,
+          paddingVertical: 8,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+          backgroundColor: colors.card,
+        }}
+      >
+        {(
+          [
+            { key: '', label: lang === 'fr' ? 'Tous' : 'All' },
+            { key: 'sale', label: lang === 'fr' ? 'À vendre' : 'For sale' },
+            { key: 'rent', label: lang === 'fr' ? 'À louer' : 'For rent' },
+          ] as const
+        ).map((opt) => {
+          const active = (filters.listing_type ?? '') === opt.key;
+          return (
+            <TouchableOpacity
+              key={opt.key || 'all'}
+              style={{
+                flex: 1,
+                paddingVertical: 7,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: active ? colors.orange : colors.border,
+                backgroundColor: active ? colors.orangeSoft : colors.inputBg,
+                alignItems: 'center',
+              }}
+              onPress={() => updateField('listing_type', opt.key)}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '700',
+                  color: active ? colors.orange : colors.textSecondary,
+                }}
+              >
+                {opt.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
       {/* Accordion Sections List (plus live search panel when search bar is focused) */}
       <ScrollView
         contentContainerStyle={styles.scroll}
@@ -991,7 +1067,7 @@ export function DetailedSearchScreen() {
         </View>
 
         {/* 1b. Vehicle type (Motorcycle & Camper/Minibus sub-types) */}
-        {(isMoto || isCamper) && (
+        {(isMoto || isCamper || isHeavyMachinery) && (
           <View style={styles.accCard}>
             {renderSectionHeader(
               'vehicleType',

@@ -15,17 +15,20 @@ import {
   Camera,
   Car,
   Edit3,
+  ExternalLink,
   FileText,
   Mic,
   Plus,
+  QrCode,
   Share2,
   Trash2,
   Wallet,
   Wrench,
 } from 'lucide-react-native';
+import { QrCodeSvg } from '../components/QrCodeSvg';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { FormModal } from '../components/FormModal';
-import { resolveMediaUrl } from '../lib/config';
+import { PUBLIC_WEB_ORIGIN, resolveMediaUrl } from '../lib/config';
 import {
   formatDate,
   formatFcfa,
@@ -221,10 +224,12 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
 
   const handleShareCode = () => {
     if (!vehicle) return;
+    const publicUrl = `${PUBLIC_WEB_ORIGIN}/parc-auto/${encodeURIComponent(vehicle.vehicle_code)}`;
     const clientPart = user?.client_code ? `${t.account.clientCode}: ${user.client_code} • ` : '';
     const vehicleLabel = lang === 'fr' ? 'Code Véhicule' : 'Vehicle Code';
     Share.share({
-      message: `${clientPart}${vehicleLabel} (${vehicle.brand_name} ${vehicle.model_name}): ${vehicle.vehicle_code}`,
+      message: `${clientPart}${vehicleLabel} (${vehicle.brand_name} ${vehicle.model_name}): ${vehicle.vehicle_code}\n${publicUrl}`,
+      url: publicUrl,
     }).catch(() => {});
   };
 
@@ -351,6 +356,53 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
               {lang === 'fr' ? 'Mettre en vente sur MboaAuto' : 'Sell on MboaAuto'}
             </Text>
           </TouchableOpacity>
+        </View>
+
+        {/* QR Code & Public History Card */}
+        <View style={styles.card}>
+          <View style={styles.rowBetween}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <QrCode size={16} color={colors.orange} />
+              <Text style={styles.sectionTitle}>
+                {lang === 'fr' ? 'Carnet QR Code' : 'QR Code Service Log'}
+              </Text>
+            </View>
+            <Text style={styles.quoteNum}>{vehicle.vehicle_code}</Text>
+          </View>
+          <View style={styles.qrRow}>
+            <QrCodeSvg
+              value={`${PUBLIC_WEB_ORIGIN}/parc-auto/${encodeURIComponent(vehicle.vehicle_code)}`}
+              size={112}
+            />
+            <View style={{ flex: 1, gap: 8 }}>
+              <Text style={styles.muted}>
+                {lang === 'fr'
+                  ? 'Scannez ce QR Code pour consulter la fiche et tout l’historique d’entretien du véhicule.'
+                  : 'Scan this QR Code to view the vehicle profile and full maintenance history.'}
+              </Text>
+              <View style={styles.qrActionsRow}>
+                <TouchableOpacity
+                  style={styles.smallBtn}
+                  onPress={() =>
+                    navigation.navigate('ParkVehiclePublic', {
+                      vehicleCode: vehicle.vehicle_code,
+                    })
+                  }
+                >
+                  <ExternalLink size={13} color={colors.white} />
+                  <Text style={styles.smallBtnText}>
+                    {lang === 'fr' ? 'Historique public' : 'Public history'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.qrShareBtn} onPress={handleShareCode}>
+                  <Share2 size={13} color={colors.purple} />
+                  <Text style={styles.qrShareText}>
+                    {lang === 'fr' ? 'Partager' : 'Share'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
         </View>
 
         {/* Sub-tabs matching Web ParkSection */}
@@ -777,6 +829,18 @@ const createStyles = (COLORS: ThemePalette) => ({
     marginTop: 4,
   },
   sellParkBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '700' as const },
+  qrRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12 },
+  qrActionsRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
+  qrShareBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 5,
+    backgroundColor: COLORS.purpleSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  qrShareText: { color: COLORS.purple, fontSize: 12, fontWeight: '700' as const },
   badgesRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: '700' as const },

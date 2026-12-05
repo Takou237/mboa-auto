@@ -1,10 +1,11 @@
 export const translations = {
   fr: {
     tabs: {
-      home: 'Accueil',
+      home: 'Auto',
       search: 'Recherche',
+      parts: 'Pièces',
       favorites: 'Favoris',
-      sell: 'Vendre',
+      sell: 'Vendre/Louer',
       park: 'Mon Parc',
       account: 'Compte',
     },
@@ -84,7 +85,7 @@ export const translations = {
       searchKeywordPh: 'Marque, modèle, mot-clé...',
       reset: 'Réinitialiser',
       emptyHint:
-        'Aucune annonce chargée. Vérifie que Laravel tourne (port 8000 ou 8080) et que npm run reverse est actif.',
+        'Aucune annonce chargée pour le moment. Vérifiez votre connexion internet et réessayez.',
     },
     search: {
       resultsTitle: 'Résultats',
@@ -342,6 +343,11 @@ export const translations = {
       amountPaidPh: 'Montant payé (FCFA)',
       savePayment: 'Enregistrer le paiement',
       workCategoryTitle: 'Catégorie de travaux',
+      preview: 'Aperçu',
+      selectClient: 'Sélectionner un client',
+      selectVehicle: 'Sélectionner un véhicule',
+      qrLogTitle: 'Carnet QR Code',
+      publicHistory: 'Historique public',
       statusDraft: 'Brouillon',
       statusPending: 'En attente',
       statusValidated: 'Validé',
@@ -351,10 +357,11 @@ export const translations = {
   },
   en: {
     tabs: {
-      home: 'Home',
+      home: 'Auto',
       search: 'Search',
+      parts: 'Parts',
       favorites: 'Saved',
-      sell: 'Sell',
+      sell: 'Sell/Rent',
       park: 'My Garage',
       account: 'Account',
     },
@@ -434,7 +441,7 @@ export const translations = {
       searchKeywordPh: 'Make, model, keyword...',
       reset: 'Reset',
       emptyHint:
-        'No listings loaded. Make sure Laravel is running (port 8000 or 8080) and npm run reverse is active.',
+        'No listings loaded yet. Check your internet connection and try again.',
     },
     search: {
       resultsTitle: 'Results',
@@ -692,6 +699,11 @@ export const translations = {
       amountPaidPh: 'Amount paid (FCFA)',
       savePayment: 'Save payment',
       workCategoryTitle: 'Work category',
+      preview: 'Preview',
+      selectClient: 'Select a client',
+      selectVehicle: 'Select a vehicle',
+      qrLogTitle: 'QR Code Service Log',
+      publicHistory: 'Public history',
       statusDraft: 'Draft',
       statusPending: 'Pending',
       statusValidated: 'Validated',

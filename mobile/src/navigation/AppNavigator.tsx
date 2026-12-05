@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Car, Heart, Home, PlusCircle, Search } from 'lucide-react-native';
+import { Car, Home, PlusCircle, Search, Wrench } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useTheme } from '../providers/ThemeProvider';
@@ -15,15 +15,20 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { DirectSaleScreen } from '../screens/DirectSaleScreen';
 import { GaragesScreen } from '../screens/GaragesScreen';
 import { InquiriesScreen } from '../screens/InquiriesScreen';
+import { InvoicesScreen } from '../screens/InvoicesScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MyVehiclesScreen } from '../screens/MyVehiclesScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { ParkScreen } from '../screens/ParkScreen';
 import { ParkVehicleDetailScreen } from '../screens/ParkVehicleDetailScreen';
+import { ParkVehiclePublicScreen } from '../screens/ParkVehiclePublicScreen';
 import { QuotesScreen } from '../screens/QuotesScreen';
 import { SearchResultsScreen } from '../screens/SearchResultsScreen';
 import { SellVehicleScreen } from '../screens/SellVehicleScreen';
 import { ServicesScreen } from '../screens/ServicesScreen';
+import { SparePartDetailScreen } from '../screens/SparePartDetailScreen';
+import { SparePartSellScreen } from '../screens/SparePartSellScreen';
+import { SparePartsHomeScreen } from '../screens/SparePartsHomeScreen';
 import { VehicleDetailScreen } from '../screens/VehicleDetailScreen';
 import { WorksScreen } from '../screens/WorksScreen';
 import type { MainTabParamList, RootStackParamList } from './types';
@@ -76,11 +81,11 @@ function MainTabs() {
         }}
       />
       <Tab.Screen
-        name="FavoritesTab"
-        component={FavoritesScreen}
+        name="PartsTab"
+        component={SparePartsHomeScreen}
         options={{
-          tabBarLabel: t.tabs.favorites,
-          tabBarIcon: ({ color, size }) => <Heart size={size} color={color} />,
+          tabBarLabel: t.tabs.parts,
+          tabBarIcon: ({ color, size }) => <Wrench size={size} color={color} />,
         }}
       />
       <Tab.Screen
@@ -127,12 +132,15 @@ export function AppNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="MainTabs" component={MainTabs} />
         <Stack.Screen name="Account" component={AccountScreen} />
+        <Stack.Screen name="Favorites" component={FavoritesScreen} />
         <Stack.Screen name="SearchResults" component={SearchResultsScreen} />
         <Stack.Screen name="DetailedSearch" component={DetailedSearchScreen} />
         <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} />
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="ParkVehicleDetail" component={ParkVehicleDetailScreen} />
+        <Stack.Screen name="ParkVehiclePublic" component={ParkVehiclePublicScreen} />
         <Stack.Screen name="Quotes" component={QuotesScreen} />
+        <Stack.Screen name="Invoices" component={InvoicesScreen} />
         <Stack.Screen name="Works" component={WorksScreen} />
         <Stack.Screen name="Expenses" component={ExpensesScreen} />
         <Stack.Screen name="Notifications" component={NotificationsScreen} />
@@ -142,6 +150,9 @@ export function AppNavigator() {
         <Stack.Screen name="Garages" component={GaragesScreen} />
         <Stack.Screen name="DirectSale" component={DirectSaleScreen} />
         <Stack.Screen name="Services" component={ServicesScreen} />
+        <Stack.Screen name="SparePartsHome" component={SparePartsHomeScreen} />
+        <Stack.Screen name="SparePartDetail" component={SparePartDetailScreen} />
+        <Stack.Screen name="SparePartSell" component={SparePartSellScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

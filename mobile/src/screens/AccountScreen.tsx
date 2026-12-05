@@ -20,6 +20,7 @@ import {
   ClipboardCheck,
   FileText,
   Globe,
+  Heart,
   LogOut,
   Mail,
   Moon,
@@ -54,7 +55,7 @@ export function AccountScreen() {
   const { user, token, setUser, logout } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const { meta } = useMeta();
-  const { unreadCount } = useNotifications();
+  const { unreadCount, unreadInquiriesCount } = useNotifications();
   const { themeMode, setThemeMode, colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
@@ -256,6 +257,11 @@ export function AccountScreen() {
             {/* Marketplace Menu */}
             <View style={styles.menuCard}>
               <MenuRow
+                icon={Heart}
+                label={t.tabs.favorites}
+                onPress={() => navigation.navigate('Favorites')}
+              />
+              <MenuRow
                 icon={Car}
                 label={t.account.myVehicles}
                 onPress={() => navigation.navigate('MyVehicles')}
@@ -263,6 +269,7 @@ export function AccountScreen() {
               <MenuRow
                 icon={Mail}
                 label={t.account.myInquiries}
+                badge={unreadInquiriesCount > 0 ? String(unreadInquiriesCount) : undefined}
                 onPress={() => navigation.navigate('Inquiries')}
               />
               <MenuRow
@@ -279,6 +286,11 @@ export function AccountScreen() {
                 icon={FileText}
                 label={t.userSpace.quotes}
                 onPress={() => navigation.navigate('Quotes')}
+              />
+              <MenuRow
+                icon={FileText}
+                label={lang === 'fr' ? 'Factures' : 'Invoices'}
+                onPress={() => navigation.navigate('Invoices')}
               />
               <MenuRow
                 icon={Wrench}
@@ -305,11 +317,6 @@ export function AccountScreen() {
                 icon={ClipboardCheck}
                 label={lang === 'fr' ? 'Inspections & Services' : 'Inspections & Services'}
                 onPress={() => navigation.navigate('Services')}
-              />
-              <MenuRow
-                icon={BookOpen}
-                label={t.userSpace.advice}
-                onPress={() => navigation.navigate('Advice')}
               />
             </View>
 

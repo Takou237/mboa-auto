@@ -194,6 +194,7 @@ export function SellVehicleScreen() {
           ...cd,
           vehicleId: vehicle.id,
           sellerType: vehicle.seller_type || prev.sellerType,
+          listingType: vehicle.listing_type || 'sale',
           vehicleType: vehicle.vehicle_type,
           brandId: String(vehicle.brand_id),
           brandName: vehicle.brand?.name || '',
@@ -216,11 +217,14 @@ export function SellVehicleScreen() {
           titleSuffix,
           description: vehicle.description || '',
           priceFcfa: vehicle.price_fcfa ? String(vehicle.price_fcfa) : '',
+          rentPeriod: vehicle.rent_period || 'day',
           priceType: vehicle.price_type || 'fixe',
           completedSteps: {
             step1: cs.step1 ?? true,
             step2: cs.step2 ?? Boolean(vehicle.features && vehicle.features.length > 0),
-            step3: cs.step3 ?? vehicle.price_fcfa >= 100000,
+            step3:
+              cs.step3 ??
+              vehicle.price_fcfa >= ((vehicle.listing_type || 'sale') === 'rent' ? 1000 : 100000),
             step4: cs.step4 ?? true,
           },
         }));
@@ -375,10 +379,12 @@ export function SellVehicleScreen() {
       brand_id: draft.brandId,
       car_model_id: draft.carModelId,
       vehicle_type: draft.vehicleType,
+      listing_type: draft.listingType,
       title: fullTitle || 'Véhicule',
       description: draft.description.trim(),
       youtube_url: draft.youtubeUrl.trim(),
       price_fcfa: String(Number(draft.priceFcfa) || 0),
+      ...(draft.listingType === 'rent' ? { rent_period: draft.rentPeriod } : {}),
       price_type: draft.priceType,
       seller_type: draft.sellerType,
       status,
@@ -543,12 +549,17 @@ export function SellVehicleScreen() {
         appAlert(t.common.error, t.sell.requiredFields);
         return;
       }
-      if ((Number(draft.priceFcfa) || 0) < 100000) {
+      const minPrice = draft.listingType === 'rent' ? 1000 : 100000;
+      if ((Number(draft.priceFcfa) || 0) < minPrice) {
         appAlert(
           t.common.error,
-          lang === 'fr'
-            ? 'Le prix doit être d’au moins 100 000 FCFA pour publier l’annonce (étape 3).'
-            : 'Price must be at least 100,000 FCFA to publish the listing (step 3).',
+          draft.listingType === 'rent'
+            ? lang === 'fr'
+              ? 'Le tarif de location doit être d’au moins 1 000 FCFA pour publier l’annonce (étape 3).'
+              : 'Rental rate must be at least 1,000 FCFA to publish the listing (step 3).'
+            : lang === 'fr'
+              ? 'Le prix doit être d’au moins 100 000 FCFA pour publier l’annonce (étape 3).'
+              : 'Price must be at least 100,000 FCFA to publish the listing (step 3).',
         );
         return;
       }

@@ -24,7 +24,7 @@ export type MainTabParamList = {
         focusNonce?: number;
       }
     | undefined;
-  FavoritesTab: undefined;
+  PartsTab: undefined;
   SellTab: SellTabParams | undefined;
   ParkTab: undefined;
 };
@@ -32,12 +32,15 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   Account: undefined;
+  Favorites: undefined;
   SearchResults: { filters: VehicleSearchFilters; title?: string };
   DetailedSearch: { initialFilters?: VehicleSearchFilters };
   VehicleDetail: { vehicleId: number };
   Login: { initialMode?: 'login' | 'register' } | undefined;
   ParkVehicleDetail: { parkVehicleId: number };
+  ParkVehiclePublic: { vehicleCode: string };
   Quotes: { initialScope?: 'created' | 'received' } | undefined;
+  Invoices: undefined;
   Works: undefined;
   Expenses: undefined;
   Notifications: undefined;
@@ -47,4 +50,7 @@ export type RootStackParamList = {
   Garages: undefined;
   DirectSale: undefined;
   Services: undefined;
+  SparePartsHome: undefined;
+  SparePartDetail: { sparePartId: number };
+  SparePartSell: undefined;
 };

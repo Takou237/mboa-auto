@@ -15,8 +15,8 @@ import { PriceRatingBadge } from './PriceRatingBadge';
 import { SafeImage } from './SafeImage';
 import { resolveMediaUrl } from '../lib/config';
 import {
-  formatFcfa,
   formatKm,
+  formatVehiclePrice,
   getConditionLabel,
   getFuelLabel,
   getTransmissionLabel,
@@ -107,6 +107,23 @@ export function VehicleCard({
             fill={isFav ? colors.orange : 'transparent'}
           />
         </TouchableOpacity>
+
+        <View
+          style={[
+            styles.listingTypeBadge,
+            vehicle.listing_type === 'rent' ? styles.listingRentBadge : styles.listingSaleBadge,
+          ]}
+        >
+          <Text style={styles.listingTypeBadgeText}>
+            {vehicle.listing_type === 'rent'
+              ? lang === 'fr'
+                ? 'À louer'
+                : 'For rent'
+              : lang === 'fr'
+                ? 'À vendre'
+                : 'For sale'}
+          </Text>
+        </View>
       </View>
 
       <View style={styles.body}>
@@ -120,7 +137,9 @@ export function VehicleCard({
           </Text>
         )}
 
-        <Text style={styles.price}>{formatFcfa(vehicle.price_fcfa)}</Text>
+        <Text style={styles.price}>
+          {formatVehiclePrice(vehicle.price_fcfa, vehicle.listing_type, vehicle.rent_period, lang)}
+        </Text>
 
         <View style={styles.badgesRow}>
           {vehicle.is_featured && (
@@ -241,6 +260,26 @@ const createStyles = (colors: ThemePalette) => ({
     backgroundColor: 'rgba(18,19,22,0.72)',
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
+  },
+  listingTypeBadge: {
+    position: 'absolute' as const,
+    top: 10,
+    left: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  listingRentBadge: {
+    backgroundColor: '#7C5DFA',
+  },
+  listingSaleBadge: {
+    backgroundColor: '#059669',
+  },
+  listingTypeBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800' as const,
+    letterSpacing: 0.3,
   },
   body: {
     padding: 12,

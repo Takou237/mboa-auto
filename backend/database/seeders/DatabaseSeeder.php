@@ -12,6 +12,8 @@ class DatabaseSeeder extends Seeder
             BrandAndModelSeeder::class,
             VehicleSeeder::class,
             GarageSeeder::class,
+            AdminCmsSeeder::class,
+            CatalogAndImagesSeeder::class,
         ]);
     }
 }

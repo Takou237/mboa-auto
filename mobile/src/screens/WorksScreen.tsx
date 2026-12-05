@@ -9,12 +9,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ChevronDown, Plus, Trash2, Wrench } from 'lucide-react-native';
+import { Calendar, ChevronDown, Plus, Trash2, Wrench } from 'lucide-react-native';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { FormModal } from '../components/FormModal';
 import { SelectModal } from '../components/SelectModal';
-import { formatFcfa } from '../lib/format';
+import { formatDate, formatFcfa } from '../lib/format';
 import { getWorkCategories, getWorkCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
@@ -22,11 +22,11 @@ import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { ParkVehicle, WorkOrder } from '../types';
+import type { ParkVehicle, Quote, WorkOrder } from '../types';
 import { appAlert } from '../providers/AlertProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Works'>;
-type PickerKind = 'cat' | 'veh' | 'filter_cat' | 'filter_veh' | null;
+type PickerKind = 'cat' | 'veh' | 'quote' | 'filter_cat' | 'filter_veh' | null;
 
 export function WorksScreen({ navigation }: Props) {
   const { lang, t } = useLanguage();
@@ -34,6 +34,7 @@ export function WorksScreen({ navigation }: Props) {
   const styles = useThemedStyles(createStyles);
   const [works, setWorks] = useState<WorkOrder[]>([]);
   const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
+  const [validatedQuotes, setValidatedQuotes] = useState<Quote[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'planned' | 'in_progress' | 'done'>('all');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [vehicleFilter, setVehicleFilter] = useState('');
@@ -44,21 +45,30 @@ export function WorksScreen({ navigation }: Props) {
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('mecanique');
   const [parkVehicleId, setParkVehicleId] = useState('');
+  const [quoteId, setQuoteId] = useState('');
+  const [startedAtInput, setStartedAtInput] = useState('');
+  const [completedAtInput, setCompletedAtInput] = useState('');
+  const [statusTarget, setStatusTarget] = useState<WorkOrder | null>(null);
   const [picker, setPicker] = useState<PickerKind>(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [wRes, pRes] = await Promise.all([
+      const [wRes, pRes, recQ, creQ] = await Promise.all([
         userSpaceService.getWorks({
           category: categoryFilter || undefined,
           park_vehicle_id: vehicleFilter || undefined,
         }),
         userSpaceService.getParkVehicles().catch(() => ({ vehicles: [] })),
+        userSpaceService.getQuotes('received').catch(() => ({ quotes: [] })),
+        userSpaceService.getQuotes('created').catch(() => ({ quotes: [] })),
       ]);
       setWorks(wRes.works ?? []);
       setParkVehicles(pRes.vehicles ?? []);
+      const allQ = [...(recQ.quotes ?? []), ...(creQ.quotes ?? [])];
+      const uniq = Array.from(new Map(allQ.map((q) => [q.id, q])).values());
+      setValidatedQuotes(uniq.filter((q) => q.status === 'validated'));
     } catch {
       // ignore
     } finally {
@@ -75,17 +85,33 @@ export function WorksScreen({ navigation }: Props) {
     return works.filter((w) => w.progress_status === statusFilter);
   }, [works, statusFilter]);
 
-  const cycleStatus = async (item: WorkOrder) => {
-    const next =
-      item.progress_status === 'planned'
-        ? 'in_progress'
-        : item.progress_status === 'in_progress'
-          ? 'done'
-          : 'planned';
-    await userSpaceService.updateWorkStatus(item.id, next);
-    setWorks((prev) =>
-      prev.map((w) => (w.id === item.id ? { ...w, progress_status: next } : w)),
-    );
+  const handleSelectStatus = async (
+    item: WorkOrder,
+    next: 'planned' | 'in_progress' | 'done',
+  ) => {
+    try {
+      const res = await userSpaceService.updateWorkStatus(item.id, next);
+      setWorks((prev) =>
+        prev.map((w) =>
+          w.id === item.id
+            ? {
+                ...w,
+                progress_status: next,
+                started_at:
+                  res.work?.started_at ??
+                  (next === 'in_progress' && !w.started_at
+                    ? new Date().toISOString()
+                    : w.started_at),
+                completed_at:
+                  res.work?.completed_at ??
+                  (next === 'done' ? new Date().toISOString() : w.completed_at),
+              }
+            : w,
+        ),
+      );
+    } catch (err) {
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    }
   };
 
   const handleCreate = async () => {
@@ -100,11 +126,17 @@ export function WorksScreen({ navigation }: Props) {
         title: title.trim(),
         description: description.trim() || null,
         park_vehicle_id: parkVehicleId ? Number(parkVehicleId) : null,
+        quote_id: quoteId ? Number(quoteId) : null,
+        started_at: startedAtInput.trim() || null,
+        completed_at: completedAtInput.trim() || null,
         progress_status: 'planned',
       });
       setModalOpen(false);
       setTitle('');
       setDescription('');
+      setQuoteId('');
+      setStartedAtInput('');
+      setCompletedAtInput('');
       load();
     } catch (err) {
       appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
@@ -233,8 +265,26 @@ export function WorksScreen({ navigation }: Props) {
                   </Text>
                 )}
                 {!!item.description && <Text style={styles.desc}>{item.description}</Text>}
-                <TouchableOpacity style={styles.statusBtn} onPress={() => cycleStatus(item)}>
+                {(item.started_at || item.completed_at) && (
+                  <View style={styles.datesRow}>
+                    <Calendar size={13} color={colors.muted} />
+                    <Text style={styles.dateMeta}>
+                      {item.started_at
+                        ? `${lang === 'fr' ? 'Début' : 'Started'}: ${formatDate(item.started_at, lang)}`
+                        : ''}
+                      {item.started_at && item.completed_at ? ' • ' : ''}
+                      {item.completed_at
+                        ? `${lang === 'fr' ? 'Fin' : 'Completed'}: ${formatDate(item.completed_at, lang)}`
+                        : ''}
+                    </Text>
+                  </View>
+                )}
+                <TouchableOpacity
+                  style={styles.statusSelectBtn}
+                  onPress={() => setStatusTarget(item)}
+                >
                   <Text style={styles.statusText}>
+                    {lang === 'fr' ? 'Statut' : 'Status'}:{' '}
                     {item.progress_status === 'done'
                       ? lang === 'fr'
                         ? 'Terminé'
@@ -247,6 +297,7 @@ export function WorksScreen({ navigation }: Props) {
                           ? 'Planifié'
                           : 'Planned'}
                   </Text>
+                  <ChevronDown size={14} color={colors.orange} />
                 </TouchableOpacity>
               </View>
             );
@@ -292,6 +343,16 @@ export function WorksScreen({ navigation }: Props) {
                 <ChevronDown size={16} color={colors.muted} />
               </TouchableOpacity>
             )}
+            {validatedQuotes.length > 0 && (
+              <TouchableOpacity style={[styles.input, styles.selectRow]} onPress={() => setPicker('quote')}>
+                <Text style={{ color: colors.text }}>
+                  {lang === 'fr' ? 'Devis validé' : 'Validated quote'}:{' '}
+                  {validatedQuotes.find((q) => String(q.id) === quoteId)?.quote_number ||
+                    (lang === 'fr' ? 'Optionnel (création simple)' : 'Optional (standalone)')}
+                </Text>
+                <ChevronDown size={16} color={colors.muted} />
+              </TouchableOpacity>
+            )}
             <TextInput
               value={title}
               onChangeText={setTitle}
@@ -306,6 +367,22 @@ export function WorksScreen({ navigation }: Props) {
               placeholderTextColor={colors.muted}
               style={styles.input}
             />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TextInput
+                value={startedAtInput}
+                onChangeText={setStartedAtInput}
+                placeholder={lang === 'fr' ? 'Début (YYYY-MM-DD)' : 'Start (YYYY-MM-DD)'}
+                placeholderTextColor={colors.muted}
+                style={[styles.input, { flex: 1 }]}
+              />
+              <TextInput
+                value={completedAtInput}
+                onChangeText={setCompletedAtInput}
+                placeholder={lang === 'fr' ? 'Fin (YYYY-MM-DD)' : 'End (YYYY-MM-DD)'}
+                placeholderTextColor={colors.muted}
+                style={[styles.input, { flex: 1 }]}
+              />
+            </View>
             <TouchableOpacity style={styles.saveBtn} onPress={handleCreate} disabled={saving}>
               {saving ? (
                 <ActivityIndicator color={colors.white} />
@@ -345,6 +422,49 @@ export function WorksScreen({ navigation }: Props) {
           else setParkVehicleId(val);
         }}
         onClose={() => setPicker(null)}
+      />
+      <SelectModal
+        visible={picker === 'quote'}
+        title={lang === 'fr' ? 'À partir d’un devis validé' : 'From validated quote'}
+        options={validatedQuotes.map((q) => ({
+          value: String(q.id),
+          label: `${q.quote_number} — ${q.title}`,
+          subtitle: formatFcfa(q.total_fcfa),
+        }))}
+        selectedValue={quoteId}
+        clearLabel={lang === 'fr' ? 'Aucun (création simple)' : 'None (standalone)'}
+        onSelect={(val) => {
+          setQuoteId(val);
+          const q = validatedQuotes.find((it) => String(it.id) === val);
+          if (q) {
+            setTitle(q.title);
+            if (q.work_category) setCategory(q.work_category);
+            if (q.park_vehicle_id) setParkVehicleId(String(q.park_vehicle_id));
+          }
+        }}
+        onClose={() => setPicker(null)}
+      />
+
+      <SelectModal
+        visible={statusTarget !== null}
+        title={lang === 'fr' ? 'Changer le statut du travail' : 'Change work status'}
+        options={[
+          { value: 'planned', label: lang === 'fr' ? 'Planifié' : 'Planned' },
+          { value: 'in_progress', label: lang === 'fr' ? 'En cours' : 'In progress' },
+          { value: 'done', label: lang === 'fr' ? 'Terminé' : 'Done' },
+        ]}
+        selectedValue={statusTarget?.progress_status ?? 'planned'}
+        searchable={false}
+        allowClear={false}
+        onSelect={(val) => {
+          if (statusTarget) {
+            handleSelectStatus(
+              statusTarget,
+              val as 'planned' | 'in_progress' | 'done',
+            );
+          }
+        }}
+        onClose={() => setStatusTarget(null)}
       />
     </SafeAreaView>
   );
@@ -402,6 +522,21 @@ const createStyles = (COLORS: ThemePalette) => ({
     gap: 6,
   },
   filterChipText: { color: COLORS.text, fontSize: 12, fontWeight: '600' as const, flex: 1 },
+  datesRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, marginTop: 2 },
+  dateMeta: { color: COLORS.muted, fontSize: 11 },
+  statusSelectBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    backgroundColor: COLORS.orangeSoft,
+    borderWidth: 1,
+    borderColor: COLORS.orange,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginTop: 4,
+  },
+  statusText: { color: COLORS.orange, fontSize: 12, fontWeight: '700' as const },
   card: {
     backgroundColor: COLORS.card,
     borderRadius: 12,
@@ -416,17 +551,6 @@ const createStyles = (COLORS: ThemePalette) => ({
   title: { color: COLORS.heading, fontSize: 15, fontWeight: '700' as const },
   vehicleMeta: { color: COLORS.textSecondary, fontSize: 12 },
   desc: { color: COLORS.muted, fontSize: 13 },
-  statusBtn: {
-    alignSelf: 'flex-start' as const,
-    marginTop: 4,
-    backgroundColor: COLORS.inputBg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  statusText: { color: COLORS.text, fontSize: 12, fontWeight: '700' as const },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' as const },
   modalCard: {
     backgroundColor: COLORS.card,

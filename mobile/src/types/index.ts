@@ -21,7 +21,7 @@ export interface CarModel {
   brand_id: number;
   name: string;
   slug: string;
-  vehicle_type?: 'car' | 'pickup' | 'moto' | 'utility' | 'camper';
+  vehicle_type?: 'car' | 'pickup' | 'moto' | 'utility' | 'camper' | 'heavy_machinery';
 }
 
 export interface Brand {
@@ -47,11 +47,13 @@ export interface Vehicle {
   user_id: number;
   brand_id: number;
   car_model_id: number;
-  vehicle_type: 'car' | 'pickup' | 'moto' | 'utility' | 'camper';
+  vehicle_type: 'car' | 'pickup' | 'moto' | 'utility' | 'camper' | 'heavy_machinery';
+  listing_type?: 'sale' | 'rent';
   title: string;
   description: string | null;
   youtube_url?: string | null;
   price_fcfa: number;
+  rent_period?: 'day' | 'week' | 'month' | null;
   price_type?: 'fixe' | 'negociable' | null;
   seller_type?: 'particulier' | 'commercial' | null;
   price_rating: 'very_good' | 'good' | 'fair';
@@ -91,6 +93,7 @@ export interface MetaFilters {
   fuel_types: { value: string; label_fr: string; label_en: string }[];
   transmissions: { value: string; label_fr: string; label_en: string }[];
   body_types: { value: string; label_fr: string; label_en: string; count?: number }[];
+  heavy_machinery_body_types?: { value: string; label_fr: string; label_en: string; count?: number }[];
   moto_body_types?: { value: string; label_fr: string; label_en: string; count?: number }[];
   camper_body_types?: { value: string; label_fr: string; label_en: string; count?: number }[];
   conditions: { value: string; label_fr: string; label_en: string }[];
@@ -98,6 +101,7 @@ export interface MetaFilters {
 
 export interface VehicleSearchFilters {
   q?: string;
+  listing_type?: string;
   vehicle_type?: string;
   brand_id?: string;
   exclude_brand_id?: string;
@@ -189,6 +193,7 @@ export interface Inquiry {
   sender_name: string;
   sender_phone: string;
   message: string;
+  read_at?: string | null;
   created_at: string;
   vehicle?: {
     id: number;
@@ -225,6 +230,44 @@ export interface ParkVehicle {
   expenses_count?: number;
 }
 
+export interface PublicParkVehicle {
+  id: number;
+  vehicle_code: string;
+  brand_name: string;
+  model_name: string;
+  plate_number: string | null;
+  year: number | null;
+  mileage_km: number;
+  fuel_type: string;
+  transmission: string;
+  color: string | null;
+  photo_path: string | null;
+  insurance_expires_at: string | null;
+  technical_visit_expires_at: string | null;
+  vignette_expires_at: string | null;
+  next_oil_change_date: string | null;
+  next_oil_change_km: number | null;
+  owner: {
+    name: string;
+    city: string | null;
+    account_type: string;
+    is_verified: boolean;
+  } | null;
+}
+
+export interface PublicParkHistoryPayload {
+  vehicle: PublicParkVehicle;
+  validated_quotes: Quote[];
+  work_orders: WorkOrder[];
+  replaced_parts: QuoteItem[];
+  constats: VehicleConstat[];
+  summary: {
+    interventions_count: number;
+    replaced_parts_count: number;
+    constats_count: number;
+  };
+}
+
 export interface VehicleConstat {
   id: number;
   park_vehicle_id: number | null;
@@ -242,6 +285,27 @@ export interface VehicleConstat {
     name: string;
     company_name?: string | null;
   };
+}
+
+export interface ParkClientOption {
+  id: number;
+  name: string;
+  company_name: string | null;
+  client_code: string;
+  phone: string | null;
+  city?: string | null;
+  park_vehicles_count?: number;
+}
+
+export interface ParkVehicleOption {
+  id: number;
+  vehicle_code: string;
+  brand_name: string;
+  model_name: string;
+  plate_number: string | null;
+  year: number | null;
+  mileage_km: number;
+  fuel_type: string;
 }
 
 export interface QuoteHeader {
@@ -384,4 +448,50 @@ export interface InspectionRequest {
   buyer?: User;
   inspector?: User;
   constat?: VehicleConstat | null;
+}
+
+export interface SparePart {
+  id: number;
+  user_id: number;
+  title: string;
+  part_type: string;
+  vehicle_category?: 'car' | 'moto' | 'utility' | 'heavy_machinery';
+  manufacturer: string;
+  oem_reference: string | null;
+  compatible_brands: string[] | null;
+  compatible_models: string | null;
+  condition: 'neuf' | 'occasion' | 'reconditionne';
+  price_fcfa: number;
+  quantity: number;
+  city: string;
+  neighborhood: string | null;
+  contact_phone: string | null;
+  description: string | null;
+  image_url: string | null;
+  is_featured: boolean;
+  status: 'active' | 'sold' | 'draft';
+  views_count: number;
+  created_at: string;
+  user?: User;
+}
+
+export interface SparePartMeta {
+  total_active: number;
+  vehicle_categories?: { value: string; label_fr: string; label_en: string; count: number }[];
+  part_types: { value: string; label_fr: string; label_en: string; count: number }[];
+  manufacturers: { name: string; count: number }[];
+  conditions: { value: string; label_fr: string; label_en: string }[];
+  cities: { name: string; count: number }[];
+}
+
+export interface SparePartSearchFilters {
+  q?: string;
+  part_type?: string;
+  vehicle_category?: string;
+  manufacturer?: string;
+  condition?: string;
+  city?: string;
+  price_max?: string;
+  featured?: string;
+  sort?: string;
 }

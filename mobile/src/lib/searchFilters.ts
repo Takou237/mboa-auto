@@ -54,6 +54,19 @@ export function buildActiveFilterChips(
   if (filters.q) {
     chips.push({ key: 'q', label: `"${filters.q}"` });
   }
+  if (filters.listing_type) {
+    chips.push({
+      key: 'listing_type',
+      label:
+        filters.listing_type === 'rent'
+          ? lang === 'fr'
+            ? 'À louer'
+            : 'For rent'
+          : lang === 'fr'
+            ? 'À vendre'
+            : 'For sale',
+    });
+  }
   if (filters.vehicle_type) {
     const typeMap: Record<string, string> = {
       car: t.home.cars,
@@ -61,6 +74,7 @@ export function buildActiveFilterChips(
       moto: t.home.motos,
       utility: t.home.utilities,
       camper: t.home.campers,
+      heavy_machinery: lang === 'fr' ? 'Engins lourds' : 'Heavy machinery',
     };
     chips.push({
       key: 'vehicle_type',
@@ -151,6 +165,7 @@ export function buildActiveFilterChips(
       .map((val) => {
         const body =
           meta?.body_types?.find((b) => b.value === val) ??
+          meta?.heavy_machinery_body_types?.find((b) => b.value === val) ??
           meta?.moto_body_types?.find((b) => b.value === val) ??
           meta?.camper_body_types?.find((b) => b.value === val);
         return body
