@@ -28,6 +28,8 @@ import { appAlert } from '../providers/AlertProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
+import { vehicleService } from '../services/vehicleService';
+import { sparePartService } from '../services/sparePartService';
 import type { RootStackParamList } from '../navigation/types';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
@@ -55,14 +57,28 @@ export function GarageDetailScreen({ navigation, route }: Props) {
       setGarage(res.garage);
       setStats(res.stats);
     } catch (err) {
-      if (!garage) {
+      if (initialGarage) {
+        setGarage(initialGarage);
+        try {
+          const [vRes, pRes] = await Promise.all([
+            vehicleService.search({}, 1, 50).catch(() => ({ data: [] })),
+            sparePartService.search({}, 1, 50).catch(() => ({ data: [] })),
+          ]);
+          setStats({
+            vehicles_count: (vRes.data ?? []).filter((v) => v.user_id === garageId).length,
+            spare_parts_count: (pRes.data ?? []).filter((p) => p.user_id === garageId).length,
+          });
+        } catch {
+          // ignore
+        }
+      } else {
         setError(err instanceof Error ? err.message : 'Erreur de chargement');
       }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [garageId]);
+  }, [garageId, initialGarage]);
 
   useEffect(() => {
     load();

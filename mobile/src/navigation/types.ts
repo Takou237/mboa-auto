@@ -1,5 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
-import type { GaragePartner, VehicleSearchFilters } from '../types';
+import type { GaragePartner, SellerProfileResponse, VehicleSearchFilters } from '../types';
 
 export interface SellTabParams {
   editVehicleId?: number;
@@ -49,7 +49,11 @@ export type RootStackParamList = {
   Inquiries: undefined;
   Garages: undefined;
   GarageDetail: { garageId: number; initialGarage?: GaragePartner };
-  SellerProfile: { userId: number; initialName?: string };
+  SellerProfile: {
+    userId: number;
+    initialName?: string;
+    initialSeller?: Partial<SellerProfileResponse['seller']>;
+  };
   DirectSale: undefined;
   Services: undefined;
   SparePartsHome: undefined;

@@ -28,6 +28,8 @@ import { appAlert } from '../providers/AlertProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
+import { vehicleService } from '../services/vehicleService';
+import { sparePartService } from '../services/sparePartService';
 import type { RootStackParamList } from '../navigation/types';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
@@ -36,7 +38,7 @@ import type { SellerProfileResponse } from '../types';
 type Props = NativeStackScreenProps<RootStackParamList, 'SellerProfile'>;
 
 export function SellerProfileScreen({ navigation, route }: Props) {
-  const { userId, initialName } = route.params;
+  const { userId, initialName, initialSeller } = route.params;
   const { lang } = useLanguage();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -54,12 +56,52 @@ export function SellerProfileScreen({ navigation, route }: Props) {
       const res = await userSpaceService.getSellerProfile(userId);
       setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur de chargement');
+      // Fallback if remote backend hasn't deployed /v1/sellers/{user} yet
+      try {
+        const [vRes, pRes] = await Promise.all([
+          vehicleService.search({ user_id: String(userId) } as never, 1, 50).catch(() => ({ data: [] })),
+          sparePartService.search({}, 1, 50).catch(() => ({ data: [] })),
+        ]);
+        const vehicles = (vRes.data ?? []).filter((v) => v.user_id === userId);
+        const spareParts = (pRes.data ?? []).filter((p) => p.user_id === userId);
+        const sampleUser = vehicles[0]?.user ?? spareParts[0]?.user;
+        if (initialSeller || sampleUser || vehicles.length > 0 || spareParts.length > 0) {
+          setData({
+            seller: {
+              id: userId,
+              name: initialSeller?.name ?? sampleUser?.name ?? initialName ?? 'Vendeur',
+              company_name: initialSeller?.company_name ?? sampleUser?.company_name ?? null,
+              account_type: initialSeller?.account_type ?? sampleUser?.account_type ?? null,
+              city: initialSeller?.city ?? sampleUser?.city ?? null,
+              phone: initialSeller?.phone ?? sampleUser?.phone ?? null,
+              whatsapp_number: initialSeller?.whatsapp_number ?? sampleUser?.whatsapp_number ?? null,
+              is_verified: Boolean(initialSeller?.is_verified ?? sampleUser?.is_verified),
+              is_garage: Boolean(initialSeller?.is_garage),
+              garage_specialties: initialSeller?.garage_specialties ?? null,
+              garage_address: initialSeller?.garage_address ?? null,
+              garage_description: initialSeller?.garage_description ?? null,
+              garage_photo_path: initialSeller?.garage_photo_path ?? null,
+              created_at: initialSeller?.created_at ?? null,
+            },
+            vehicles,
+            spare_parts: spareParts,
+            stats: {
+              vehicles_count: vehicles.length,
+              spare_parts_count: spareParts.length,
+              total_listings: vehicles.length + spareParts.length,
+            },
+          });
+        } else {
+          setError(err instanceof Error ? err.message : 'Erreur de chargement');
+        }
+      } catch {
+        setError(err instanceof Error ? err.message : 'Erreur de chargement');
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [userId]);
+  }, [userId, initialName, initialSeller]);
 
   useEffect(() => {
     load();

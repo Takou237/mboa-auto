@@ -216,6 +216,18 @@ export function SparePartDetailScreen() {
               navigation.navigate('SellerProfile', {
                 userId: part.user_id,
                 initialName: sellerName,
+                initialSeller: part.user
+                  ? {
+                      id: part.user.id,
+                      name: part.user.name,
+                      company_name: part.user.company_name,
+                      account_type: part.user.account_type,
+                      city: part.user.city || part.city,
+                      phone: part.user.phone,
+                      whatsapp_number: part.user.whatsapp_number,
+                      is_verified: part.user.is_verified,
+                    }
+                  : undefined,
               })
             }
           >
@@ -226,7 +238,7 @@ export function SparePartDetailScreen() {
               </View>
               <Text style={styles.metaText}>{part.user?.city || part.city}</Text>
               <Text style={[styles.metaText, { color: colors.orange, fontWeight: '600', marginTop: 2 }]}>
-                {lang === 'fr' ? 'Voir toutes les annonces du vendeur' : 'View all seller listings'}
+                {lang === 'fr' ? 'Voir le profil et les annonces du vendeur' : 'View seller profile & listings'}
               </Text>
             </View>
             <ChevronRight size={18} color={colors.muted} />

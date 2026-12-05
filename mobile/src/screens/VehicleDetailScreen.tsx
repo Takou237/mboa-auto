@@ -752,6 +752,18 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
               navigation.navigate('SellerProfile', {
                 userId: vehicle.user_id,
                 initialName: sellerName,
+                initialSeller: vehicle.user
+                  ? {
+                      id: vehicle.user.id,
+                      name: vehicle.user.name,
+                      company_name: vehicle.user.company_name,
+                      account_type: vehicle.user.account_type,
+                      city: vehicle.user.city || vehicle.city,
+                      phone: vehicle.user.phone,
+                      whatsapp_number: vehicle.user.whatsapp_number,
+                      is_verified: vehicle.user.is_verified,
+                    }
+                  : undefined,
               })
             }
           >
@@ -780,7 +792,7 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
                 </Text>
               ) : null}
               <Text style={[styles.sellerMeta, { color: colors.orange, fontWeight: '600' }]}>
-                {lang === 'fr' ? 'Voir toutes les annonces du vendeur' : 'View all seller listings'}
+                {lang === 'fr' ? 'Voir le profil et les annonces du vendeur' : 'View seller profile & listings'}
               </Text>
             </View>
             <ChevronRight size={18} color={colors.muted} />
