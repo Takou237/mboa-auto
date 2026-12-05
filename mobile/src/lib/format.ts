@@ -10,6 +10,30 @@ export function formatFcfa(amount: number): string {
   return `${formatThousands(amount)} FCFA`;
 }
 
+export function getRentPeriodLabel(period?: string | null, lang: Lang = 'fr'): string {
+  switch (period) {
+    case 'week':
+      return lang === 'fr' ? '/ semaine' : '/ week';
+    case 'month':
+      return lang === 'fr' ? '/ mois' : '/ month';
+    default:
+      return lang === 'fr' ? '/ jour' : '/ day';
+  }
+}
+
+export function formatVehiclePrice(
+  amount: number,
+  listingType?: string | null,
+  rentPeriod?: string | null,
+  lang: Lang = 'fr',
+): string {
+  const base = formatFcfa(amount);
+  if (listingType === 'rent') {
+    return `${base} ${getRentPeriodLabel(rentPeriod, lang)}`;
+  }
+  return base;
+}
+
 export function formatKm(km: number): string {
   return `${formatThousands(km)} km`;
 }

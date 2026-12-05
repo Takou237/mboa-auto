@@ -47,6 +47,7 @@ import { resolveMediaUrl } from '../lib/config';
 import {
   formatFcfa,
   formatKm,
+  formatVehiclePrice,
   getBodyTypeLabel,
   getConditionLabel,
   getFuelLabel,
@@ -390,10 +391,32 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
 
         {/* Title & Price */}
         <View style={styles.sectionCard}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+            <View
+              style={{
+                paddingHorizontal: 9,
+                paddingVertical: 3,
+                borderRadius: 6,
+                backgroundColor: vehicle.listing_type === 'rent' ? '#7C5DFA' : '#059669',
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
+                {vehicle.listing_type === 'rent'
+                  ? lang === 'fr'
+                    ? 'À louer'
+                    : 'For rent'
+                  : lang === 'fr'
+                    ? 'À vendre'
+                    : 'For sale'}
+              </Text>
+            </View>
+          </View>
           <Text style={styles.title}>{vehicle.title}</Text>
           <View style={styles.priceRow}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Text style={styles.price}>{formatFcfa(vehicle.price_fcfa)}</Text>
+              <Text style={styles.price}>
+                {formatVehiclePrice(vehicle.price_fcfa, vehicle.listing_type, vehicle.rent_period, lang)}
+              </Text>
               {vehicle.price_type === 'negociable' && (
                 <View style={styles.negoBadge}>
                   <Text style={styles.negoBadgeText}>Négociable</Text>

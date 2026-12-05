@@ -48,10 +48,12 @@ export interface Vehicle {
   brand_id: number;
   car_model_id: number;
   vehicle_type: 'car' | 'pickup' | 'moto' | 'utility' | 'camper';
+  listing_type?: 'sale' | 'rent';
   title: string;
   description: string | null;
   youtube_url?: string | null;
   price_fcfa: number;
+  rent_period?: 'day' | 'week' | 'month' | null;
   price_type?: 'fixe' | 'negociable' | null;
   seller_type?: 'particulier' | 'commercial' | null;
   price_rating: 'very_good' | 'good' | 'fair';
@@ -98,6 +100,7 @@ export interface MetaFilters {
 
 export interface VehicleSearchFilters {
   q?: string;
+  listing_type?: string;
   vehicle_type?: string;
   brand_id?: string;
   exclude_brand_id?: string;

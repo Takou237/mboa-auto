@@ -117,6 +117,7 @@ export function HomeScreen() {
   );
 
   const [keyword, setKeyword] = useState('');
+  const [listingType, setListingType] = useState<'' | 'sale' | 'rent'>('');
   const [vehicleType, setVehicleType] = useState<'car' | 'pickup' | 'moto' | 'utility'>('car');
   const [brandId, setBrandId] = useState('');
   const [modelId, setModelId] = useState('');
@@ -191,12 +192,13 @@ export function HomeScreen() {
 
   const buildCurrentFilters = useCallback((): VehicleSearchFilters => ({
     ...(keyword.trim() ? { q: keyword.trim() } : {}),
+    ...(listingType ? { listing_type: listingType } : {}),
     vehicle_type: vehicleType,
     ...(brandId ? { brand_id: brandId } : {}),
     ...(modelId ? { car_model_id: modelId } : {}),
     ...(priceMax ? { price_max: priceMax } : {}),
     ...(city ? { city } : {}),
-  }), [keyword, vehicleType, brandId, modelId, priceMax, city]);
+  }), [keyword, listingType, vehicleType, brandId, modelId, priceMax, city]);
 
   useEffect(() => {
     if (!quickSearchOpen) return;
@@ -226,6 +228,7 @@ export function HomeScreen() {
 
   const handleResetQuickSearch = () => {
     setKeyword('');
+    setListingType('');
     setVehicleType('car');
     setBrandId('');
     setModelId('');
@@ -1041,6 +1044,36 @@ export function HomeScreen() {
                         <X size={16} color={colors.muted} />
                       </TouchableOpacity>
                     )}
+                  </View>
+
+                  {/* Listing Type (All / Sale / Rent) */}
+                  <View style={styles.row2}>
+                    {(
+                      [
+                        { key: '', label: lang === 'fr' ? 'Tous' : 'All' },
+                        { key: 'sale', label: lang === 'fr' ? 'À vendre' : 'For sale' },
+                        { key: 'rent', label: lang === 'fr' ? 'À louer' : 'For rent' },
+                      ] as const
+                    ).map((opt) => {
+                      const active = listingType === opt.key;
+                      return (
+                        <TouchableOpacity
+                          key={opt.key || 'all'}
+                          style={[
+                            styles.typeTab,
+                            { flex: 1, justifyContent: 'center' },
+                            active && styles.typeTabActive,
+                          ]}
+                          onPress={() => setListingType(opt.key)}
+                        >
+                          <Text
+                            style={[styles.typeTabText, active && styles.typeTabTextActive]}
+                          >
+                            {opt.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
                   </View>
 
                   {/* Vehicle Types */}

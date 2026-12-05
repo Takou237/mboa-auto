@@ -725,6 +725,54 @@ export function DetailedSearchScreen() {
         })}
       </View>
 
+      {/* Listing Type Strip (All / Sale / Rent) */}
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: 8,
+          paddingHorizontal: 16,
+          paddingVertical: 8,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+          backgroundColor: colors.card,
+        }}
+      >
+        {(
+          [
+            { key: '', label: lang === 'fr' ? 'Tous' : 'All' },
+            { key: 'sale', label: lang === 'fr' ? 'À vendre' : 'For sale' },
+            { key: 'rent', label: lang === 'fr' ? 'À louer' : 'For rent' },
+          ] as const
+        ).map((opt) => {
+          const active = (filters.listing_type ?? '') === opt.key;
+          return (
+            <TouchableOpacity
+              key={opt.key || 'all'}
+              style={{
+                flex: 1,
+                paddingVertical: 7,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: active ? colors.orange : colors.border,
+                backgroundColor: active ? colors.orangeSoft : colors.inputBg,
+                alignItems: 'center',
+              }}
+              onPress={() => updateField('listing_type', opt.key)}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '700',
+                  color: active ? colors.orange : colors.textSecondary,
+                }}
+              >
+                {opt.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
       {/* Accordion Sections List (plus live search panel when search bar is focused) */}
       <ScrollView
         contentContainerStyle={styles.scroll}

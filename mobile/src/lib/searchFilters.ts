@@ -54,6 +54,19 @@ export function buildActiveFilterChips(
   if (filters.q) {
     chips.push({ key: 'q', label: `"${filters.q}"` });
   }
+  if (filters.listing_type) {
+    chips.push({
+      key: 'listing_type',
+      label:
+        filters.listing_type === 'rent'
+          ? lang === 'fr'
+            ? 'À louer'
+            : 'For rent'
+          : lang === 'fr'
+            ? 'À vendre'
+            : 'For sale',
+    });
+  }
   if (filters.vehicle_type) {
     const typeMap: Record<string, string> = {
       car: t.home.cars,

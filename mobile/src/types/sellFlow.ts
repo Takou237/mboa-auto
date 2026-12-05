@@ -2,6 +2,7 @@ export interface SellDraftData {
   vehicleId?: number;
   parkVehicleId?: string;
   sellerType: 'particulier' | 'commercial';
+  listingType: 'sale' | 'rent';
   vehicleType: 'car' | 'pickup' | 'moto' | 'utility' | 'camper';
   brandId: string;
   brandName: string;
@@ -99,6 +100,7 @@ export interface SellDraftData {
   titleSuffix: string;
   description: string;
   priceFcfa: string;
+  rentPeriod: 'day' | 'week' | 'month';
   priceType: 'fixe' | 'negociable';
 
   // Step 4: Contact
@@ -131,6 +133,7 @@ export function createInitialSellDraft(
 
   return {
     sellerType: 'particulier',
+    listingType: 'sale',
     vehicleType: 'car',
     brandId: '',
     brandName: '',
@@ -226,6 +229,7 @@ export function createInitialSellDraft(
     titleSuffix: '',
     description: '',
     priceFcfa: '',
+    rentPeriod: 'day',
     priceType: 'fixe',
 
     salutation: 'M.',

@@ -303,6 +303,21 @@ export function Step1VehicleDataForm({
       {subStep === 1 && (
         <View style={styles.body}>
           <PillSelector
+            label="Type d'annonce *"
+            value={draft.listingType}
+            options={[
+              { value: 'sale', label: 'À vendre' },
+              { value: 'rent', label: 'À louer' },
+            ]}
+            onChange={(val) => {
+              if (!val) return;
+              setDraft((p) => ({
+                ...p,
+                listingType: val as SellDraftData['listingType'],
+              }));
+            }}
+          />
+          <PillSelector
             label="Catégorie de véhicule"
             value={draft.vehicleType}
             options={[
@@ -1227,18 +1242,38 @@ export function Step3DetailsForm({
 
       {subStep === 3 && (
         <View style={styles.body}>
-          <View style={styles.estimateBanner}>
-            <Text style={styles.estimateLabel}>Estimation indicative MboaAuto :</Text>
-            <Text style={styles.estimateValue}>{formatFcfa(estimated)}</Text>
-          </View>
+          {draft.listingType !== 'rent' && (
+            <View style={styles.estimateBanner}>
+              <Text style={styles.estimateLabel}>Estimation indicative MboaAuto :</Text>
+              <Text style={styles.estimateValue}>{formatFcfa(estimated)}</Text>
+            </View>
+          )}
+          {draft.listingType === 'rent' && (
+            <PillSelector
+              label="Période de location *"
+              value={draft.rentPeriod}
+              options={[
+                { value: 'day', label: 'Par jour' },
+                { value: 'week', label: 'Par semaine' },
+                { value: 'month', label: 'Par mois' },
+              ]}
+              onChange={(v) =>
+                v && setDraft((p) => ({ ...p, rentPeriod: v as SellDraftData['rentPeriod'] }))
+              }
+            />
+          )}
           <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Prix souhaité (FCFA) *</Text>
+            <Text style={styles.label}>
+              {draft.listingType === 'rent'
+                ? 'Tarif de location (FCFA) *'
+                : 'Prix souhaité (FCFA) *'}
+            </Text>
             <TextInput
               style={styles.input}
               keyboardType="numeric"
               value={draft.priceFcfa}
               onChangeText={(v) => setDraft((p) => ({ ...p, priceFcfa: v.replace(/\D/g, '') }))}
-              placeholder="ex: 8500000"
+              placeholder={draft.listingType === 'rent' ? 'ex: 35000' : 'ex: 8500000'}
               placeholderTextColor={colors.muted}
             />
           </View>

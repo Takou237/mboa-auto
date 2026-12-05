@@ -5,11 +5,11 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ---
 
 ## 1. Location & Vente de véhicules (`listing_type` & `rent_period`)
-- [ ] **Types & Services** : Ajouter `listing_type?: 'sale' | 'rent'` et `rent_period?: 'day' | 'week' | 'month' | null` dans `src/types/index.ts`, `src/types/sellFlow.ts`, `src/lib/searchFilters.ts` et `src/services/vehicleService.ts`.
-- [ ] **Formatage prix** : Mettre à jour `formatPriceFcfa` / helper de prix dans `src/lib/format.ts` pour afficher `/ jour`, `/ semaine`, `/ mois` sur les annonces en location.
-- [ ] **Cartes & Détail véhicule** : Afficher le badge **À louer** / **À vendre** sur `VehicleCard.tsx` et `VehicleDetailScreen.tsx`.
-- [ ] **Recherche & Filtres** : Ajouter le filtre `listing_type` (Tous / À vendre / À louer) dans `HomeScreen.tsx`, `DetailedSearchScreen.tsx`, `MoreFiltersModal.tsx` et `SearchResultsScreen.tsx`.
-- [ ] **Publication d'annonce (`SellVehicleScreen.tsx`)** : Ajouter le choix **À vendre** / **À louer** + sélecteur `rent_period` et adapter le prix minimum (`1 000 FCFA` en location vs `100 000 FCFA` en vente).
+- [x] **Types & Services** : Ajouter `listing_type?: 'sale' | 'rent'` et `rent_period?: 'day' | 'week' | 'month' | null` dans `src/types/index.ts`, `src/types/sellFlow.ts`, `src/lib/searchFilters.ts` et `src/services/vehicleService.ts`.
+- [x] **Formatage prix** : Mettre à jour `formatPriceFcfa` / helper de prix dans `src/lib/format.ts` pour afficher `/ jour`, `/ semaine`, `/ mois` sur les annonces en location.
+- [x] **Cartes & Détail véhicule** : Afficher le badge **À louer** / **À vendre** sur `VehicleCard.tsx` et `VehicleDetailScreen.tsx`.
+- [x] **Recherche & Filtres** : Ajouter le filtre `listing_type` (Tous / À vendre / À louer) dans `HomeScreen.tsx`, `DetailedSearchScreen.tsx`, `MoreFiltersModal.tsx` et `SearchResultsScreen.tsx`.
+- [x] **Publication d'annonce (`SellVehicleScreen.tsx`)** : Ajouter le choix **À vendre** / **À louer** + sélecteur `rent_period` et adapter le prix minimum (`1 000 FCFA` en location vs `100 000 FCFA` en vente).
 
 ---
 
