@@ -88,7 +88,13 @@ export function NotificationsScreen({ navigation }: Props) {
           renderItem={({ item }) => (
             <TouchableOpacity
               style={[styles.card, !item.read_at && styles.cardUnread]}
-              onPress={() => !item.read_at && markRead(item.id)}
+              onPress={() => {
+                if (!item.read_at) markRead(item.id);
+                const vid = Number(item.data_json?.vehicle_id);
+                if (vid > 0) {
+                  navigation.navigate('VehicleDetail', { vehicleId: vid });
+                }
+              }}
             >
               <Text style={styles.title}>{item.title}</Text>
               <Text style={styles.body}>{item.body}</Text>

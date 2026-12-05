@@ -3,6 +3,8 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
+  Linking,
+  Share,
   Text,
   TextInput,
   TouchableOpacity,
@@ -13,11 +15,16 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Building2,
   Camera,
+  Car,
   CheckCircle2,
+  Eye,
   FileText,
+  MessageCircle,
   Plus,
   Search,
+  Share2,
   Trash2,
+  User,
 } from 'lucide-react-native';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -33,7 +40,7 @@ import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { Quote, QuoteItem } from '../types';
+import type { ParkClientOption, ParkVehicleOption, Quote, QuoteItem } from '../types';
 import { appAlert } from '../providers/AlertProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Quotes'>;
@@ -45,8 +52,24 @@ export function QuotesScreen({ navigation, route }: Props) {
   const [scope, setScope] = useState<'created' | 'received'>(
     route.params?.initialScope ?? 'received',
   );
-  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [receivedQuotes, setReceivedQuotes] = useState<Quote[]>([]);
+  const [createdQuotes, setCreatedQuotes] = useState<Quote[]>([]);
   const [loading, setLoading] = useState(true);
+  const quotes = scope === 'received' ? receivedQuotes : createdQuotes;
+
+  // Preview modal
+  const [previewQuote, setPreviewQuote] = useState<Quote | null>(null);
+
+  // Client & Vehicle pickers
+  const [clientPickerOpen, setClientPickerOpen] = useState(false);
+  const [clientQuery, setClientQuery] = useState('');
+  const [clientResults, setClientResults] = useState<ParkClientOption[]>([]);
+  const [searchingClients, setSearchingClients] = useState(false);
+
+  const [vehiclePickerOpen, setVehiclePickerOpen] = useState(false);
+  const [vehicleQuery, setVehicleQuery] = useState('');
+  const [vehicleResults, setVehicleResults] = useState<ParkVehicleOption[]>([]);
+  const [searchingVehicles, setSearchingVehicles] = useState(false);
 
   // Create quote modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -85,14 +108,18 @@ export function QuotesScreen({ navigation, route }: Props) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await userSpaceService.getQuotes(scope);
-      setQuotes(res.quotes ?? []);
+      const [recRes, creRes] = await Promise.all([
+        userSpaceService.getQuotes('received'),
+        userSpaceService.getQuotes('created'),
+      ]);
+      setReceivedQuotes(recRes.quotes ?? []);
+      setCreatedQuotes(creRes.quotes ?? []);
     } catch {
       // ignore
     } finally {
       setLoading(false);
     }
-  }, [scope]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -157,15 +184,82 @@ export function QuotesScreen({ navigation, route }: Props) {
     }
   };
 
-  const handleLookup = async () => {
-    if (!clientCode.trim() || !vehicleCode.trim()) return;
+  const openClientPicker = async (q = '') => {
+    setClientPickerOpen(true);
+    setSearchingClients(true);
     try {
-      const res = await userSpaceService.lookupPark(clientCode.trim(), vehicleCode.trim());
-      setLookupResult(`${res.client_name} • ${res.vehicle_label}`);
-    } catch (err) {
-      setLookupResult(null);
-      appAlert(t.common.error, err instanceof Error ? err.message : t.quotes.codeNotFound);
+      const res = await userSpaceService.searchParkClients(q);
+      setClientResults(res.clients ?? []);
+    } catch {
+      setClientResults([]);
+    } finally {
+      setSearchingClients(false);
     }
+  };
+
+  const openVehiclePicker = async (code = clientCode, q = '') => {
+    if (!code.trim()) {
+      appAlert(
+        t.common.error,
+        lang === 'fr'
+          ? 'Veuillez d’abord saisir ou sélectionner un code client.'
+          : 'Please enter or select a client code first.',
+      );
+      return;
+    }
+    setVehiclePickerOpen(true);
+    setSearchingVehicles(true);
+    try {
+      const res = await userSpaceService.fetchClientParkVehicles(code.trim(), q);
+      setVehicleResults(res.vehicles ?? []);
+    } catch (err) {
+      setVehicleResults([]);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.quotes.codeNotFound);
+    } finally {
+      setSearchingVehicles(false);
+    }
+  };
+
+  const formatQuoteShareText = (q: Quote) => {
+    const header = q.author?.quote_header || q.author?.quoteHeader;
+    const sender = header?.company_name || q.author?.company_name || q.author?.name || 'MboaAuto';
+    const clientName =
+      q.is_standalone
+        ? q.standalone_client_name || '-'
+        : q.client?.name || q.client?.company_name || '-';
+    const vehicle =
+      q.is_standalone
+        ? q.standalone_vehicle_label || '-'
+        : q.park_vehicle || q.parkVehicle
+          ? `${(q.park_vehicle || q.parkVehicle)!.brand_name} ${(q.park_vehicle || q.parkVehicle)!.model_name}`
+          : '-';
+    const remaining = Math.max(0, q.total_fcfa - (q.advance_paid_fcfa || 0));
+    const lines = (q.items ?? [])
+      .map(
+        (it) =>
+          `• ${it.designation} (x${it.quantity}) : ${formatFcfa((Number(it.quantity) || 0) * (Number(it.unit_price_fcfa) || 0))}`,
+      )
+      .join('\n');
+    return (
+      `${sender}\n` +
+      `${lang === 'fr' ? 'Devis' : 'Quote'} ${q.quote_number} — ${q.title}\n` +
+      `${lang === 'fr' ? 'Client' : 'Client'}: ${clientName}\n` +
+      `${lang === 'fr' ? 'Véhicule' : 'Vehicle'}: ${vehicle}\n` +
+      `---\n${lines}\n---\n` +
+      `Total: ${formatFcfa(q.total_fcfa)}` +
+      (q.advance_paid_fcfa > 0
+        ? `\n${t.quotes.advance}: ${formatFcfa(q.advance_paid_fcfa)} | ${t.quotes.remaining}: ${formatFcfa(remaining)}`
+        : '')
+    );
+  };
+
+  const handleShareQuoteNative = (q: Quote) => {
+    Share.share({ message: formatQuoteShareText(q) }).catch(() => {});
+  };
+
+  const handleShareQuoteWhatsApp = (q: Quote) => {
+    const text = formatQuoteShareText(q);
+    Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`).catch(() => {});
   };
 
   const draftTotal = items.reduce(
@@ -266,7 +360,7 @@ export function QuotesScreen({ navigation, route }: Props) {
           onPress={() => setScope('received')}
         >
           <Text style={[styles.tabText, scope === 'received' && styles.tabTextActive]}>
-            {t.quotes.received}
+            {t.quotes.received} ({receivedQuotes.length})
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -274,7 +368,7 @@ export function QuotesScreen({ navigation, route }: Props) {
           onPress={() => setScope('created')}
         >
           <Text style={[styles.tabText, scope === 'created' && styles.tabTextActive]}>
-            {t.quotes.created}
+            {t.quotes.created} ({createdQuotes.length})
           </Text>
         </TouchableOpacity>
       </View>
@@ -323,6 +417,15 @@ export function QuotesScreen({ navigation, route }: Props) {
                 <View style={styles.rowBetween}>
                   <Text style={styles.total}>{formatFcfa(item.total_fcfa)}</Text>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      style={styles.previewBtn}
+                      onPress={() => setPreviewQuote(item)}
+                    >
+                      <Eye size={14} color={colors.purple} />
+                      <Text style={styles.previewBtnText}>
+                        {lang === 'fr' ? 'Aperçu' : 'Preview'}
+                      </Text>
+                    </TouchableOpacity>
                     {scope === 'received' && item.status === 'pending_validation' && (
                       <TouchableOpacity
                         style={styles.validateBtn}
@@ -431,23 +534,40 @@ export function QuotesScreen({ navigation, route }: Props) {
 
               {!isStandalone ? (
                 <View style={{ gap: 8 }}>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={styles.codeRow}>
                     <TextInput
                       value={clientCode}
-                      onChangeText={setClientCode}
+                      onChangeText={(v) => {
+                        setClientCode(v);
+                        setLookupResult(null);
+                      }}
                       placeholder={t.quotes.clientCodePh}
                       placeholderTextColor={colors.muted}
                       style={[styles.input, { flex: 1 }]}
                     />
+                    <TouchableOpacity
+                      style={styles.lookupBtn}
+                      onPress={() => openClientPicker(clientQuery)}
+                    >
+                      <User size={16} color={colors.white} />
+                    </TouchableOpacity>
+                  </View>
+                  <View style={styles.codeRow}>
                     <TextInput
                       value={vehicleCode}
-                      onChangeText={setVehicleCode}
+                      onChangeText={(v) => {
+                        setVehicleCode(v);
+                        setLookupResult(null);
+                      }}
                       placeholder={t.quotes.vehicleCodePh}
                       placeholderTextColor={colors.muted}
                       style={[styles.input, { flex: 1 }]}
                     />
-                    <TouchableOpacity style={styles.lookupBtn} onPress={handleLookup}>
-                      <Search size={16} color={colors.white} />
+                    <TouchableOpacity
+                      style={styles.lookupBtn}
+                      onPress={() => openVehiclePicker(clientCode, vehicleQuery)}
+                    >
+                      <Car size={16} color={colors.white} />
                     </TouchableOpacity>
                   </View>
                   {!!lookupResult && <Text style={styles.lookupOk}>{lookupResult}</Text>}
@@ -739,6 +859,246 @@ export function QuotesScreen({ navigation, route }: Props) {
         onSelect={setWorkCategory}
         onClose={() => setCategoryPickerOpen(false)}
       />
+
+      {/* Client Picker Modal */}
+      <FormModal
+        visible={clientPickerOpen}
+        title={lang === 'fr' ? 'Sélectionner un client' : 'Select a client'}
+        onClose={() => setClientPickerOpen(false)}
+      >
+        <View style={styles.codeRow}>
+          <TextInput
+            value={clientQuery}
+            onChangeText={setClientQuery}
+            placeholder={lang === 'fr' ? 'Nom, code client, téléphone...' : 'Name, client code, phone...'}
+            placeholderTextColor={colors.muted}
+            style={[styles.input, { flex: 1 }]}
+          />
+          <TouchableOpacity
+            style={styles.lookupBtn}
+            onPress={() => openClientPicker(clientQuery)}
+          >
+            <Search size={16} color={colors.white} />
+          </TouchableOpacity>
+        </View>
+        {searchingClients ? (
+          <ActivityIndicator color={colors.orange} style={{ marginVertical: 16 }} />
+        ) : clientResults.length === 0 ? (
+          <Text style={styles.meta}>
+            {lang === 'fr' ? 'Aucun client trouvé.' : 'No clients found.'}
+          </Text>
+        ) : (
+          clientResults.map((c) => (
+            <TouchableOpacity
+              key={c.id}
+              style={styles.pickerRow}
+              onPress={() => {
+                setClientCode(c.client_code);
+                setVehicleCode('');
+                setLookupResult(`${c.company_name || c.name} (${c.client_code})`);
+                setClientPickerOpen(false);
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>{c.company_name || c.name}</Text>
+                <Text style={styles.meta}>
+                  {c.client_code}
+                  {c.phone ? ` • ${c.phone}` : ''}
+                  {c.city ? ` • ${c.city}` : ''}
+                </Text>
+              </View>
+              {typeof c.park_vehicles_count === 'number' && (
+                <Text style={styles.num}>{c.park_vehicles_count} véh.</Text>
+              )}
+            </TouchableOpacity>
+          ))
+        )}
+      </FormModal>
+
+      {/* Client Vehicle Picker Modal */}
+      <FormModal
+        visible={vehiclePickerOpen}
+        title={lang === 'fr' ? `Véhicules de ${clientCode}` : `Vehicles for ${clientCode}`}
+        onClose={() => setVehiclePickerOpen(false)}
+      >
+        <View style={styles.codeRow}>
+          <TextInput
+            value={vehicleQuery}
+            onChangeText={setVehicleQuery}
+            placeholder={lang === 'fr' ? 'Marque, modèle, immat., code...' : 'Make, model, plate, code...'}
+            placeholderTextColor={colors.muted}
+            style={[styles.input, { flex: 1 }]}
+          />
+          <TouchableOpacity
+            style={styles.lookupBtn}
+            onPress={() => openVehiclePicker(clientCode, vehicleQuery)}
+          >
+            <Search size={16} color={colors.white} />
+          </TouchableOpacity>
+        </View>
+        {searchingVehicles ? (
+          <ActivityIndicator color={colors.orange} style={{ marginVertical: 16 }} />
+        ) : vehicleResults.length === 0 ? (
+          <Text style={styles.meta}>
+            {lang === 'fr' ? 'Aucun véhicule trouvé pour ce client.' : 'No vehicles found for this client.'}
+          </Text>
+        ) : (
+          vehicleResults.map((v) => (
+            <TouchableOpacity
+              key={v.id}
+              style={styles.pickerRow}
+              onPress={() => {
+                setVehicleCode(v.vehicle_code);
+                setLookupResult(`${clientCode} • ${v.brand_name} ${v.model_name} (${v.vehicle_code})`);
+                setVehiclePickerOpen(false);
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>
+                  {v.brand_name} {v.model_name} {v.year ? `(${v.year})` : ''}
+                </Text>
+                <Text style={styles.meta}>
+                  {v.vehicle_code}
+                  {v.plate_number ? ` • ${v.plate_number}` : ''}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          ))
+        )}
+      </FormModal>
+
+      {/* Quote Preview Modal */}
+      <FormModal
+        visible={previewQuote !== null}
+        title={
+          previewQuote
+            ? `${lang === 'fr' ? 'Aperçu' : 'Preview'} • ${previewQuote.quote_number}`
+            : ''
+        }
+        onClose={() => setPreviewQuote(null)}
+      >
+        {previewQuote && (
+          <View style={{ gap: 12 }}>
+            {(() => {
+              const hdr = previewQuote.author?.quote_header || previewQuote.author?.quoteHeader;
+              const pv = previewQuote.park_vehicle || previewQuote.parkVehicle;
+              const remaining = Math.max(
+                0,
+                previewQuote.total_fcfa - (previewQuote.advance_paid_fcfa || 0),
+              );
+              return (
+                <>
+                  <View style={styles.previewHeaderBox}>
+                    {hdr?.logo_path ? (
+                      <Image
+                        source={{ uri: resolveMediaUrl(hdr.logo_path) }}
+                        style={styles.logoPreview}
+                      />
+                    ) : null}
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.title}>
+                        {hdr?.company_name ||
+                          previewQuote.author?.company_name ||
+                          previewQuote.author?.name ||
+                          'MboaAuto'}
+                      </Text>
+                      {!!hdr?.activity_label && (
+                        <Text style={styles.meta}>{hdr.activity_label}</Text>
+                      )}
+                      {!!(hdr?.phone || hdr?.city) && (
+                        <Text style={styles.meta}>
+                          {[hdr?.phone, hdr?.city].filter(Boolean).join(' • ')}
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+
+                  <View style={styles.previewMetaBox}>
+                    <Text style={styles.title}>{previewQuote.title}</Text>
+                    <Text style={styles.meta}>
+                      {getWorkCategoryLabel(previewQuote.work_category, lang)} •{' '}
+                      {formatDate(previewQuote.created_at, lang)}
+                    </Text>
+                    <Text style={styles.meta}>
+                      {lang === 'fr' ? 'Client' : 'Client'}:{' '}
+                      {previewQuote.is_standalone
+                        ? previewQuote.standalone_client_name || '-'
+                        : previewQuote.client?.company_name || previewQuote.client?.name || '-'}
+                    </Text>
+                    <Text style={styles.meta}>
+                      {lang === 'fr' ? 'Véhicule' : 'Vehicle'}:{' '}
+                      {previewQuote.is_standalone
+                        ? previewQuote.standalone_vehicle_label || '-'
+                        : pv
+                          ? `${pv.brand_name} ${pv.model_name}${pv.plate_number ? ` (${pv.plate_number})` : ''}`
+                          : '-'}
+                    </Text>
+                  </View>
+
+                  <View style={{ gap: 6 }}>
+                    {(previewQuote.items ?? []).map((it, i) => (
+                      <View key={it.id ?? i} style={styles.previewLine}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.previewLineTitle}>{it.designation}</Text>
+                          <Text style={styles.meta}>
+                            {it.item_type === 'part' ? t.quotes.part : t.quotes.labor} • x{it.quantity} ×{' '}
+                            {formatFcfa(it.unit_price_fcfa)}
+                          </Text>
+                        </View>
+                        <Text style={styles.num}>
+                          {formatFcfa(
+                            (Number(it.quantity) || 0) * (Number(it.unit_price_fcfa) || 0),
+                          )}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+
+                  <View style={styles.previewTotalsBox}>
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.meta}>Total</Text>
+                      <Text style={styles.total}>{formatFcfa(previewQuote.total_fcfa)}</Text>
+                    </View>
+                    {previewQuote.advance_paid_fcfa > 0 && (
+                      <>
+                        <View style={styles.rowBetween}>
+                          <Text style={styles.meta}>{t.quotes.advance}</Text>
+                          <Text style={styles.advanceText}>
+                            {formatFcfa(previewQuote.advance_paid_fcfa)}
+                          </Text>
+                        </View>
+                        <View style={styles.rowBetween}>
+                          <Text style={styles.meta}>{t.quotes.remaining}</Text>
+                          <Text style={styles.num}>{formatFcfa(remaining)}</Text>
+                        </View>
+                      </>
+                    )}
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <TouchableOpacity
+                      style={[styles.whatsappBtn, { flex: 1 }]}
+                      onPress={() => handleShareQuoteWhatsApp(previewQuote)}
+                    >
+                      <MessageCircle size={16} color={colors.white} />
+                      <Text style={styles.validateText}>WhatsApp</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6 }]}
+                      onPress={() => handleShareQuoteNative(previewQuote)}
+                    >
+                      <Share2 size={16} color={colors.white} />
+                      <Text style={styles.validateText}>
+                        {lang === 'fr' ? 'Partager' : 'Share'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              );
+            })()}
+          </View>
+        )}
+      </FormModal>
     </SafeAreaView>
   );
 }
@@ -809,6 +1169,67 @@ const createStyles = (COLORS: ThemePalette) => ({
     borderRadius: 8,
   },
   delBtn: { padding: 7, borderRadius: 8, backgroundColor: COLORS.redSoft },
+  previewBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 5,
+    backgroundColor: COLORS.purpleSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  previewBtnText: { color: COLORS.purple, fontSize: 12, fontWeight: '700' as const },
+  codeRow: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const },
+  pickerRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    backgroundColor: COLORS.inputBg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    padding: 12,
+    gap: 8,
+  },
+  previewHeaderBox: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 10,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  previewMetaBox: {
+    backgroundColor: COLORS.inputBg,
+    borderRadius: 10,
+    padding: 10,
+    gap: 3,
+  },
+  previewLine: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+    gap: 8,
+  },
+  previewLineTitle: { color: COLORS.text, fontSize: 13, fontWeight: '600' as const },
+  previewTotalsBox: {
+    backgroundColor: COLORS.inputBg,
+    borderRadius: 10,
+    padding: 10,
+    gap: 4,
+  },
+  whatsappBtn: {
+    backgroundColor: '#16A34A',
+    borderRadius: 12,
+    height: 46,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 6,
+  },
   validateText: { color: COLORS.white, fontSize: 12, fontWeight: '700' as const },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' as const },
   modalSheet: {

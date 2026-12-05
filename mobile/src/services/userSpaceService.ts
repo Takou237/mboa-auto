@@ -3,8 +3,12 @@ import type {
   Expense,
   GarageAppointment,
   GaragePartner,
+  Inquiry,
   InspectionRequest,
+  ParkClientOption,
   ParkVehicle,
+  ParkVehicleOption,
+  PublicParkHistoryPayload,
   Quote,
   QuoteHeader,
   QuoteItem,
@@ -63,6 +67,18 @@ export const userSpaceService = {
   lookupPark: (clientCode: string, vehicleCode: string) =>
     httpRequest<{ client_name: string; vehicle_label: string }>(
       `/park/lookup?client_code=${encodeURIComponent(clientCode)}&vehicle_code=${encodeURIComponent(vehicleCode)}`,
+    ),
+  fetchPublicParkHistory: (vehicleCode: string) =>
+    httpRequest<PublicParkHistoryPayload>(
+      `/park/public/${encodeURIComponent(vehicleCode)}`,
+    ),
+  searchParkClients: (q?: string) =>
+    httpRequest<{ clients: ParkClientOption[] }>(
+      `/park/clients${buildOptionalQuery({ q })}`,
+    ),
+  fetchClientParkVehicles: (clientCode: string, q?: string) =>
+    httpRequest<{ client: ParkClientOption | null; vehicles: ParkVehicleOption[] }>(
+      `/park/client-vehicles${buildOptionalQuery({ client_code: clientCode, q })}`,
     ),
 
   // Constats
@@ -139,6 +155,14 @@ export const userSpaceService = {
     httpRequest(`/notifications/${id}/read`, { method: 'POST' }),
   markAllNotificationsRead: () =>
     httpRequest('/notifications/read-all', { method: 'POST' }),
+
+  // Messages / Inquiries
+  fetchMyInquiries: () =>
+    httpRequest<{ inquiries: Inquiry[]; unread_count: number }>('/my-inquiries'),
+  markInquiryRead: (id: number) =>
+    httpRequest<{ inquiry: Inquiry; unread_count: number }>(`/my-inquiries/${id}/read`, {
+      method: 'POST',
+    }),
 
   // Conseils
   getAdvice: (category?: string, q?: string) =>

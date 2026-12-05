@@ -39,27 +39,59 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ---
 
 ## 5. QR Code Parc Auto & Historique public
-- [ ] **Service (`userSpaceService.ts`)** : Ajouter `fetchPublicParkHistory(vehicleCode)` (`GET /v1/park/public/{vehicleCode}`).
-- [ ] **Génération & Affichage QR Code (`ParkVehicleDetailScreen.tsx`)** : Afficher le QR Code unique du véhicule du parc (via `vehicle_code` / URL publique `/parc-auto/{vehicleCode}`) avec option de partage/téléchargement.
-- [ ] **Vue Historique scannable (`ParkVehiclePublicScreen.tsx`)** : Créer l'écran affichant les infos du véhicule, le propriétaire, les devis validés, travaux effectués, pièces remplacées et constats (accessible via le bouton « Voir l'historique public » ou deep link).
+- [x] **Service (`userSpaceService.ts`)** : Ajouter `fetchPublicParkHistory(vehicleCode)` (`GET /v1/park/public/{vehicleCode}`).
+- [x] **Génération & Affichage QR Code (`ParkVehicleDetailScreen.tsx`)** : Afficher le QR Code unique du véhicule du parc (via `vehicle_code` / URL publique `/parc-auto/{vehicleCode}`) avec option de partage/téléchargement.
+- [x] **Vue Historique scannable (`ParkVehiclePublicScreen.tsx`)** : Créer l'écran affichant les infos du véhicule, le propriétaire, les devis validés, travaux effectués, pièces remplacées et constats (accessible via le bouton « Voir l'historique public » ou deep link).
 
 ---
 
 ## 6. Devis UX : Code client / Code auto, Aperçu & Compteurs
-- [ ] **Service (`userSpaceService.ts`)** : Ajouter `searchParkClients(q)` (`GET /v1/park/clients`) et `fetchClientParkVehicles(clientCode, q)` (`GET /v1/park/client-vehicles`).
-- [ ] **Code client & Code auto sur 2 lignes (`QuotesScreen.tsx`)** : Disposer **Code client** et **Code auto** sur 2 lignes distinctes avec un bouton de recherche ouvrant une modale de sélection des clients ou des véhicules habituels du client pour pré-remplir directement.
-- [ ] **Aperçu avant impression / partage WhatsApp (`QuotesScreen.tsx`)** : Ajouter une modale **Aperçu** fidèle du devis / facture avant d'exporter ou partager sur WhatsApp.
-- [ ] **Compteurs chiffrés (`QuotesScreen.tsx`)** : Afficher le nombre de **devis créés** et de **devis reçus**.
+- [x] **Service (`userSpaceService.ts`)** : Ajouter `searchParkClients(q)` (`GET /v1/park/clients`) et `fetchClientParkVehicles(clientCode, q)` (`GET /v1/park/client-vehicles`).
+- [x] **Code client & Code auto sur 2 lignes (`QuotesScreen.tsx`)** : Disposer **Code client** et **Code auto** sur 2 lignes distinctes avec un bouton de recherche ouvrant une modale de sélection des clients ou des véhicules habituels du client pour pré-remplir directement.
+- [x] **Aperçu avant impression / partage WhatsApp (`QuotesScreen.tsx`)** : Ajouter une modale **Aperçu** fidèle du devis / facture avant d'exporter ou partager sur WhatsApp.
+- [x] **Compteurs chiffrés (`QuotesScreen.tsx`)** : Afficher le nombre de **devis créés** et de **devis reçus**.
 
 ---
 
 ## 7. Compteur rouge Notifications & Messages non lus
-- [ ] **Service (`userSpaceService.ts`)** : Mettre à jour `fetchMyInquiries()` pour récupérer `unread_count` et ajouter `markInquiryRead(id)` (`POST /v1/my-inquiries/{inquiry}/read`).
-- [ ] **Messages (`InquiriesScreen.tsx` & `AccountScreen.tsx`)** : Afficher le badge compteur rouge des messages non lus sur l'entrée **Messages** dans `AccountScreen` (et/ou onglet) et décrémenter le compteur au clic sur un message dans `InquiriesScreen`.
-- [ ] **Notifications (`NotificationsProvider.tsx` & `NotificationsScreen.tsx`)** : Vérifier la synchronisation du compteur rouge sur la cloche avec les nouvelles alertes intelligentes (recherches enregistrées >= 50%) et décrémentation au clic.
+- [x] **Service (`userSpaceService.ts`)** : Mettre à jour `fetchMyInquiries()` pour récupérer `unread_count` et ajouter `markInquiryRead(id)` (`POST /v1/my-inquiries/{inquiry}/read`).
+- [x] **Messages (`InquiriesScreen.tsx` & `AccountScreen.tsx`)** : Afficher le badge compteur rouge des messages non lus sur l'entrée **Messages** dans `AccountScreen` (et/ou onglet) et décrémenter le compteur au clic sur un message dans `InquiriesScreen`.
+- [x] **Notifications (`NotificationsProvider.tsx` & `NotificationsScreen.tsx`)** : Vérifier la synchronisation du compteur rouge sur la cloche avec les nouvelles alertes intelligentes (recherches enregistrées >= 50%) et décrémentation au clic.
 
 ---
 
 ## 8. Traductions & Tests
-- [ ] **i18n (`src/i18n/translations.ts`)** : Ajouter toutes les clés FR / EN pour les nouvelles fonctionnalités.
-- [ ] **Vérification** : Lancer `npx tsc --noEmit` et les tests Jest (`npm test`) après chaque lot.
+- [x] **i18n (`src/i18n/translations.ts`)** : Ajouter toutes les clés FR / EN pour les nouvelles fonctionnalités.
+- [x] **Vérification** : Lancer `npx tsc --noEmit` et les tests Jest (`npm test`) après chaque lot.
+
+---
+
+## 9. Synchronisation Web → Mobile : Marques, Modèles & Articles (`modif.pdf` + demande utilisateur)
+- [ ] **Marques & Modèles complets (`MetaProvider.tsx`, `MakeModelModal.tsx`, Backend/Seeders)** : S'assurer que toutes les marques et modèles du web (voiture, moto, utilitaire, engins lourds : Caterpillar, chariot, tracteur, etc.) sont bien présents et remontés sans filtrage/troncature sur mobile.
+- [ ] **Articles / Conseils complets (`AdviceScreen.tsx` / `/advice`)** : S'assurer que tous les articles présents sur le web sont affichés et synchronisés sur mobile.
+
+---
+
+## 10. Retours `modif.pdf` — Accueil & Navigation (onglets)
+- [ ] **Liste infinie sur l'accueil (`HomeScreen.tsx`)** : Réactiver et paginer en liste infinie les véhicules (à vendre / à louer) après la section « Types de véhicules » (et/ou onglet dédié).
+- [ ] **Refonte des onglets du bas (`AppNavigator.tsx` & `AccountScreen.tsx`)** :
+  - [ ] Renommer **Accueil** en **Auto** (dédié aux véhicules).
+  - [ ] Remplacer l'onglet **Favoris** par **Pièces** (dédié aux pièces détachées, avec recherche/catalogue comme la page Auto) et déplacer **Favoris** dans **Mon Compte** (`AccountScreen.tsx`).
+  - [ ] Renommer l'onglet **Vendre** en **Vendre / Louer**.
+
+---
+
+## 11. Retours `modif.pdf` — Mon Parc, Travaux, Devis & Factures
+- [ ] **Mon Parc — Sélecteur Marque & Modèle (`ParkScreen.tsx`)** : Remplacer les champs texte libre Marque / Modèle lors de l'ajout d'un véhicule au parc par des sélecteurs depuis la liste des marques/modèles (`MakeModelModal` / `MetaProvider`).
+- [ ] **Devis — Saisie Quantité (`QuotesScreen.tsx`)** : Permettre de vider le champ quantité et saisir librement au clavier numérique sans forcer le retour immédiat à `1`.
+- [ ] **Devis validés → Travaux (`QuotesScreen.tsx` & `WorksScreen.tsx`)** : Ajouter un filtre/onglet « Validés » sur les devis et permettre de démarrer un travail directement à partir d'un devis validé (en plus de la création simple).
+- [ ] **Travaux — Sélecteur de statut & Dates (`WorksScreen.tsx`)** : Remplacer/clarifier le changement de statut par un `Select` explicite (**Planifié** / **En cours** / **Terminé**) et afficher/éditer les dates de début (`started_at`) et de fin (`completed_at`).
+- [ ] **Parc : Retirer « Conseils » & Ajouter « Factures » (`AccountScreen.tsx` + `InvoicesScreen.tsx`)** :
+  - [ ] Retirer **Conseils & Code de la route** de l'espace gestion Parc dans `AccountScreen.tsx`.
+  - [ ] Ajouter l'espace **Factures** permettant de créer une facture directement (moyens de paiement, lignes, client/véhicule, aperçu avant impression / partage WhatsApp).
+
+---
+
+## 12. Retours `modif.pdf` — Contact WhatsApp & Recherches enregistrées
+- [ ] **Contact WhatsApp (`VehicleDetailScreen.tsx` & `SparePartDetailScreen.tsx`)** : Vérifier et corriger le formatage du numéro WhatsApp (ajout indicatif `237` si numéro camerounais local, gestion erreur si absent).
+- [ ] **Recherches enregistrées (`DetailedSearchScreen.tsx` / `AccountScreen.tsx`)** : Vérifier l'enregistrement d'une recherche sur mobile et l'affichage des alertes automatiques lors d'un match >= 50%.

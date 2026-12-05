@@ -4,6 +4,8 @@ import { useAuth } from './AuthProvider';
 
 interface NotificationsContextValue {
   unreadCount: number;
+  unreadInquiriesCount: number;
+  setUnreadInquiriesCount: (count: number) => void;
   refreshNotifications: () => Promise<void>;
 }
 
@@ -12,15 +14,25 @@ const NotificationsContext = createContext<NotificationsContextValue | undefined
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadInquiriesCount, setUnreadInquiriesCount] = useState(0);
 
   const refreshNotifications = useCallback(async () => {
     if (!token) {
       setUnreadCount(0);
+      setUnreadInquiriesCount(0);
       return;
     }
     try {
-      const res = await userSpaceService.getNotifications();
-      setUnreadCount(res.unread_count ?? 0);
+      const [notifRes, inqRes] = await Promise.allSettled([
+        userSpaceService.getNotifications(),
+        userSpaceService.fetchMyInquiries(),
+      ]);
+      if (notifRes.status === 'fulfilled') {
+        setUnreadCount(notifRes.value.unread_count ?? 0);
+      }
+      if (inqRes.status === 'fulfilled') {
+        setUnreadInquiriesCount(inqRes.value.unread_count ?? 0);
+      }
     } catch {
       // ignore
     }
@@ -31,8 +43,13 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   }, [refreshNotifications]);
 
   const value = useMemo(
-    () => ({ unreadCount, refreshNotifications }),
-    [unreadCount, refreshNotifications],
+    () => ({
+      unreadCount,
+      unreadInquiriesCount,
+      setUnreadInquiriesCount,
+      refreshNotifications,
+    }),
+    [unreadCount, unreadInquiriesCount, refreshNotifications],
   );
 
   return (

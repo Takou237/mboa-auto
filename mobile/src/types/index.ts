@@ -193,6 +193,7 @@ export interface Inquiry {
   sender_name: string;
   sender_phone: string;
   message: string;
+  read_at?: string | null;
   created_at: string;
   vehicle?: {
     id: number;
@@ -229,6 +230,44 @@ export interface ParkVehicle {
   expenses_count?: number;
 }
 
+export interface PublicParkVehicle {
+  id: number;
+  vehicle_code: string;
+  brand_name: string;
+  model_name: string;
+  plate_number: string | null;
+  year: number | null;
+  mileage_km: number;
+  fuel_type: string;
+  transmission: string;
+  color: string | null;
+  photo_path: string | null;
+  insurance_expires_at: string | null;
+  technical_visit_expires_at: string | null;
+  vignette_expires_at: string | null;
+  next_oil_change_date: string | null;
+  next_oil_change_km: number | null;
+  owner: {
+    name: string;
+    city: string | null;
+    account_type: string;
+    is_verified: boolean;
+  } | null;
+}
+
+export interface PublicParkHistoryPayload {
+  vehicle: PublicParkVehicle;
+  validated_quotes: Quote[];
+  work_orders: WorkOrder[];
+  replaced_parts: QuoteItem[];
+  constats: VehicleConstat[];
+  summary: {
+    interventions_count: number;
+    replaced_parts_count: number;
+    constats_count: number;
+  };
+}
+
 export interface VehicleConstat {
   id: number;
   park_vehicle_id: number | null;
@@ -246,6 +285,27 @@ export interface VehicleConstat {
     name: string;
     company_name?: string | null;
   };
+}
+
+export interface ParkClientOption {
+  id: number;
+  name: string;
+  company_name: string | null;
+  client_code: string;
+  phone: string | null;
+  city?: string | null;
+  park_vehicles_count?: number;
+}
+
+export interface ParkVehicleOption {
+  id: number;
+  vehicle_code: string;
+  brand_name: string;
+  model_name: string;
+  plate_number: string | null;
+  year: number | null;
+  mileage_km: number;
+  fuel_type: string;
 }
 
 export interface QuoteHeader {

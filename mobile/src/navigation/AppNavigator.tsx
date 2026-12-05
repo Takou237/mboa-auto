@@ -20,6 +20,7 @@ import { MyVehiclesScreen } from '../screens/MyVehiclesScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { ParkScreen } from '../screens/ParkScreen';
 import { ParkVehicleDetailScreen } from '../screens/ParkVehicleDetailScreen';
+import { ParkVehiclePublicScreen } from '../screens/ParkVehiclePublicScreen';
 import { QuotesScreen } from '../screens/QuotesScreen';
 import { SearchResultsScreen } from '../screens/SearchResultsScreen';
 import { SellVehicleScreen } from '../screens/SellVehicleScreen';
@@ -135,6 +136,7 @@ export function AppNavigator() {
         <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} />
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="ParkVehicleDetail" component={ParkVehicleDetailScreen} />
+        <Stack.Screen name="ParkVehiclePublic" component={ParkVehiclePublicScreen} />
         <Stack.Screen name="Quotes" component={QuotesScreen} />
         <Stack.Screen name="Works" component={WorksScreen} />
         <Stack.Screen name="Expenses" component={ExpensesScreen} />

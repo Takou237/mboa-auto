@@ -37,6 +37,7 @@ export type RootStackParamList = {
   VehicleDetail: { vehicleId: number };
   Login: { initialMode?: 'login' | 'register' } | undefined;
   ParkVehicleDetail: { parkVehicleId: number };
+  ParkVehiclePublic: { vehicleCode: string };
   Quotes: { initialScope?: 'created' | 'received' } | undefined;
   Works: undefined;
   Expenses: undefined;

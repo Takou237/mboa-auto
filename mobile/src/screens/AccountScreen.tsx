@@ -54,7 +54,7 @@ export function AccountScreen() {
   const { user, token, setUser, logout } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const { meta } = useMeta();
-  const { unreadCount } = useNotifications();
+  const { unreadCount, unreadInquiriesCount } = useNotifications();
   const { themeMode, setThemeMode, colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
@@ -263,6 +263,7 @@ export function AccountScreen() {
               <MenuRow
                 icon={Mail}
                 label={t.account.myInquiries}
+                badge={unreadInquiriesCount > 0 ? String(unreadInquiriesCount) : undefined}
                 onPress={() => navigation.navigate('Inquiries')}
               />
               <MenuRow
