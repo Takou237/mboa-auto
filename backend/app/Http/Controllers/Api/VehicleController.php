@@ -117,6 +117,9 @@ class VehicleController extends Controller
             }
         }
 
+        if ($request->filled('user_id')) {
+            $query->where('user_id', (int) $request->input('user_id'));
+        }
         if ($request->filled('vehicle_type')) {
             $query->where('vehicle_type', $request->string('vehicle_type'));
         }

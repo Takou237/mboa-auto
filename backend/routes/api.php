@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\QuoteHeaderController;
 use App\Http\Controllers\Api\SavedSearchController;
 use App\Http\Controllers\Api\SiteConfigController;
+use App\Http\Controllers\Api\SellerController;
 use App\Http\Controllers\Api\SparePartController;
 use App\Http\Controllers\Api\VehicleController;
 use App\Http\Controllers\Api\WorkOrderController;
@@ -32,6 +33,8 @@ Route::prefix('v1')->group(function () {
     Route::get('/vehicles/{vehicle}', [VehicleController::class, 'show']);
     Route::post('/vehicles/{vehicle}/inquiries', [InquiryController::class, 'store']);
     Route::get('/garages', [GarageController::class, 'index']);
+    Route::get('/garages/{user}', [GarageController::class, 'show']);
+    Route::get('/sellers/{user}', [SellerController::class, 'show']);
     Route::get('/park/public/{vehicleCode}', [ParkVehicleController::class, 'publicHistory']);
 
     // Pièces détachées (public)
