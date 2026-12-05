@@ -14,12 +14,12 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ---
 
 ## 2. Engins lourds, Années dès 1900, Visite technique & Recherche modèles
-- [ ] **Types & Meta** : Ajouter `heavy_machinery_body_types` dans `MetaProvider.tsx` et `src/types/index.ts` + support `fuel_type: 'autre'` et `transmission: 'semi_automatique'`.
-- [ ] **Accueil & Recherche** : Ajouter la catégorie **Engins lourds** dans `HomeScreen.tsx` et les filtres de `DetailedSearchScreen.tsx` / `MoreFiltersModal.tsx`.
-- [ ] **Formulaire dynamique (`SellVehicleScreen.tsx` / `SellStepForms.tsx`)** : Adapter le formulaire selon le type choisi (**Voiture**, **Moto**, **Engin lourd**).
-- [ ] **Années jusqu'à 1900** : Étendre le sélecteur d'année de l'année en cours jusqu'à **1900** dans la recherche et la création d'annonce.
-- [ ] **Visite technique (1 à 12)** : Remplacer le champ libre du mois de visite technique par un sélecteur de **1 à 12** (Janvier à Décembre) dans `SellVehicleScreen.tsx`.
-- [ ] **Autocomplete / Recherche modèles** : S'assurer que `MakeModelModal.tsx` charge tous les modèles de la marque sélectionnée avec recherche/filtrage instantané.
+- [x] **Types & Meta** : Ajouter `heavy_machinery_body_types` dans `MetaProvider.tsx` et `src/types/index.ts` + support `fuel_type: 'autre'` et `transmission: 'semi_automatique'`.
+- [x] **Accueil & Recherche** : Ajouter la catégorie **Engins lourds** dans `HomeScreen.tsx` et les filtres de `DetailedSearchScreen.tsx` / `MoreFiltersModal.tsx`.
+- [x] **Formulaire dynamique (`SellVehicleScreen.tsx` / `SellStepForms.tsx`)** : Adapter le formulaire selon le type choisi (**Voiture**, **Moto**, **Engin lourd**).
+- [x] **Années jusqu'à 1900** : Étendre le sélecteur d'année de l'année en cours jusqu'à **1900** dans la recherche et la création d'annonce.
+- [x] **Visite technique (1 à 12)** : Remplacer le champ libre du mois de visite technique par un sélecteur de **1 à 12** (Janvier à Décembre) dans `SellVehicleScreen.tsx`.
+- [x] **Autocomplete / Recherche modèles** : S'assurer que `MakeModelModal.tsx` charge tous les modèles de la marque sélectionnée avec recherche/filtrage instantané.
 
 ---
 

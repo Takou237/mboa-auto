@@ -42,11 +42,13 @@ import {
 } from '../../data/vehicleEquipmentCatalog';
 import {
   CAMPER_BODY_TYPES,
+  HEAVY_MACHINERY_BODY_TYPES,
   MOTO_BODY_TYPES,
   formatFcfa,
   getBodyTypeLabel,
   getFuelLabel,
   getTransmissionLabel,
+  getYearOptions,
 } from '../../lib/format';
 import { resolveMediaUrl } from '../../lib/config';
 import type { PickedPhoto } from '../../lib/mediaPicker';
@@ -216,7 +218,9 @@ export function Step1VehicleDataForm({
 }: SharedStepProps & { meta: MetaFilters | null }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [picker, setPicker] = useState<'brand' | 'model' | 'body' | 'year' | 'month' | null>(null);
+  const [picker, setPicker] = useState<
+    'brand' | 'model' | 'body' | 'year' | 'month' | 'huMonth' | null
+  >(null);
 
   const filteredBrands = useMemo(
     () =>
@@ -243,6 +247,9 @@ export function Step1VehicleDataForm({
     }
     if (draft.vehicleType === 'camper') {
       return CAMPER_BODY_TYPES.map((c) => ({ value: c.value, label: c.fr }));
+    }
+    if (draft.vehicleType === 'heavy_machinery') {
+      return HEAVY_MACHINERY_BODY_TYPES.map((h) => ({ value: h.value, label: h.fr }));
     }
     return [
       { value: 'berline', label: 'Berline' },
@@ -280,12 +287,17 @@ export function Step1VehicleDataForm({
       return { title: 'Carrosserie', searchable: true, options: bodyOptions };
     }
     if (picker === 'year') {
-      const yrs: SelectOption[] = [];
-      for (let y = 2026; y >= 1985; y -= 1) yrs.push({ value: String(y), label: String(y) });
-      return { title: 'Année', searchable: false, options: yrs };
+      const yrs: SelectOption[] = getYearOptions(new Date().getFullYear() + 1, 1900).map((y) => ({
+        value: String(y),
+        label: String(y),
+      }));
+      return { title: 'Année', searchable: true, options: yrs };
     }
     if (picker === 'month') {
       return { title: 'Mois', searchable: false, options: MONTHS_FR };
+    }
+    if (picker === 'huMonth') {
+      return { title: 'Visite technique (Mois)', searchable: false, options: MONTHS_FR };
     }
     return { title: '', options: [], searchable: false };
   }, [picker, filteredBrands, models, bodyOptions]);
@@ -326,6 +338,7 @@ export function Step1VehicleDataForm({
               { value: 'moto', label: 'Moto' },
               { value: 'utility', label: 'Utilitaire' },
               { value: 'camper', label: 'Camping-car' },
+              { value: 'heavy_machinery', label: 'Engin lourd' },
             ]}
             onChange={(val) => {
               if (!val) return;
@@ -346,7 +359,9 @@ export function Step1VehicleDataForm({
                         ? 'utilitaire'
                         : nextType === 'camper'
                           ? 'camper_van'
-                          : 'berline',
+                          : nextType === 'heavy_machinery'
+                            ? 'pelle'
+                            : 'berline',
               }));
             }}
           />
@@ -417,7 +432,7 @@ export function Step1VehicleDataForm({
             />
           </View>
 
-          {draft.vehicleType !== 'moto' && (
+          {draft.vehicleType !== 'moto' && draft.vehicleType !== 'heavy_machinery' && (
             <>
               <PillSelector
                 label="Nombre de portes"
@@ -670,17 +685,17 @@ export function Step1VehicleDataForm({
           />
 
           <View style={styles.row2}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.label}>Visite technique (Mois)</Text>
-              <TextInput
-                style={styles.input}
-                keyboardType="numeric"
-                value={draft.huMonth}
-                onChangeText={(v) => setDraft((p) => ({ ...p, huMonth: v.replace(/\D/g, '') }))}
-                placeholder="MM"
-                placeholderTextColor={colors.muted}
-              />
-            </View>
+            <TouchableOpacity style={styles.selectBox} onPress={() => setPicker('huMonth')}>
+              <Text style={styles.selectLabel}>Visite technique (Mois)</Text>
+              <View style={styles.selectValueRow}>
+                <Text style={styles.selectValue}>
+                  {draft.huMonth
+                    ? `${draft.huMonth} — ${MONTHS_FR.find((m) => m.value === draft.huMonth)?.label || ''}`
+                    : 'Choisir (1–12)'}
+                </Text>
+                <ChevronDown size={16} color={colors.muted} />
+              </View>
+            </TouchableOpacity>
             <View style={{ flex: 1 }}>
               <Text style={styles.label}>Visite technique (Année)</Text>
               <TextInput
@@ -712,7 +727,9 @@ export function Step1VehicleDataForm({
                 ? draft.bodyType
                 : picker === 'year'
                   ? draft.year
-                  : draft.month
+                  : picker === 'huMonth'
+                    ? draft.huMonth
+                    : draft.month
         }
         onSelect={(val) => {
           const label = pickerConfig.options.find((o) => o.value === val)?.label ?? '';
@@ -737,6 +754,8 @@ export function Step1VehicleDataForm({
             setDraft((p) => ({ ...p, year: val }));
           } else if (picker === 'month') {
             setDraft((p) => ({ ...p, month: val }));
+          } else if (picker === 'huMonth') {
+            setDraft((p) => ({ ...p, huMonth: val }));
           }
         }}
         onClose={() => setPicker(null)}

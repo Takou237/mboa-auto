@@ -74,6 +74,7 @@ export function buildActiveFilterChips(
       moto: t.home.motos,
       utility: t.home.utilities,
       camper: t.home.campers,
+      heavy_machinery: lang === 'fr' ? 'Engins lourds' : 'Heavy machinery',
     };
     chips.push({
       key: 'vehicle_type',
@@ -164,6 +165,7 @@ export function buildActiveFilterChips(
       .map((val) => {
         const body =
           meta?.body_types?.find((b) => b.value === val) ??
+          meta?.heavy_machinery_body_types?.find((b) => b.value === val) ??
           meta?.moto_body_types?.find((b) => b.value === val) ??
           meta?.camper_body_types?.find((b) => b.value === val);
         return body

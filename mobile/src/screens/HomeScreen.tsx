@@ -100,8 +100,13 @@ export function HomeScreen() {
         { key: 'pickup', label: t.home.pickups, icon: Truck },
         { key: 'moto', label: t.home.motos, icon: Bike },
         { key: 'utility', label: t.home.utilities, icon: Truck },
+        {
+          key: 'heavy_machinery',
+          label: lang === 'fr' ? 'Engins lourds' : 'Heavy machinery',
+          icon: Truck,
+        },
       ] as const,
-    [t],
+    [t, lang],
   );
 
   const priceOptions = useMemo(
@@ -118,7 +123,9 @@ export function HomeScreen() {
 
   const [keyword, setKeyword] = useState('');
   const [listingType, setListingType] = useState<'' | 'sale' | 'rent'>('');
-  const [vehicleType, setVehicleType] = useState<'car' | 'pickup' | 'moto' | 'utility'>('car');
+  const [vehicleType, setVehicleType] = useState<
+    'car' | 'pickup' | 'moto' | 'utility' | 'heavy_machinery'
+  >('car');
   const [brandId, setBrandId] = useState('');
   const [modelId, setModelId] = useState('');
   const [priceMax, setPriceMax] = useState('');
@@ -417,6 +424,18 @@ export function HomeScreen() {
             ? ['Citadine', '≤ 6M FCFA', 'Économique']
             : ['City car', '≤ 6M FCFA', 'Fuel saver'],
         filters: { body_type: 'citadine', price_max: '6000000' } as VehicleSearchFilters,
+      },
+      {
+        key: 'heavy_machinery',
+        title: lang === 'fr' ? 'Engins lourds' : 'Heavy machinery',
+        accent: '#1D2B53',
+        image:
+          'https://images.unsplash.com/photo-1581094288338-2314dddb7ece?auto=format&fit=crop&w=600&q=75',
+        pills:
+          lang === 'fr'
+            ? ['Pelles', 'Bulldozers', 'Grues & chantier']
+            : ['Excavators', 'Bulldozers', 'Cranes'],
+        filters: { vehicle_type: 'heavy_machinery' } as VehicleSearchFilters,
       },
     ],
     [t, lang],

@@ -147,6 +147,30 @@ export const CAMPER_BODY_TYPES: { value: string; fr: string; en: string }[] = [
   { value: 'other_camper', fr: 'Autre type', en: 'Other vehicle type' },
 ];
 
+export const HEAVY_MACHINERY_BODY_TYPES: { value: string; fr: string; en: string }[] = [
+  { value: 'pelle', fr: 'Pelle mécanique / Excavateur', en: 'Excavator' },
+  { value: 'bulldozer', fr: 'Bulldozer', en: 'Bulldozer' },
+  { value: 'chargeuse', fr: 'Chargeuse sur pneus', en: 'Wheel loader' },
+  { value: 'grue', fr: 'Grue mobile / Télescopique', en: 'Mobile crane' },
+  { value: 'compacteur', fr: 'Compacteur / Rouleau', en: 'Compactor / Roller' },
+  { value: 'niveleuse', fr: 'Niveleuse (Grader)', en: 'Motor grader' },
+  { value: 'chariot_elevateur', fr: 'Chariot élévateur', en: 'Forklift' },
+  { value: 'trancheuse', fr: 'Trancheuse', en: 'Trencher' },
+  { value: 'foreuse', fr: 'Foreuse', en: 'Drilling rig' },
+  { value: 'engin_autre', fr: 'Autre engin lourd', en: 'Other heavy machinery' },
+];
+
+export function getYearOptions(
+  maxYear: number = new Date().getFullYear() + 1,
+  minYear: number = 1900,
+): number[] {
+  const years: number[] = [];
+  for (let y = maxYear; y >= minYear; y -= 1) {
+    years.push(y);
+  }
+  return years;
+}
+
 export function getBodyTypeLabel(bodyType: string, lang: Lang): string {
   const map: Record<string, { fr: string; en: string }> = {
     suv: { fr: 'SUV / 4x4', en: 'SUV / 4x4' },
@@ -165,6 +189,8 @@ export function getBodyTypeLabel(bodyType: string, lang: Lang): string {
   if (motoMatch) return motoMatch[lang];
   const camperMatch = CAMPER_BODY_TYPES.find((c) => c.value === bodyType);
   if (camperMatch) return camperMatch[lang];
+  const heavyMatch = HEAVY_MACHINERY_BODY_TYPES.find((h) => h.value === bodyType);
+  if (heavyMatch) return heavyMatch[lang];
   return bodyType;
 }
 

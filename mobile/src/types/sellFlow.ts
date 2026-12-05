@@ -3,7 +3,7 @@ export interface SellDraftData {
   parkVehicleId?: string;
   sellerType: 'particulier' | 'commercial';
   listingType: 'sale' | 'rent';
-  vehicleType: 'car' | 'pickup' | 'moto' | 'utility' | 'camper';
+  vehicleType: 'car' | 'pickup' | 'moto' | 'utility' | 'camper' | 'heavy_machinery';
   brandId: string;
   brandName: string;
   carModelId: string;
