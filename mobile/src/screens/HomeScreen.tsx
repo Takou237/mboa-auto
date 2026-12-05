@@ -145,6 +145,7 @@ export function HomeScreen() {
   const [feedFilter, setFeedFilter] = useState<'all' | 'sale' | 'rent' | 'parts'>('all');
   const [feedPage, setFeedPage] = useState(1);
   const [feedHasMore, setFeedHasMore] = useState(true);
+  const [feedLoading, setFeedLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -188,6 +189,37 @@ export function HomeScreen() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+    }
+  }, []);
+
+  const handleSelectFeedFilter = useCallback(async (next: 'all' | 'sale' | 'rent' | 'parts') => {
+    setFeedFilter(next);
+    setFeedPage(1);
+    setFeedHasMore(true);
+    if (next === 'parts') {
+      setFeedLoading(true);
+      try {
+        const res = await sparePartService.search({}, 1, 10);
+        setRecentParts(res.data ?? []);
+        setFeedHasMore((res.current_page ?? 1) < (res.last_page ?? 1));
+      } catch {
+        // ignore
+      } finally {
+        setFeedLoading(false);
+      }
+      return;
+    }
+    setFeedLoading(true);
+    try {
+      const filters: VehicleSearchFilters =
+        next === 'sale' || next === 'rent' ? { listing_type: next } : {};
+      const res = await vehicleService.search(filters, 1, 10);
+      setRecentVehicles(res.data ?? []);
+      setFeedHasMore((res.current_page ?? 1) < (res.last_page ?? 1));
+    } catch {
+      // ignore
+    } finally {
+      setFeedLoading(false);
     }
   }, []);
 
@@ -1011,11 +1043,7 @@ export function HomeScreen() {
                   <TouchableOpacity
                     key={pill.key}
                     style={[styles.typeTab, active && styles.typeTabActive]}
-                    onPress={() => {
-                      setFeedFilter(pill.key);
-                      setFeedPage(1);
-                      setFeedHasMore(true);
-                    }}
+                    onPress={() => handleSelectFeedFilter(pill.key)}
                   >
                     <Text style={[styles.typeTabText, active && styles.typeTabTextActive]}>
                       {pill.label}
@@ -1025,7 +1053,7 @@ export function HomeScreen() {
               })}
             </ScrollView>
 
-            {loading ? (
+            {loading || feedLoading ? (
               <ActivityIndicator color={colors.orange} style={{ marginVertical: 24 }} />
             ) : feedFilter === 'parts' ? (
               <View style={{ paddingHorizontal: 14, gap: 10 }}>

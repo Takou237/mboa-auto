@@ -137,6 +137,63 @@ export function SearchResultsScreen({ navigation, route }: Props) {
         }
       />
 
+      {/* Listing Type Strip: Tous / À vendre / À louer */}
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: 8,
+          paddingHorizontal: 14,
+          paddingVertical: 8,
+          backgroundColor: colors.card,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+        }}
+      >
+        {(
+          [
+            { key: '', label: lang === 'fr' ? 'Tous' : 'All' },
+            { key: 'sale', label: lang === 'fr' ? 'À vendre' : 'For sale' },
+            { key: 'rent', label: lang === 'fr' ? 'À louer' : 'For rent' },
+          ] as const
+        ).map((opt) => {
+          const active = (filters.listing_type ?? '') === opt.key;
+          return (
+            <TouchableOpacity
+              key={opt.key || 'all'}
+              style={{
+                flex: 1,
+                paddingVertical: 7,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: active ? colors.orange : colors.border,
+                backgroundColor: active ? colors.orangeSoft : colors.inputBg,
+                alignItems: 'center',
+              }}
+              onPress={() =>
+                setFilters((prev) => {
+                  if (!opt.key) {
+                    const next = { ...prev };
+                    delete next.listing_type;
+                    return next;
+                  }
+                  return { ...prev, listing_type: opt.key };
+                })
+              }
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '700',
+                  color: active ? colors.orange : colors.textSecondary,
+                }}
+              >
+                {opt.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
       {/* Action Bar: Filtres + Tri + Enregistrer */}
       <View style={styles.actionBar}>
         <TouchableOpacity

@@ -121,7 +121,15 @@ class VehicleController extends Controller
             $query->where('vehicle_type', $request->string('vehicle_type'));
         }
         if ($request->filled('listing_type')) {
-            $query->where('listing_type', $request->string('listing_type'));
+            $listingType = $request->string('listing_type')->toString();
+            if ($listingType === 'sale') {
+                $query->where(function ($q) {
+                    $q->where('listing_type', 'sale')
+                        ->orWhereNull('listing_type');
+                });
+            } else {
+                $query->where('listing_type', $listingType);
+            }
         }
         if ($request->filled('brand_id')) {
             $query->where('brand_id', (int) $request->input('brand_id'));
