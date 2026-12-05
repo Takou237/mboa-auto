@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  ChevronRight,
   MapPin,
   MessageCircle,
   Phone,
@@ -208,13 +209,40 @@ export function SparePartDetailScreen() {
         ) : null}
 
         <View style={styles.card}>
-          <View style={styles.sellerRow}>
+          <TouchableOpacity
+            style={styles.sellerRow}
+            activeOpacity={0.75}
+            onPress={() =>
+              navigation.navigate('SellerProfile', {
+                userId: part.user_id,
+                initialName: sellerName,
+                initialSeller: part.user
+                  ? {
+                      id: part.user.id,
+                      name: part.user.name,
+                      company_name: part.user.company_name,
+                      account_type: part.user.account_type,
+                      city: part.user.city || part.city,
+                      phone: part.user.phone,
+                      whatsapp_number: part.user.whatsapp_number,
+                      is_verified: part.user.is_verified,
+                    }
+                  : undefined,
+              })
+            }
+          >
             <View style={{ flex: 1 }}>
-              <Text style={styles.sellerName}>{sellerName}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={styles.sellerName}>{sellerName}</Text>
+                {part.user?.is_verified && <ShieldCheck size={16} color={colors.emerald} />}
+              </View>
               <Text style={styles.metaText}>{part.user?.city || part.city}</Text>
+              <Text style={[styles.metaText, { color: colors.orange, fontWeight: '600', marginTop: 2 }]}>
+                {lang === 'fr' ? 'Voir le profil et les annonces du vendeur' : 'View seller profile & listings'}
+              </Text>
             </View>
-            {part.user?.is_verified && <ShieldCheck size={18} color={colors.emerald} />}
-          </View>
+            <ChevronRight size={18} color={colors.muted} />
+          </TouchableOpacity>
           <View style={styles.actionsRow}>
             {phone ? (
               <TouchableOpacity

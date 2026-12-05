@@ -104,3 +104,9 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 - [x] **Seeding Engins lourds & Images uniques** : Seeder des engins lourds (camions, Caterpillar, pelles, bulldozers, etc.) dans la catégorie `heavy_machinery` et remplacer les images dupliquées par des images variées et uniques.
 - [x] **Seeding Pièces détachées** : Seeder des pièces détachées (moteurs, pièces voiture, pièces moto, pièces engins lourds) avec ~5 images distinctes par catégorie.
 - [x] **Audit complet de la logique métier mobile** : Parcourir tous les écrans, services, formulaires et flux (Auto, Pièces, Vendre/Louer, Recherche, Favoris, Parc, Devis, Travaux, Factures, Messages, Alertes) et vérifier `tsc` + Jest.
+
+---
+
+## 14. Profil Vendeur & Page Détails Garage
+- [x] **Profil Vendeur (`SellerProfileScreen.tsx` & `GET /v1/sellers/{user}`)** : Rendre la carte Vendeur cliquable sur `VehicleDetailScreen.tsx` et `SparePartDetailScreen.tsx` pour afficher le profil du vendeur (infos, contact WhatsApp/Téléphone) et toutes ses annonces actives (véhicules & pièces détachées).
+- [x] **Détails Garage (`GarageDetailScreen.tsx` & `GET /v1/garages/{user}`)** : Rendre chaque garage cliquable dans `GaragesScreen.tsx` pour ouvrir sa page détails (infos complètes, services offerts, localisation + Google Maps, contact & annonces du garage).
