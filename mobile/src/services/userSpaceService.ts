@@ -2,6 +2,7 @@ import type {
   AdviceArticle,
   Expense,
   GarageAppointment,
+  GarageDetailResponse,
   GaragePartner,
   Inquiry,
   InspectionRequest,
@@ -12,6 +13,7 @@ import type {
   Quote,
   QuoteHeader,
   QuoteItem,
+  SellerProfileResponse,
   UserNotification,
   Vehicle,
   VehicleConstat,
@@ -171,6 +173,10 @@ export const userSpaceService = {
   // Garages & Rendez-vous
   getGarages: (filters?: { city?: string; q?: string; specialty?: string }) =>
     httpRequest<{ garages: GaragePartner[] }>(`/garages${buildOptionalQuery(filters)}`),
+  getGarageDetail: (garageId: number) =>
+    httpRequest<GarageDetailResponse>(`/garages/${garageId}`),
+  getSellerProfile: (userId: number) =>
+    httpRequest<SellerProfileResponse>(`/sellers/${userId}`),
   getAppointments: () =>
     httpRequest<{ appointments: GarageAppointment[] }>('/appointments'),
   createAppointment: (payload: {

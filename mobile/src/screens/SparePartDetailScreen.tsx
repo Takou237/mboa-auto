@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  ChevronRight,
   MapPin,
   MessageCircle,
   Phone,
@@ -208,13 +209,28 @@ export function SparePartDetailScreen() {
         ) : null}
 
         <View style={styles.card}>
-          <View style={styles.sellerRow}>
+          <TouchableOpacity
+            style={styles.sellerRow}
+            activeOpacity={0.75}
+            onPress={() =>
+              navigation.navigate('SellerProfile', {
+                userId: part.user_id,
+                initialName: sellerName,
+              })
+            }
+          >
             <View style={{ flex: 1 }}>
-              <Text style={styles.sellerName}>{sellerName}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={styles.sellerName}>{sellerName}</Text>
+                {part.user?.is_verified && <ShieldCheck size={16} color={colors.emerald} />}
+              </View>
               <Text style={styles.metaText}>{part.user?.city || part.city}</Text>
+              <Text style={[styles.metaText, { color: colors.orange, fontWeight: '600', marginTop: 2 }]}>
+                {lang === 'fr' ? 'Voir toutes les annonces du vendeur' : 'View all seller listings'}
+              </Text>
             </View>
-            {part.user?.is_verified && <ShieldCheck size={18} color={colors.emerald} />}
-          </View>
+            <ChevronRight size={18} color={colors.muted} />
+          </TouchableOpacity>
           <View style={styles.actionsRow}>
             {phone ? (
               <TouchableOpacity

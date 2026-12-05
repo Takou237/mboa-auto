@@ -21,6 +21,7 @@ import Video from 'react-native-video';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Calendar,
+  ChevronRight,
   ClipboardCheck,
   Eye,
   Fuel,
@@ -744,7 +745,16 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
         {/* Seller Info */}
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>{t.detail.seller}</Text>
-          <View style={styles.sellerRow}>
+          <TouchableOpacity
+            style={styles.sellerRow}
+            activeOpacity={0.75}
+            onPress={() =>
+              navigation.navigate('SellerProfile', {
+                userId: vehicle.user_id,
+                initialName: sellerName,
+              })
+            }
+          >
             <View style={styles.sellerAvatar}>
               <Text style={styles.sellerAvatarText}>
                 {sellerName.slice(0, 1).toUpperCase()}
@@ -769,8 +779,12 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
                   Disponibilité : {vehicle.contact_details_json.protectedAvailability}
                 </Text>
               ) : null}
+              <Text style={[styles.sellerMeta, { color: colors.orange, fontWeight: '600' }]}>
+                {lang === 'fr' ? 'Voir toutes les annonces du vendeur' : 'View all seller listings'}
+              </Text>
             </View>
-          </View>
+            <ChevronRight size={18} color={colors.muted} />
+          </TouchableOpacity>
           {user?.id !== vehicle.user_id && (
             <TouchableOpacity
               style={styles.inspectBtn}

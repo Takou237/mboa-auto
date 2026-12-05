@@ -13,6 +13,7 @@ import { ExpensesScreen } from '../screens/ExpensesScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { DirectSaleScreen } from '../screens/DirectSaleScreen';
+import { GarageDetailScreen } from '../screens/GarageDetailScreen';
 import { GaragesScreen } from '../screens/GaragesScreen';
 import { InquiriesScreen } from '../screens/InquiriesScreen';
 import { InvoicesScreen } from '../screens/InvoicesScreen';
@@ -24,6 +25,7 @@ import { ParkVehicleDetailScreen } from '../screens/ParkVehicleDetailScreen';
 import { ParkVehiclePublicScreen } from '../screens/ParkVehiclePublicScreen';
 import { QuotesScreen } from '../screens/QuotesScreen';
 import { SearchResultsScreen } from '../screens/SearchResultsScreen';
+import { SellerProfileScreen } from '../screens/SellerProfileScreen';
 import { SellVehicleScreen } from '../screens/SellVehicleScreen';
 import { ServicesScreen } from '../screens/ServicesScreen';
 import { SparePartDetailScreen } from '../screens/SparePartDetailScreen';
@@ -148,6 +150,8 @@ export function AppNavigator() {
         <Stack.Screen name="MyVehicles" component={MyVehiclesScreen} />
         <Stack.Screen name="Inquiries" component={InquiriesScreen} />
         <Stack.Screen name="Garages" component={GaragesScreen} />
+        <Stack.Screen name="GarageDetail" component={GarageDetailScreen} />
+        <Stack.Screen name="SellerProfile" component={SellerProfileScreen} />
         <Stack.Screen name="DirectSale" component={DirectSaleScreen} />
         <Stack.Screen name="Services" component={ServicesScreen} />
         <Stack.Screen name="SparePartsHome" component={SparePartsHomeScreen} />
