@@ -18,7 +18,32 @@ class InquiryController extends Controller
             ->latest()
             ->get();
 
-        return response()->json(['inquiries' => $inquiries]);
+        return response()->json([
+            'inquiries' => $inquiries,
+            'unread_count' => $inquiries->whereNull('read_at')->count(),
+        ]);
+    }
+
+    public function markRead(Request $request, Inquiry $inquiry): JsonResponse
+    {
+        $inquiry->loadMissing('vehicle:id,user_id');
+        if (! $inquiry->vehicle || $inquiry->vehicle->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+
+        if (! $inquiry->read_at) {
+            $inquiry->update(['read_at' => now()]);
+        }
+
+        $unreadCount = Inquiry::query()
+            ->whereNull('read_at')
+            ->whereHas('vehicle', fn ($q) => $q->where('user_id', $request->user()->id))
+            ->count();
+
+        return response()->json([
+            'inquiry' => $inquiry,
+            'unread_count' => $unreadCount,
+        ]);
     }
 
     public function store(Request $request, Vehicle $vehicle): JsonResponse

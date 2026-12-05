@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Car,
+  Cog,
   ExternalLink,
   Lock,
   LogOut,
@@ -16,12 +17,13 @@ import { AdminCatalogSection } from '../components/admin/AdminCatalogSection';
 import { AdminDashboard } from '../components/admin/AdminDashboard';
 import { AdminGaragesSection } from '../components/admin/AdminGaragesSection';
 import { AdminSiteBuilderSection } from '../components/admin/AdminSiteBuilderSection';
+import { AdminSparePartsSection } from '../components/admin/AdminSparePartsSection';
 import { AdminUsersSection } from '../components/admin/AdminUsersSection';
 import { AdminVehiclesSection } from '../components/admin/AdminVehiclesSection';
 import { adminRequest, clearAdminToken, getAdminToken, setAdminToken } from '../lib/adminApi';
 import type { User } from '../types';
 
-type AdminTab = 'dashboard' | 'site-cms' | 'users' | 'vehicles' | 'garages' | 'catalog';
+type AdminTab = 'dashboard' | 'site-cms' | 'users' | 'vehicles' | 'spare-parts' | 'garages' | 'catalog';
 
 export function AdminPage() {
   const [adminUser, setAdminUser] = useState<User | null>(null);
@@ -176,6 +178,7 @@ export function AdminPage() {
     { id: 'site-cms', label: 'Site Dynamique (CMS)', icon: Sparkles },
     { id: 'users', label: 'Utilisateurs & Garages', icon: Users },
     { id: 'vehicles', label: 'Annonces Véhicules', icon: Car },
+    { id: 'spare-parts', label: 'Pièces détachées', icon: Cog },
     { id: 'garages', label: 'RDV & Inspections', icon: Wrench },
     { id: 'catalog', label: 'Marques & Conseils', icon: Tags },
   ];
@@ -249,6 +252,7 @@ export function AdminPage() {
           {activeTab === 'site-cms' && <AdminSiteBuilderSection />}
           {activeTab === 'users' && <AdminUsersSection currentAdminId={adminUser.id} />}
           {activeTab === 'vehicles' && <AdminVehiclesSection />}
+          {activeTab === 'spare-parts' && <AdminSparePartsSection />}
           {activeTab === 'garages' && <AdminGaragesSection />}
           {activeTab === 'catalog' && <AdminCatalogSection />}
         </main>

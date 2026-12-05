@@ -1,10 +1,12 @@
 import { Car, Check, CheckCircle2, Users } from 'lucide-react';
-import { useMemo } from 'react';
-import { DOORS_OPTIONS, MONTHS_FR } from '../../data/vehicleEquipmentCatalog';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { DOORS_OPTIONS, MONTHS_FR, getYearOptions } from '../../data/vehicleEquipmentCatalog';
 import { formatFcfa } from '../../lib/format';
 import type { MetaFilters, User } from '../../types';
 import type { SellDraftData } from '../../types/sellFlow';
 import { estimateVehiclePriceFcfa } from '../../types/sellFlow';
+import { SearchableSelect } from '../SearchableSelect';
 
 interface SellPreFlowProps {
   draft: SellDraftData;
@@ -23,16 +25,50 @@ export function SellPreFlow({
   isDirectSaleIntent = false,
   onContinue,
 }: SellPreFlowProps) {
-  const brands = meta?.brands ?? [];
+  const [sellCategoryTab, setSellCategoryTab] = useState<'car' | 'moto' | 'heavy_machinery' | 'spare_part'>(() => {
+    if (draft.vehicleType === 'moto') return 'moto';
+    if (draft.vehicleType === 'heavy_machinery') return 'heavy_machinery';
+    return 'car';
+  });
+
+  const allBrands = meta?.brands ?? [];
+  const brands = useMemo(() => {
+    if (sellCategoryTab === 'moto') {
+      const motoBrands = allBrands.filter((b) => b.car_models?.some((m) => m.vehicle_type === 'moto'));
+      return motoBrands.length > 0 ? motoBrands : allBrands;
+    }
+    if (sellCategoryTab === 'heavy_machinery') {
+      const heavyBrands = allBrands.filter((b) =>
+        b.car_models?.some((m) => m.vehicle_type === 'heavy_machinery')
+      );
+      return heavyBrands.length > 0 ? heavyBrands : allBrands;
+    }
+    return allBrands;
+  }, [allBrands, sellCategoryTab]);
+
   const popularBrands = useMemo(
-    () => brands.filter((b) => b.is_popular).slice(0, 6),
-    [brands]
+    () => (sellCategoryTab === 'car' ? brands.filter((b) => b.is_popular).slice(0, 6) : brands.slice(0, 6)),
+    [brands, sellCategoryTab]
   );
 
-  const selectedBrand = brands.find((b) => String(b.id) === draft.brandId);
-  const models = selectedBrand?.car_models ?? [];
+  const selectedBrand = allBrands.find((b) => String(b.id) === draft.brandId);
+  const models = useMemo(() => {
+    const raw = selectedBrand?.car_models ?? [];
+    if (sellCategoryTab === 'moto') {
+      const filtered = raw.filter((m) => m.vehicle_type === 'moto');
+      return filtered.length > 0 ? filtered : raw;
+    }
+    if (sellCategoryTab === 'heavy_machinery') {
+      const filtered = raw.filter((m) => m.vehicle_type === 'heavy_machinery');
+      return filtered.length > 0 ? filtered : raw;
+    }
+    return raw;
+  }, [selectedBrand, sellCategoryTab]);
 
-  const canProceed = Boolean(draft.brandId && draft.carModelId && draft.year && draft.mileageKm);
+  const isHeavy = sellCategoryTab === 'heavy_machinery';
+  const isMoto = sellCategoryTab === 'moto';
+  const usageMetricFilled = isHeavy ? Boolean(draft.operatingHours || draft.mileageKm) : Boolean(draft.mileageKm);
+  const canProceed = Boolean(draft.brandId && draft.carModelId && draft.year && usageMetricFilled);
   const estimatedPrice = canProceed ? estimateVehiclePriceFcfa(draft) : null;
 
   const progressPct = useMemo(() => {
@@ -40,16 +76,30 @@ export function SellPreFlow({
     if (draft.brandId) score += 20;
     if (draft.carModelId) score += 20;
     if (draft.year && draft.month) score += 15;
-    if (draft.mileageKm) score += 15;
+    if (usageMetricFilled) score += 15;
     if (draft.powerValue) score += 15;
     return Math.min(92, score);
-  }, [draft.brandId, draft.carModelId, draft.year, draft.month, draft.mileageKm, draft.powerValue]);
+  }, [draft.brandId, draft.carModelId, draft.year, draft.month, usageMetricFilled, draft.powerValue]);
 
-  const years = useMemo(() => {
-    const arr: string[] = [];
-    for (let y = 2026; y >= 1990; y--) arr.push(String(y));
-    return arr;
-  }, []);
+  const handleSelectSellType = (nextTab: 'car' | 'moto' | 'heavy_machinery' | 'spare_part') => {
+    setSellCategoryTab(nextTab);
+    if (nextTab === 'spare_part') return;
+    setDraft((prev) => ({
+      ...prev,
+      vehicleType: nextTab,
+      bodyType: nextTab === 'moto' ? 'moto' : nextTab === 'heavy_machinery' ? 'pelle' : 'berline',
+      doors: nextTab === 'car' ? '4/5' : '',
+      seats: nextTab === 'moto' ? '2' : nextTab === 'heavy_machinery' ? '1' : '5',
+      fuelType: nextTab === 'heavy_machinery' ? 'diesel' : prev.fuelType,
+      brandId: '',
+      brandName: '',
+      carModelId: '',
+      modelName: '',
+      titleSuffix: '',
+    }));
+  };
+
+  const years = useMemo(() => getYearOptions(new Date().getFullYear(), 1900), []);
 
   const inputClass =
     'w-full rounded-lg border border-[#353844] bg-[#16171C] px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-purple-500';
@@ -100,6 +150,58 @@ export function SellPreFlow({
 
         <div className="my-6 border-t border-[#2B2D35]" />
 
+        {/* Sélecteur dynamique par type de bien */}
+        <div className="mb-6">
+          <p className="mb-2.5 text-xs font-bold text-gray-200">Catégorie d’annonce</p>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {[
+              { id: 'car' as const, label: 'Voiture / Pick-up' },
+              { id: 'moto' as const, label: 'Moto / Scooter' },
+              { id: 'heavy_machinery' as const, label: 'Engin lourd' },
+              { id: 'spare_part' as const, label: 'Pièce détachée' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectSellType(item.id)}
+                className={`rounded-lg border px-3 py-2.5 text-xs font-bold transition ${
+                  sellCategoryTab === item.id
+                    ? 'border-[#FA3C00] bg-[#FA3C00]/15 text-white'
+                    : 'border-[#353844] bg-[#1B1C22] text-gray-300 hover:border-gray-500'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {sellCategoryTab === 'spare_part' ? (
+          <div className="rounded-xl border border-[#2B2D35] bg-[#1B1C22] p-6 text-center">
+            <p className="text-base font-extrabold text-white">
+              Formulaire dédié aux pièces détachées
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-gray-400">
+              Publiez vos pièces détachées (moteur, freinage, suspension, carrosserie,
+              pneumatiques) avec référence OEM, fabricant et compatibilité véhicules.
+            </p>
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <Link
+                to="/pieces-detachees/publier"
+                className="rounded-lg bg-[#FA3C00] px-5 py-2 text-xs font-bold text-white hover:bg-[#D93400]"
+              >
+                Publier une pièce détachée
+              </Link>
+              <button
+                type="button"
+                onClick={() => handleSelectSellType('car')}
+                className="rounded-lg border border-[#353844] px-5 py-2 text-xs font-bold text-gray-200 hover:border-white"
+              >
+                Revenir aux véhicules
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="grid gap-8 lg:grid-cols-[1fr_260px]">
           <div className="space-y-6">
             {/* Marques populaires */}
@@ -143,29 +245,26 @@ export function SellPreFlow({
 
             {/* Autres marques */}
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-gray-200">Autres marques</label>
+              <label className="mb-1.5 block text-xs font-bold text-gray-200">Toutes les marques</label>
               <div className="flex items-center gap-2.5">
-                <select
+                <SearchableSelect
                   value={draft.brandId}
-                  onChange={(e) => {
-                    const b = brands.find((item) => String(item.id) === e.target.value);
+                  onChange={(brandId) => {
+                    const b = brands.find((item) => String(item.id) === brandId);
                     setDraft((prev) => ({
                       ...prev,
-                      brandId: e.target.value,
+                      brandId,
                       brandName: b?.name || '',
                       carModelId: '',
                       modelName: '',
                     }));
                   }}
+                  options={brands.map((b) => ({ value: String(b.id), label: b.name }))}
+                  placeholder="Sélectionner une marque"
+                  searchPlaceholder="Rechercher une marque..."
+                  emptyLabel="Sélectionner une marque"
                   className={inputClass}
-                >
-                  <option value="">Sélectionner une marque</option>
-                  {brands.map((b) => (
-                    <option key={b.id} value={String(b.id)}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
+                />
                 {draft.brandId && <Check className="h-4 w-4 shrink-0 text-emerald-400" />}
               </div>
             </div>
@@ -174,28 +273,25 @@ export function SellPreFlow({
             <div>
               <label className="mb-1.5 block text-xs font-bold text-gray-200">Modèle</label>
               <div className="flex items-center gap-2.5">
-                <select
+                <SearchableSelect
                   value={draft.carModelId}
                   disabled={!draft.brandId}
-                  onChange={(e) => {
-                    const m = models.find((item) => String(item.id) === e.target.value);
+                  onChange={(carModelId) => {
+                    const m = models.find((item) => String(item.id) === carModelId);
                     setDraft((prev) => ({
                       ...prev,
-                      carModelId: e.target.value,
+                      carModelId,
                       modelName: m?.name || '',
                       vehicleType: m?.vehicle_type || prev.vehicleType,
                       titleSuffix: m?.name || prev.titleSuffix,
                     }));
                   }}
+                  options={models.map((m) => ({ value: String(m.id), label: m.name }))}
+                  placeholder="Sélectionner un modèle"
+                  searchPlaceholder="Rechercher un modèle..."
+                  emptyLabel="Sélectionner un modèle"
                   className={inputClass}
-                >
-                  <option value="">Sélectionner un modèle</option>
-                  {models.map((m) => (
-                    <option key={m.id} value={String(m.id)}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
+                />
                 {draft.carModelId && <Check className="h-4 w-4 shrink-0 text-emerald-400" />}
               </div>
             </div>
@@ -237,54 +333,147 @@ export function SellPreFlow({
               </div>
             </div>
 
-            {/* Kilométrage */}
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-gray-200">Kilométrage</label>
-              <div className="flex items-center gap-2.5">
-                <div className="relative flex-1">
+            {/* Kilométrage ou Heures moteur */}
+            {isHeavy ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-gray-200">
+                    Heures moteur (h)
+                  </label>
                   <input
                     type="number"
                     min={0}
-                    placeholder="ex. 55 000"
-                    value={draft.mileageKm}
-                    onChange={(e) => setDraft((prev) => ({ ...prev, mileageKm: e.target.value }))}
-                    className={`${inputClass} pr-12`}
+                    placeholder="ex. 3200"
+                    value={draft.operatingHours}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        operatingHours: e.target.value,
+                        mileageKm: prev.mileageKm || '0',
+                      }))
+                    }
+                    className={inputClass}
                   />
-                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-gray-400">
-                    km
-                  </span>
                 </div>
-                {draft.mileageKm && <Check className="h-4 w-4 shrink-0 text-emerald-400" />}
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-gray-200">
+                    Type d’engin
+                  </label>
+                  <select
+                    value={draft.bodyType}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        bodyType: e.target.value as SellDraftData['bodyType'],
+                      }))
+                    }
+                    className={inputClass}
+                  >
+                    {(meta?.heavy_machinery_body_types ?? [
+                      { value: 'pelle', label_fr: 'Pelle mécanique / Excavateur' },
+                      { value: 'bulldozer', label_fr: 'Bulldozer' },
+                      { value: 'chargeuse', label_fr: 'Chargeuse sur pneus' },
+                      { value: 'grue', label_fr: 'Grue mobile / Télescopique' },
+                      { value: 'compacteur', label_fr: 'Compacteur / Rouleau' },
+                      { value: 'niveleuse', label_fr: 'Niveleuse (Grader)' },
+                      { value: 'chariot_elevateur', label_fr: 'Chariot élévateur' },
+                      { value: 'engin_autre', label_fr: 'Autre engin lourd' },
+                    ]).map((bt) => (
+                      <option key={bt.value} value={bt.value}>
+                        {bt.label_fr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-gray-200">Kilométrage</label>
+                <div className="flex items-center gap-2.5">
+                  <div className="relative flex-1">
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="ex. 55 000"
+                      value={draft.mileageKm}
+                      onChange={(e) => setDraft((prev) => ({ ...prev, mileageKm: e.target.value }))}
+                      className={`${inputClass} pr-12`}
+                    />
+                    <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-gray-400">
+                      km
+                    </span>
+                  </div>
+                  {draft.mileageKm && <Check className="h-4 w-4 shrink-0 text-emerald-400" />}
+                </div>
+              </div>
+            )}
 
             {/* Détails du modèle */}
             <div className="border-t border-[#2B2D35] pt-5">
               <h2 className="mb-4 text-sm font-extrabold text-white">Détails du modèle</h2>
 
               <div className="space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-gray-200">Portes</label>
-                  <div className="flex items-center gap-2.5">
-                    <div className="grid flex-1 grid-cols-3 overflow-hidden rounded-lg border border-[#353844] bg-[#16171C]">
-                      {DOORS_OPTIONS.map((d) => (
-                        <button
-                          key={d}
-                          type="button"
-                          onClick={() => setDraft((prev) => ({ ...prev, doors: d }))}
-                          className={`py-2.5 text-xs font-bold transition ${
-                            draft.doors === d
-                              ? 'border border-purple-500 bg-purple-500/15 text-white'
-                              : 'text-gray-300 hover:bg-[#20222A]'
-                          }`}
-                        >
-                          {d}
-                        </button>
-                      ))}
+                {!isMoto && !isHeavy && (
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-gray-200">Portes</label>
+                    <div className="flex items-center gap-2.5">
+                      <div className="grid flex-1 grid-cols-3 overflow-hidden rounded-lg border border-[#353844] bg-[#16171C]">
+                        {DOORS_OPTIONS.map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => setDraft((prev) => ({ ...prev, doors: d }))}
+                            className={`py-2.5 text-xs font-bold transition ${
+                              draft.doors === d
+                                ? 'border border-purple-500 bg-purple-500/15 text-white'
+                                : 'text-gray-300 hover:bg-[#20222A]'
+                            }`}
+                          >
+                            {d}
+                          </button>
+                        ))}
+                      </div>
+                      {draft.doors && <Check className="h-4 w-4 shrink-0 text-emerald-400" />}
                     </div>
-                    {draft.doors && <Check className="h-4 w-4 shrink-0 text-emerald-400" />}
                   </div>
-                </div>
+                )}
+
+                {isMoto && (
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-gray-200">
+                      Cylindrée (cm³)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="ex. 689"
+                      value={draft.displacementCc}
+                      onChange={(e) =>
+                        setDraft((prev) => ({ ...prev, displacementCc: e.target.value }))
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                )}
+
+                {isHeavy && (
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-gray-200">
+                      Poids / Tonnage (tonnes)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.5"
+                      placeholder="ex. 20"
+                      value={draft.operatingWeightTons}
+                      onChange={(e) =>
+                        setDraft((prev) => ({ ...prev, operatingWeightTons: e.target.value }))
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-gray-200">Carburant</label>
@@ -518,6 +707,7 @@ export function SellPreFlow({
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

@@ -18,18 +18,17 @@ import { VehicleCard } from '../components/VehicleCard';
 import { BrandLogo } from '../components/BrandLogo';
 import { StudioBodyVehicle } from '../components/MobileDeIcons';
 import { useApp } from '../context/AppContext';
+import { useHorizontalScroller } from '../hooks/useHorizontalScroller';
 import { apiRequest } from '../lib/api';
 import type { Vehicle } from '../types';
 
 export function HomePage() {
   const { lang, meta, siteConfig } = useApp();
   const [featured, setFeatured] = useState<Vehicle[]>([]);
-  const [catPage, setCatPage] = useState(0);
   const [popPage, setPopPage] = useState(0);
-  const [bodyPage, setBodyPage] = useState(0);
 
   useEffect(() => {
-    apiRequest<{ data: Vehicle[] }>('/vehicles?featured=1&per_page=4')
+    apiRequest<{ data: Vehicle[] }>('/vehicles?featured=1&per_page=24')
       .then((res) => setFeatured(res.data))
       .catch(() => {});
   }, []);
@@ -125,6 +124,14 @@ export function HomePage() {
       tint: 'bg-[#131418]',
       icon: Umbrella,
     },
+    {
+      title: lang === 'fr' ? 'Engins lourds' : 'Heavy machinery',
+      subtitle: lang === 'fr' ? 'Pelles, grues & chantier' : 'Excavators & cranes',
+      query: '/recherche?vehicle_type=heavy_machinery',
+      image: 'https://images.unsplash.com/photo-1581094288338-2314dddb7ece?auto=format&fit=crop&w=500&q=75',
+      tint: 'bg-[#1D2B53]',
+      icon: Truck,
+    },
   ];
 
   const defaultPopularCategories = [
@@ -209,9 +216,10 @@ export function HomePage() {
       }))
     : defaultBodyTypes;
 
-  const selectedTotalPages = Math.max(1, Math.ceil(selectedCategories.length / 4));
   const popularTotalPages = Math.max(1, Math.ceil(popularCategories.length / 3));
-  const bodyTotalPages = Math.max(1, Math.ceil(bodyTypes.length / 4));
+  const catScroller = useHorizontalScroller(selectedCategories.length);
+  const bodyScroller = useHorizontalScroller(bodyTypes.length);
+  const featuredScroller = useHorizontalScroller(featured.length);
 
   const popularBrands = meta?.brands.filter((b) => b.is_popular) ?? [];
   const otherBrands = meta?.brands.filter((b) => !b.is_popular) ?? [];
@@ -246,7 +254,7 @@ export function HomePage() {
         {/* QuickSearchBox */}
         <QuickSearchBox />
 
-        {/* Catégories sélectionnées (Carrousel paginé fluide) */}
+        {/* Catégories sélectionnées (1 seule ligne défilable) */}
         {showSelected && selectedCategories.length > 0 && (
         <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <h2 className="mb-4 text-xl font-bold text-white">
@@ -254,10 +262,10 @@ export function HomePage() {
           </h2>
 
           <div className="relative">
-            {catPage > 0 && (
+            {catScroller.canLeft && (
               <button
                 type="button"
-                onClick={() => setCatPage((p) => Math.max(0, p - 1))}
+                onClick={() => catScroller.scrollByDir(-1)}
                 aria-label="Précédent"
                 className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
               >
@@ -265,54 +273,49 @@ export function HomePage() {
               </button>
             )}
 
-            <div className="overflow-hidden">
-              <div
-                className="flex transition-transform duration-500 ease-in-out"
-                style={{ transform: `translateX(-${catPage * 100}%)` }}
-              >
-                {Array.from({ length: selectedTotalPages }).map((_, pageIdx) => (
-                  <div
-                    key={pageIdx}
-                    className="grid w-full shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            <div
+              ref={catScroller.ref}
+              onMouseDown={catScroller.onMouseDown}
+              onClickCapture={catScroller.onClickCapture}
+              className="flex cursor-grab select-none flex-nowrap gap-4 overflow-x-auto overscroll-x-contain active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {selectedCategories.map((cat) => {
+                const Icon = cat.icon;
+                return (
+                  <Link
+                    key={cat.title}
+                    to={cat.query}
+                    draggable={false}
+                    className={`group w-[240px] shrink-0 overflow-hidden rounded-xl border border-[#2B2D35] ${cat.tint} p-4 transition hover:border-[#FA3C00] sm:w-[260px]`}
                   >
-                    {selectedCategories.slice(pageIdx * 4, pageIdx * 4 + 4).map((cat) => {
-                      const Icon = cat.icon;
-                      return (
-                        <Link
-                          key={cat.title}
-                          to={cat.query}
-                          className={`group overflow-hidden rounded-xl border border-[#2B2D35] ${cat.tint} p-4 transition hover:border-[#FA3C00]`}
-                        >
-                          <div className="h-28 overflow-hidden rounded-lg bg-black/20">
-                            <img
-                              src={cat.image}
-                              alt={cat.title}
-                              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                            />
-                          </div>
-                          <div className="mt-3.5 flex items-center gap-3">
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-gray-200">
-                              <Icon className="h-4 w-4" />
-                            </span>
-                            <div>
-                              <h3 className="text-sm font-bold text-white group-hover:text-[#FA3C00]">
-                                {cat.title}
-                              </h3>
-                              <p className="text-xs text-gray-400">{cat.subtitle}</p>
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
+                    <div className="h-28 overflow-hidden rounded-lg bg-black/20">
+                      <img
+                        src={cat.image}
+                        alt={cat.title}
+                        draggable={false}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="mt-3.5 flex items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-gray-200">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <h3 className="text-sm font-bold text-white group-hover:text-[#FA3C00]">
+                          {cat.title}
+                        </h3>
+                        <p className="text-xs text-gray-400">{cat.subtitle}</p>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
 
-            {catPage < selectedTotalPages - 1 && (
+            {catScroller.canRight && (
               <button
                 type="button"
-                onClick={() => setCatPage((p) => Math.min(selectedTotalPages - 1, p + 1))}
+                onClick={() => catScroller.scrollByDir(1)}
                 aria-label="Suivant"
                 className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
               >
@@ -401,7 +404,7 @@ export function HomePage() {
         </section>
         )}
 
-        {/* Types de véhicules (Carrousel paginé fluide) */}
+        {/* Types de véhicules (1 seule ligne défilable) */}
         {showBodyTypes && bodyTypes.length > 0 && (
         <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <h2 className="mb-4 text-xl font-bold text-white">
@@ -409,10 +412,10 @@ export function HomePage() {
           </h2>
 
           <div className="relative">
-            {bodyPage > 0 && (
+            {bodyScroller.canLeft && (
               <button
                 type="button"
-                onClick={() => setBodyPage((p) => Math.max(0, p - 1))}
+                onClick={() => bodyScroller.scrollByDir(-1)}
                 aria-label="Précédent"
                 className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
               >
@@ -420,40 +423,34 @@ export function HomePage() {
               </button>
             )}
 
-            <div className="overflow-hidden">
-              <div
-                className="flex transition-transform duration-500 ease-in-out"
-                style={{ transform: `translateX(-${bodyPage * 100}%)` }}
-              >
-                {Array.from({ length: bodyTotalPages }).map((_, pageIdx) => (
-                  <div
-                    key={pageIdx}
-                    className="grid w-full shrink-0 grid-cols-2 gap-4 lg:grid-cols-4"
-                  >
-                    {bodyTypes.slice(pageIdx * 4, pageIdx * 4 + 4).map((bt) => (
-                      <Link
-                        key={bt.title}
-                        to={bt.query}
-                        className="group rounded-xl bg-[#111215] px-2.5 py-4 text-center transition hover:bg-[#17181D] sm:px-4 sm:py-6"
-                      >
-                        <div className="transition duration-300 group-hover:scale-105">
-                          <StudioBodyVehicle type={bt.key} />
-                        </div>
-                        <h3 className="mt-3 text-sm font-bold text-white group-hover:text-[#FA3C00]">
-                          {bt.title}
-                        </h3>
-                        <p className="mt-1 text-xs text-gray-400">{bt.subtitle}</p>
-                      </Link>
-                    ))}
+            <div
+              ref={bodyScroller.ref}
+              onMouseDown={bodyScroller.onMouseDown}
+              onClickCapture={bodyScroller.onClickCapture}
+              className="flex cursor-grab select-none flex-nowrap gap-4 overflow-x-auto overscroll-x-contain active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {bodyTypes.map((bt) => (
+                <Link
+                  key={bt.title}
+                  to={bt.query}
+                  draggable={false}
+                  className="group w-[190px] shrink-0 rounded-xl bg-[#111215] px-2.5 py-4 text-center transition hover:bg-[#17181D] sm:w-[240px] sm:px-4 sm:py-6"
+                >
+                  <div className="transition duration-300 group-hover:scale-105">
+                    <StudioBodyVehicle type={bt.key} />
                   </div>
-                ))}
-              </div>
+                  <h3 className="mt-3 text-sm font-bold text-white group-hover:text-[#FA3C00]">
+                    {bt.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-gray-400">{bt.subtitle}</p>
+                </Link>
+              ))}
             </div>
 
-            {bodyPage < bodyTotalPages - 1 && (
+            {bodyScroller.canRight && (
               <button
                 type="button"
-                onClick={() => setBodyPage((p) => Math.min(bodyTotalPages - 1, p + 1))}
+                onClick={() => bodyScroller.scrollByDir(1)}
                 aria-label="Suivant"
                 className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
               >
@@ -464,9 +461,9 @@ export function HomePage() {
         </section>
         )}
 
-        {/* Annonces à la une */}
+        {/* Annonces à la une (1 ligne défilable fluide) */}
         {showFeatured && (
-        <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
+        <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-xl font-bold text-white">
               {lang === 'fr' ? 'Annonces à la une au Cameroun' : 'Featured listings in Cameroon'}
@@ -476,10 +473,41 @@ export function HomePage() {
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {featured.map((v) => (
-              <VehicleCard key={v.id} vehicle={v} />
-            ))}
+          <div className="relative">
+            {featuredScroller.canLeft && (
+              <button
+                type="button"
+                onClick={() => featuredScroller.scrollByDir(-1)}
+                aria-label="Précédent"
+                className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+
+            <div
+              ref={featuredScroller.ref}
+              onMouseDown={featuredScroller.onMouseDown}
+              onClickCapture={featuredScroller.onClickCapture}
+              className="flex cursor-grab select-none flex-nowrap gap-4 overflow-x-auto overscroll-x-contain active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {featured.map((v) => (
+                <div key={v.id} className="w-[260px] shrink-0 sm:w-[272px]">
+                  <VehicleCard vehicle={v} />
+                </div>
+              ))}
+            </div>
+
+            {featuredScroller.canRight && (
+              <button
+                type="button"
+                onClick={() => featuredScroller.scrollByDir(1)}
+                aria-label="Suivant"
+                className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
           </div>
         </section>
         )}

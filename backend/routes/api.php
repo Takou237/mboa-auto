@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\QuoteHeaderController;
 use App\Http\Controllers\Api\SavedSearchController;
 use App\Http\Controllers\Api\SiteConfigController;
+use App\Http\Controllers\Api\SparePartController;
 use App\Http\Controllers\Api\VehicleController;
 use App\Http\Controllers\Api\WorkOrderController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,12 @@ Route::prefix('v1')->group(function () {
     Route::get('/vehicles/{vehicle}', [VehicleController::class, 'show']);
     Route::post('/vehicles/{vehicle}/inquiries', [InquiryController::class, 'store']);
     Route::get('/garages', [GarageController::class, 'index']);
+    Route::get('/park/public/{vehicleCode}', [ParkVehicleController::class, 'publicHistory']);
+
+    // Pièces détachées (public)
+    Route::get('/spare-parts', [SparePartController::class, 'index']);
+    Route::get('/spare-parts/meta', [SparePartController::class, 'meta']);
+    Route::get('/spare-parts/{sparePart}', [SparePartController::class, 'show']);
     Route::post('/assistant/chat', [AssistantController::class, 'chat']);
 
     Route::post('/auth/register', [AuthController::class, 'register']);
@@ -49,10 +56,15 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/my-vehicles', [VehicleController::class, 'myVehicles']);
         Route::get('/my-inquiries', [InquiryController::class, 'index']);
+        Route::post('/my-inquiries/{inquiry}/read', [InquiryController::class, 'markRead']);
         Route::post('/vehicles', [VehicleController::class, 'store']);
         Route::post('/vehicles/{vehicle}', [VehicleController::class, 'update']);
         Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update']);
         Route::delete('/vehicles/{vehicle}', [VehicleController::class, 'destroy']);
+
+        // Pièces détachées (création / suppression)
+        Route::post('/spare-parts', [SparePartController::class, 'store']);
+        Route::delete('/spare-parts/{sparePart}', [SparePartController::class, 'destroy']);
 
         Route::get('/favorites', [FavoriteController::class, 'index']);
         Route::post('/favorites/{vehicle}/toggle', [FavoriteController::class, 'toggle']);
@@ -63,6 +75,8 @@ Route::prefix('v1')->group(function () {
 
         // Mon Parc & Constats
         Route::get('/park/lookup', [ParkVehicleController::class, 'lookup']);
+        Route::get('/park/clients', [ParkVehicleController::class, 'searchClients']);
+        Route::get('/park/client-vehicles', [ParkVehicleController::class, 'clientVehicles']);
         Route::get('/park/vehicles', [ParkVehicleController::class, 'index']);
         Route::post('/park/vehicles', [ParkVehicleController::class, 'store']);
         Route::get('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'show']);
@@ -123,6 +137,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/vehicles', [AdminController::class, 'vehicles']);
             Route::patch('/vehicles/{vehicle}', [AdminController::class, 'updateVehicle']);
             Route::delete('/vehicles/{vehicle}', [AdminController::class, 'destroyVehicle']);
+
+            Route::get('/spare-parts', [AdminController::class, 'spareParts']);
+            Route::patch('/spare-parts/{sparePart}', [AdminController::class, 'updateSparePart']);
+            Route::delete('/spare-parts/{sparePart}', [AdminController::class, 'destroySparePart']);
 
             Route::get('/appointments', [AdminController::class, 'appointments']);
             Route::patch('/appointments/{appointment}', [AdminController::class, 'updateAppointment']);

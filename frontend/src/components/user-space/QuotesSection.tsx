@@ -1,26 +1,52 @@
 import {
   Building2,
+  Car,
   CheckCircle2,
   Edit3,
+  Eye,
   FileText,
   MessageCircle,
   Mic,
   Plus,
+  Printer,
   Search,
   Square,
   Trash2,
+  Users,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apiRequest } from '../../lib/api';
-import { formatFcfa } from '../../lib/format';
-import { DARK_INPUT_CLS, getWorkCategoryLabel, printQuotePdf, WORK_CATEGORIES } from '../../lib/userSpace';
+import { formatFcfa, formatKm } from '../../lib/format';
+import { buildQuoteDocumentHtml, DARK_INPUT_CLS, getWorkCategoryLabel, printQuotePdf, WORK_CATEGORIES } from '../../lib/userSpace';
 import type { Quote, QuoteHeader, QuoteItem } from '../../types';
 
 interface LookupResult {
   client: { id: number; name: string; client_code: string };
   vehicle: { id: number; vehicle_code: string; brand_name: string; model_name: string; plate_number: string | null; year: number | null };
+}
+
+interface ClientSearchRow {
+  id: number;
+  name: string;
+  company_name: string | null;
+  client_code: string;
+  phone: string | null;
+  city: string | null;
+  park_vehicles_count: number;
+}
+
+interface ClientVehicleRow {
+  id: number;
+  vehicle_code: string;
+  brand_name: string;
+  model_name: string;
+  plate_number: string | null;
+  year: number | null;
+  mileage_km: number;
+  fuel_type: string;
 }
 
 const emptyItem = (): QuoteItem => ({
@@ -46,6 +72,20 @@ export function QuotesSection() {
   const [vehicleCode, setVehicleCode] = useState('');
   const [lookup, setLookup] = useState<LookupResult | null>(null);
   const [lookupError, setLookupError] = useState('');
+
+  // Modales recherche client / véhicule & aperçu devis/facture
+  const [clientPickerOpen, setClientPickerOpen] = useState(false);
+  const [clientSearchQ, setClientSearchQ] = useState('');
+  const [clientResults, setClientResults] = useState<ClientSearchRow[]>([]);
+  const [clientLoading, setClientLoading] = useState(false);
+
+  const [vehiclePickerOpen, setVehiclePickerOpen] = useState(false);
+  const [vehicleSearchQ, setVehicleSearchQ] = useState('');
+  const [vehicleResults, setVehicleResults] = useState<ClientVehicleRow[]>([]);
+  const [vehicleLoading, setVehicleLoading] = useState(false);
+  const [vehiclePickerClientName, setVehiclePickerClientName] = useState('');
+
+  const [previewQuote, setPreviewQuote] = useState<Quote | null>(null);
   const [standaloneClientName, setStandaloneClientName] = useState('');
   const [standaloneClientPhone, setStandaloneClientPhone] = useState('');
   const [standaloneVehicleLabel, setStandaloneVehicleLabel] = useState('');
@@ -138,6 +178,109 @@ export function QuotesSection() {
     } catch (err) {
       setLookupError(err instanceof Error ? err.message : 'Client ou véhicule introuvable.');
     }
+  };
+
+  const fetchClients = async (query = clientSearchQ) => {
+    setClientLoading(true);
+    try {
+      const res = await apiRequest<{ clients: ClientSearchRow[] }>(
+        `/park/clients?q=${encodeURIComponent(query.trim())}`,
+      );
+      setClientResults(res.clients);
+    } catch {
+      setClientResults([]);
+    } finally {
+      setClientLoading(false);
+    }
+  };
+
+  const fetchClientVehicles = async (code = clientCode, query = vehicleSearchQ) => {
+    if (!code.trim()) {
+      setVehicleResults([]);
+      setVehiclePickerClientName('');
+      return;
+    }
+    setVehicleLoading(true);
+    try {
+      const res = await apiRequest<{ client: { name: string; company_name: string | null } | null; vehicles: ClientVehicleRow[] }>(
+        `/park/client-vehicles?client_code=${encodeURIComponent(code.trim())}&q=${encodeURIComponent(query.trim())}`,
+      );
+      setVehicleResults(res.vehicles);
+      setVehiclePickerClientName(res.client?.company_name || res.client?.name || '');
+    } catch {
+      setVehicleResults([]);
+      setVehiclePickerClientName('');
+    } finally {
+      setVehicleLoading(false);
+    }
+  };
+
+  const openClientPicker = () => {
+    setClientPickerOpen(true);
+    void fetchClients(clientSearchQ);
+  };
+
+  const openVehiclePicker = () => {
+    if (!clientCode.trim()) {
+      setLookupError('Veuillez d’abord saisir ou sélectionner un Code Client.');
+      return;
+    }
+    setLookupError('');
+    setVehiclePickerOpen(true);
+    void fetchClientVehicles(clientCode, vehicleSearchQ);
+  };
+
+  const selectClientRow = async (c: ClientSearchRow) => {
+    setClientCode(c.client_code);
+    setClientPickerOpen(false);
+    setLookupError('');
+    setLookup(null);
+    try {
+      const res = await apiRequest<{ vehicles: ClientVehicleRow[] }>(
+        `/park/client-vehicles?client_code=${encodeURIComponent(c.client_code)}`,
+      );
+      if (res.vehicles.length === 1) {
+        const v = res.vehicles[0];
+        setVehicleCode(v.vehicle_code);
+        setLookup({
+          client: { id: c.id, name: c.company_name || c.name, client_code: c.client_code },
+          vehicle: {
+            id: v.id,
+            vehicle_code: v.vehicle_code,
+            brand_name: v.brand_name,
+            model_name: v.model_name,
+            plate_number: v.plate_number,
+            year: v.year,
+          },
+        });
+      } else {
+        setVehicleCode('');
+        setVehicleResults(res.vehicles);
+        setVehiclePickerClientName(c.company_name || c.name);
+        if (res.vehicles.length > 1) {
+          setVehiclePickerOpen(true);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const selectVehicleRow = (v: ClientVehicleRow, clientNameOverride?: string) => {
+    setVehicleCode(v.vehicle_code);
+    setVehiclePickerOpen(false);
+    setLookupError('');
+    setLookup({
+      client: { id: 0, name: clientNameOverride || vehiclePickerClientName || clientCode, client_code: clientCode },
+      vehicle: {
+        id: v.id,
+        vehicle_code: v.vehicle_code,
+        brand_name: v.brand_name,
+        model_name: v.model_name,
+        plate_number: v.plate_number,
+        year: v.year,
+      },
+    });
   };
 
   const startRecording = async () => {
@@ -393,6 +536,15 @@ export function QuotesSection() {
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#2B2D35] pt-3">
           <button
             type="button"
+            onClick={() => setPreviewQuote(q)}
+            className="inline-flex items-center gap-1 rounded-md border border-[#FA3C00]/40 bg-[#FA3C00]/15 px-3 py-1.5 text-xs font-bold text-[#FA3C00] hover:bg-[#FA3C00]/25"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            Aperçu
+          </button>
+
+          <button
+            type="button"
             onClick={() => printQuotePdf(q)}
             className="inline-flex items-center gap-1 rounded-md border border-[#2B2D35] bg-[#25262E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2F313B]"
           >
@@ -476,6 +628,46 @@ export function QuotesSection() {
         >
           <Plus className="h-4 w-4" />
           Nouveau devis
+        </button>
+      </div>
+
+      {/* Compteurs numériques Devis reçus / Devis créés */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => setSubTab('received')}
+          className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-3.5 text-left transition hover:border-[#FA3C00]"
+        >
+          <p className="text-[11px] font-semibold text-[#9CA3AF]">Devis reçus</p>
+          <p className="mt-1 text-2xl font-extrabold text-white">{receivedQuotes.length}</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('received')}
+          className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-3.5 text-left transition hover:border-amber-400"
+        >
+          <p className="text-[11px] font-semibold text-[#9CA3AF]">Reçus en attente</p>
+          <p className="mt-1 text-2xl font-extrabold text-amber-400">
+            {receivedQuotes.filter((q) => q.status === 'pending_validation').length}
+          </p>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('created')}
+          className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-3.5 text-left transition hover:border-[#FA3C00]"
+        >
+          <p className="text-[11px] font-semibold text-[#9CA3AF]">Devis créés</p>
+          <p className="mt-1 text-2xl font-extrabold text-[#FA3C00]">{createdQuotes.length}</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('created')}
+          className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-3.5 text-left transition hover:border-emerald-400"
+        >
+          <p className="text-[11px] font-semibold text-[#9CA3AF]">Créés validés / facturés</p>
+          <p className="mt-1 text-2xl font-extrabold text-emerald-400">
+            {createdQuotes.filter((q) => q.status === 'validated' || q.status === 'completed').length}
+          </p>
         </button>
       </div>
 
@@ -597,10 +789,11 @@ export function QuotesSection() {
           {formError && <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400">{formError}</div>}
 
           {!isStandalone ? (
-            <div className="space-y-2 rounded-lg border border-[#2B2D35] bg-[#141519] p-4">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Code Client *</label>
+            <div className="space-y-3 rounded-lg border border-[#2B2D35] bg-[#141519] p-4">
+              {/* Ligne 1 : Code Client + Recherche base de données */}
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Code Client *</label>
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     type="text"
                     required
@@ -608,11 +801,25 @@ export function QuotesSection() {
                     placeholder="Ex: CLI-8F2A91"
                     value={clientCode}
                     onChange={(e) => setClientCode(e.target.value.toUpperCase())}
-                    className={DARK_INPUT_CLS}
+                    className={`${DARK_INPUT_CLS} flex-1`}
                   />
+                  {!editingQuote && (
+                    <button
+                      type="button"
+                      onClick={openClientPicker}
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#6D28D9]/50 bg-[#6D28D9]/20 px-3.5 py-2 text-xs font-bold text-purple-300 hover:bg-[#6D28D9]/30"
+                    >
+                      <Users className="h-3.5 w-3.5" />
+                      Rechercher un client
+                    </button>
+                  )}
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Code Véhicule *</label>
+              </div>
+
+              {/* Ligne 2 : Code Auto (Véhicule) + Recherche véhicules du client */}
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#9CA3AF]">Code Auto (Véhicule) *</label>
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     type="text"
                     required
@@ -620,27 +827,38 @@ export function QuotesSection() {
                     placeholder="Ex: VEH-4K92B1"
                     value={vehicleCode}
                     onChange={(e) => setVehicleCode(e.target.value.toUpperCase())}
-                    className={DARK_INPUT_CLS}
+                    className={`${DARK_INPUT_CLS} flex-1`}
                   />
-                </div>
-                <div className="flex items-end">
-                  <button
-                    type="button"
-                    onClick={handleLookup}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#6D28D9]/50 bg-[#6D28D9]/20 px-3 py-2 text-xs font-bold text-purple-300 hover:bg-[#6D28D9]/30"
-                  >
-                    <Search className="h-3.5 w-3.5" />
-                    Vérifier client & véhicule
-                  </button>
+                  {!editingQuote && (
+                    <button
+                      type="button"
+                      onClick={openVehiclePicker}
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#FA3C00]/50 bg-[#FA3C00]/15 px-3.5 py-2 text-xs font-bold text-[#FA3C00] hover:bg-[#FA3C00]/25"
+                    >
+                      <Car className="h-3.5 w-3.5" />
+                      Rechercher un véhicule
+                    </button>
+                  )}
                 </div>
               </div>
-              {lookupError && <p className="text-xs text-red-400">{lookupError}</p>}
-              {lookup && (
-                <p className="text-xs font-semibold text-emerald-400">
-                  Client trouvé : {lookup.client.name} — Véhicule : {lookup.vehicle.brand_name} {lookup.vehicle.model_name}{' '}
-                  ({lookup.vehicle.plate_number || 'Sans immat.'})
-                </p>
-              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleLookup}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#2B2D35] bg-[#1C1D22] px-3 py-1.5 text-xs font-bold text-gray-200 hover:border-white"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                  Vérifier client & véhicule
+                </button>
+                {lookupError && <p className="text-xs text-red-400">{lookupError}</p>}
+                {lookup && (
+                  <p className="text-xs font-semibold text-emerald-400">
+                    Client trouvé : {lookup.client.name} — Véhicule : {lookup.vehicle.brand_name} {lookup.vehicle.model_name}{' '}
+                    ({lookup.vehicle.plate_number || 'Sans immat.'})
+                  </p>
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid gap-3 rounded-lg border border-[#2B2D35] bg-[#141519] p-4 sm:grid-cols-3">
@@ -1018,6 +1236,209 @@ export function QuotesSection() {
             Enregistrer l’en-tête
           </button>
         </form>
+      )}
+
+      {/* Modale Recherche Client */}
+      {clientPickerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setClientPickerOpen(false)}>
+          <div
+            className="w-full max-w-lg rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[#2B2D35] pb-3">
+              <div>
+                <h3 className="text-base font-extrabold text-white">Rechercher un client</h3>
+                <p className="text-xs text-[#9CA3AF]">Sélectionnez un client enregistré pour pré-remplir son Code Client.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClientPickerOpen(false)}
+                className="rounded-lg p-1 text-gray-400 hover:bg-[#25262E] hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-3 flex gap-2">
+              <input
+                type="text"
+                value={clientSearchQ}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setClientSearchQ(val);
+                  void fetchClients(val);
+                }}
+                placeholder="Nom, entreprise, téléphone ou CLI-..."
+                className={`${DARK_INPUT_CLS} flex-1`}
+              />
+              <button
+                type="button"
+                onClick={() => fetchClients(clientSearchQ)}
+                className="rounded-md bg-[#FA3C00] px-3 py-2 text-xs font-bold text-white"
+              >
+                <Search className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1">
+              {clientLoading ? (
+                <p className="py-6 text-center text-xs text-[#9CA3AF]">Recherche en cours...</p>
+              ) : clientResults.length === 0 ? (
+                <p className="py-6 text-center text-xs text-[#9CA3AF]">Aucun client trouvé.</p>
+              ) : (
+                clientResults.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => void selectClientRow(c)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#2B2D35] bg-[#141519] p-3 text-left transition hover:border-[#FA3C00]"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-white">{c.company_name || c.name}</p>
+                      <p className="text-xs text-[#9CA3AF]">
+                        {c.phone || 'Sans tél.'} {c.city ? `• ${c.city}` : ''}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <span className="inline-block rounded bg-[#6D28D9]/20 px-2 py-0.5 text-[11px] font-bold text-purple-300">
+                        {c.client_code}
+                      </span>
+                      <p className="mt-1 text-[10px] text-[#9CA3AF]">{c.park_vehicles_count} véhicule(s)</p>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modale Recherche Véhicules du Client */}
+      {vehiclePickerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setVehiclePickerOpen(false)}>
+          <div
+            className="w-full max-w-lg rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[#2B2D35] pb-3">
+              <div>
+                <h3 className="text-base font-extrabold text-white">Véhicules de {vehiclePickerClientName || clientCode}</h3>
+                <p className="text-xs text-[#9CA3AF]">Sélectionnez le véhicule concerné pour pré-remplir le Code Auto.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVehiclePickerOpen(false)}
+                className="rounded-lg p-1 text-gray-400 hover:bg-[#25262E] hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-3 flex gap-2">
+              <input
+                type="text"
+                value={vehicleSearchQ}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setVehicleSearchQ(val);
+                  void fetchClientVehicles(clientCode, val);
+                }}
+                placeholder="Marque, modèle, immatriculation ou VEH-..."
+                className={`${DARK_INPUT_CLS} flex-1`}
+              />
+              <button
+                type="button"
+                onClick={() => fetchClientVehicles(clientCode, vehicleSearchQ)}
+                className="rounded-md bg-[#FA3C00] px-3 py-2 text-xs font-bold text-white"
+              >
+                <Search className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1">
+              {vehicleLoading ? (
+                <p className="py-6 text-center text-xs text-[#9CA3AF]">Chargement des véhicules...</p>
+              ) : vehicleResults.length === 0 ? (
+                <p className="py-6 text-center text-xs text-[#9CA3AF]">Aucun véhicule trouvé dans le parc de ce client.</p>
+              ) : (
+                vehicleResults.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => selectVehicleRow(v)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#2B2D35] bg-[#141519] p-3 text-left transition hover:border-[#FA3C00]"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-white">
+                        {v.brand_name} {v.model_name} {v.year ? `(${v.year})` : ''}
+                      </p>
+                      <p className="text-xs text-[#9CA3AF]">
+                        {v.plate_number || 'Sans immat.'} • {formatKm(v.mileage_km)} • {v.fuel_type}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded bg-[#FA3C00]/15 px-2.5 py-1 text-[11px] font-bold text-[#FA3C00]">
+                      {v.vehicle_code}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modale Aperçu fidèle Devis / Facture avant impression ou WhatsApp */}
+      {previewQuote && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6" onClick={() => setPreviewQuote(null)}>
+          <div
+            className="flex h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#2B2D35] bg-[#1C1D22] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2B2D35] px-5 py-3.5">
+              <div>
+                <h3 className="text-base font-extrabold text-white">
+                  Aperçu — {previewQuote.status === 'validated' || previewQuote.status === 'completed' ? 'Facture / Devis validé' : 'Devis'}{' '}
+                  {previewQuote.quote_number}
+                </h3>
+                <p className="text-xs text-[#9CA3AF]">{previewQuote.title}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => printQuotePdf(previewQuote)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#FA3C00] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#D93400]"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  Imprimer / PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => shareWhatsapp(previewQuote)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-500"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Partager WhatsApp
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewQuote(null)}
+                  className="rounded-lg border border-[#2B2D35] p-1.5 text-gray-400 hover:bg-[#25262E] hover:text-white"
+                  aria-label="Fermer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 bg-[#121316] p-3 sm:p-5">
+              <iframe
+                title={`Aperçu ${previewQuote.quote_number}`}
+                srcDoc={buildQuoteDocumentHtml(previewQuote, false)}
+                className="h-full w-full rounded-xl border border-[#2B2D35] bg-white"
+              />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

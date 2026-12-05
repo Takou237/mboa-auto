@@ -1,5 +1,6 @@
-import { AlertTriangle, Bell, Check, CheckCheck, FileText } from 'lucide-react';
+import { AlertTriangle, Bell, Check, CheckCheck, FileText, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { apiRequest } from '../../lib/api';
 import type { User, UserNotification } from '../../types';
@@ -10,6 +11,7 @@ interface NotificationsSectionProps {
 
 export function NotificationsSection({ onNavigateTab }: NotificationsSectionProps) {
   const { user, setUser, refreshNotifications } = useApp();
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingNewsletter, setSavingNewsletter] = useState(false);
@@ -62,6 +64,7 @@ export function NotificationsSection({ onNavigateTab }: NotificationsSectionProp
     if (type === 'expiry_1_day') return 'border-red-500/40 bg-red-500/10 text-red-400';
     if (type === 'expiry_1_week') return 'border-orange-500/40 bg-orange-500/10 text-orange-400';
     if (type === 'expiry_1_month') return 'border-yellow-500/40 bg-yellow-500/10 text-yellow-300';
+    if (type === 'saved_search_match') return 'border-[#FA3C00]/50 bg-[#FA3C00]/15 text-[#FA3C00]';
     return 'border-purple-500/40 bg-purple-500/10 text-purple-300';
   };
 
@@ -158,17 +161,30 @@ export function NotificationsSection({ onNavigateTab }: NotificationsSectionProp
         <div className="space-y-3">
           {notifications.map((n) => {
             const isExpiry = n.type.startsWith('expiry_');
+            const isSearchMatch = n.type === 'saved_search_match';
+            const matchVehicleId = (n.data_json as Record<string, unknown> | null)?.vehicle_id;
             return (
               <div
                 key={n.id}
+                onClick={() => {
+                  if (!n.read_at) void markRead(n.id);
+                }}
                 className={`rounded-xl border p-4 transition ${
-                  n.read_at ? 'border-[#2B2D35] bg-[#1C1D22] opacity-80' : 'border-[#FA3C00]/50 bg-[#1C1D22]'
+                  n.read_at
+                    ? 'border-[#2B2D35] bg-[#1C1D22] opacity-80'
+                    : 'cursor-pointer border-[#FA3C00]/50 bg-[#1C1D22] hover:border-[#FA3C00]'
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <div className={`mt-0.5 rounded-lg border p-2 ${getBadgeStyle(n.type)}`}>
-                      {isExpiry ? <AlertTriangle className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
+                      {isExpiry ? (
+                        <AlertTriangle className="h-4 w-4" />
+                      ) : isSearchMatch ? (
+                        <Sparkles className="h-4 w-4" />
+                      ) : (
+                        <FileText className="h-4 w-4" />
+                      )}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
@@ -180,6 +196,19 @@ export function NotificationsSection({ onNavigateTab }: NotificationsSectionProp
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
+                    {isSearchMatch && matchVehicleId ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!n.read_at) void markRead(n.id);
+                          navigate(`/vehicule/${String(matchVehicleId)}`);
+                        }}
+                        className="rounded-md bg-[#FA3C00] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#D93400]"
+                      >
+                        Voir l’annonce
+                      </button>
+                    ) : null}
                     {n.type.startsWith('quote_') && (
                       <button
                         type="button"

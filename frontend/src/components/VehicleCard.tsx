@@ -2,10 +2,11 @@ import { Heart, Mail, MapPin, Star } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import {
-  formatFcfa,
   formatKm,
+  formatListingPrice,
   getConditionLabel,
   getFuelLabel,
+  getListingTypeLabel,
   getPriceRatingInfo,
   getTransmissionLabel,
 } from '../lib/format';
@@ -105,6 +106,15 @@ export function VehicleCard({ vehicle, layout = 'grid' }: VehicleCardProps) {
           <div className="flex min-w-0 flex-1 flex-col justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`rounded px-2 py-0.5 text-[11px] font-bold ${
+                    vehicle.listing_type === 'rent'
+                      ? 'bg-[#7C5DFA]/20 text-purple-300 border border-[#7C5DFA]/40'
+                      : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                  }`}
+                >
+                  {getListingTypeLabel(vehicle.listing_type, lang)}
+                </span>
                 {vehicle.is_featured && (
                   <span className="rounded bg-[#2A2C34] px-2 py-0.5 text-[11px] font-medium text-gray-300">
                     {lang === 'fr' ? 'Sponsorisée' : 'Sponsored'}
@@ -123,7 +133,7 @@ export function VehicleCard({ vehicle, layout = 'grid' }: VehicleCardProps) {
               {/* Price + 5-segment price rating meter */}
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <p className="text-xl font-extrabold text-white">
-                  {formatFcfa(vehicle.price_fcfa)}
+                  {formatListingPrice(vehicle.price_fcfa, vehicle.listing_type, vehicle.rent_period, lang)}
                 </p>
 
                 <div className="flex flex-col">
@@ -227,6 +237,15 @@ export function VehicleCard({ vehicle, layout = 'grid' }: VehicleCardProps) {
           alt={vehicle.title}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
         />
+        <span
+          className={`absolute left-2.5 top-2.5 rounded px-2 py-0.5 text-[10px] font-bold shadow ${
+            vehicle.listing_type === 'rent'
+              ? 'bg-[#7C5DFA] text-white'
+              : 'bg-emerald-600 text-white'
+          }`}
+        >
+          {getListingTypeLabel(vehicle.listing_type, lang)}
+        </span>
         <button
           type="button"
           onClick={handleFav}
@@ -245,7 +264,9 @@ export function VehicleCard({ vehicle, layout = 'grid' }: VehicleCardProps) {
           <h3 className="line-clamp-1 text-sm font-bold text-white group-hover:text-[#FA3C00]">
             {vehicle.title}
           </h3>
-          <p className="mt-1 text-lg font-extrabold text-white">{formatFcfa(vehicle.price_fcfa)}</p>
+          <p className="mt-1 text-lg font-extrabold text-white">
+            {formatListingPrice(vehicle.price_fcfa, vehicle.listing_type, vehicle.rent_period, lang)}
+          </p>
 
           <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-400">
             <span>{vehicle.year}</span>

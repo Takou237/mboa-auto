@@ -13,12 +13,15 @@ use App\Models\Inquiry;
 use App\Models\InspectionRequest;
 use App\Models\ParkVehicle;
 use App\Models\Quote;
+use App\Models\SavedSearch;
 use App\Models\SiteSetting;
+use App\Models\SparePart;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\WorkOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -82,6 +85,14 @@ class AdminController extends Controller
             'vehicles_draft' => Vehicle::where('status', 'draft')->count(),
             'vehicles_featured' => Vehicle::where('is_featured', true)->count(),
             'vehicles_views' => (int) Vehicle::sum('views_count'),
+            'vehicles_rent' => Vehicle::where('listing_type', 'rent')->count(),
+            'vehicles_sale' => Vehicle::where('listing_type', 'sale')->orWhereNull('listing_type')->count(),
+            'vehicles_heavy_machinery' => Vehicle::where('vehicle_type', 'heavy_machinery')->count(),
+
+            'spare_parts_total' => SparePart::count(),
+            'spare_parts_active' => SparePart::where('status', 'active')->count(),
+            'spare_parts_featured' => SparePart::where('is_featured', true)->count(),
+            'saved_searches_total' => SavedSearch::count(),
 
             'inquiries_total' => Inquiry::count(),
             'appointments_total' => GarageAppointment::count(),
@@ -193,16 +204,23 @@ class AdminController extends Controller
     // --- VEHICLES ---
     public function vehicles(Request $request): JsonResponse
     {
+        $likeOp = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $query = Vehicle::with(['brand', 'carModel', 'user', 'images']);
 
         if ($search = $request->string('q')->trim()->toString()) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%");
+            $query->where(function ($q) use ($search, $likeOp) {
+                $q->where('title', $likeOp, "%{$search}%")
+                    ->orWhere('city', $likeOp, "%{$search}%");
             });
         }
         if ($status = $request->string('status')->trim()->toString()) {
             $query->where('status', $status);
+        }
+        if ($vehicleType = $request->string('vehicle_type')->trim()->toString()) {
+            $query->where('vehicle_type', $vehicleType);
+        }
+        if ($listingType = $request->string('listing_type')->trim()->toString()) {
+            $query->where('listing_type', $listingType);
         }
         if ($request->boolean('only_featured')) {
             $query->where('is_featured', true);
@@ -338,7 +356,7 @@ class AdminController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'vehicle_type' => ['required', 'in:car,pickup,moto,utility'],
+            'vehicle_type' => ['required', 'in:car,pickup,moto,utility,camper,heavy_machinery'],
         ]);
 
         $model = $brand->carModels()->create([
@@ -515,5 +533,51 @@ class AdminController extends Controller
         $homeCard->delete();
 
         return response()->json(['message' => 'Carte supprimée.']);
+    }
+
+    // --- SPARE PARTS ---
+    public function spareParts(Request $request): JsonResponse
+    {
+        $likeOp = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+        $query = SparePart::with(['user:id,name,email,city,company_name']);
+
+        if ($search = $request->string('q')->trim()->toString()) {
+            $query->where(function ($q) use ($search, $likeOp) {
+                $q->where('title', $likeOp, "%{$search}%")
+                    ->orWhere('manufacturer', $likeOp, "%{$search}%")
+                    ->orWhere('oem_reference', $likeOp, "%{$search}%")
+                    ->orWhere('city', $likeOp, "%{$search}%");
+            });
+        }
+        if ($status = $request->string('status')->trim()->toString()) {
+            $query->where('status', $status);
+        }
+        if ($vehicleCat = $request->string('vehicle_category')->trim()->toString()) {
+            $query->where('vehicle_category', $vehicleCat);
+        }
+        if ($partType = $request->string('part_type')->trim()->toString()) {
+            $query->where('part_type', $partType);
+        }
+
+        return response()->json($query->latest()->paginate(20));
+    }
+
+    public function updateSparePart(Request $request, SparePart $sparePart): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['sometimes', 'in:active,sold,draft'],
+            'is_featured' => ['sometimes', 'boolean'],
+        ]);
+
+        $sparePart->update($validated);
+
+        return response()->json(['spare_part' => $sparePart->fresh(['user:id,name,email,city,company_name'])]);
+    }
+
+    public function destroySparePart(SparePart $sparePart): JsonResponse
+    {
+        $sparePart->delete();
+
+        return response()->json(['message' => 'Pièce détachée supprimée.']);
     }
 }

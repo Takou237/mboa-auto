@@ -1,0 +1,6 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "deploy": {
+    "startCommand": "sh -c \"php artisan migrate --force && php -r \\\"require 'vendor/autoload.php'; \\\\$a=require 'bootstrap/app.php'; \\\\$a->make(Illuminate\\\\Contracts\\\\Console\\\\Kernel::class)->bootstrap(); if(\\\\App\\\\Models\\\\Brand::count()===0){ \\\\Illuminate\\\\Support\\\\Facades\\\\Artisan::call('db:seed',['--force'=>true]); } if(!\\\\App\\\\Models\\\\User::where('is_admin',true)->exists()){ \\\\Illuminate\\\\Support\\\\Facades\\\\Artisan::call('db:seed',['--class'=>'AdminCmsSeeder','--force'=>true]); }\\\" && (php artisan storage:link || true) && php artisan serve --host=0.0.0.0 --port=${PORT:-8000}\""
+  }
+}

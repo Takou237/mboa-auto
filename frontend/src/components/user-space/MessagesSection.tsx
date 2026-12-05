@@ -1,12 +1,36 @@
 import { MessageSquare, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useApp } from '../../context/AppContext';
+import { apiRequest } from '../../lib/api';
 import { formatFcfa } from '../../lib/format';
 import type { Inquiry } from '../../types';
 
-export function MessagesSection({ inquiries }: { inquiries: Inquiry[] }) {
+interface MessagesSectionProps {
+  inquiries: Inquiry[];
+  onInquiryRead?: (id: number) => void;
+}
+
+export function MessagesSection({ inquiries, onInquiryRead }: MessagesSectionProps) {
+  const { setUnreadMessagesCount } = useApp();
   const [selectedId, setSelectedId] = useState<number | null>(inquiries[0]?.id ?? null);
   const activeInquiry = inquiries.find((i) => i.id === selectedId) || inquiries[0] || null;
+
+  const handleSelectInquiry = async (inq: Inquiry) => {
+    setSelectedId(inq.id);
+    if (!inq.read_at) {
+      onInquiryRead?.(inq.id);
+      setUnreadMessagesCount((c) => Math.max(0, c - 1));
+      try {
+        const res = await apiRequest<{ unread_count: number }>(`/my-inquiries/${inq.id}/read`, {
+          method: 'POST',
+        });
+        setUnreadMessagesCount(res.unread_count);
+      } catch {
+        // ignore network error; local state already updated
+      }
+    }
+  };
 
   return (
     <div className="overflow-hidden rounded-2xl border border-[#2B2D35] bg-[#16171C]">
@@ -19,16 +43,22 @@ export function MessagesSection({ inquiries }: { inquiries: Inquiry[] }) {
             <div className="divide-y divide-[#2B2D35]">
               {inquiries.map((inq) => {
                 const isSelected = activeInquiry?.id === inq.id;
+                const isUnread = !inq.read_at;
                 return (
                   <button
                     key={inq.id}
                     type="button"
-                    onClick={() => setSelectedId(inq.id)}
+                    onClick={() => void handleSelectInquiry(inq)}
                     className={`w-full px-4 py-3.5 text-left transition ${
                       isSelected ? 'bg-[#23252C]' : 'hover:bg-[#1C1D22]'
                     }`}
                   >
-                    <p className="truncate text-xs font-bold text-white">{inq.sender_name}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className={`truncate text-xs ${isUnread ? 'font-extrabold text-white' : 'font-bold text-gray-200'}`}>
+                        {inq.sender_name}
+                      </p>
+                      {isUnread && <span className="h-2 w-2 shrink-0 rounded-full bg-red-600" />}
+                    </div>
                     <p className="mt-0.5 truncate text-[11px] text-[#FA3C00]">
                       {inq.vehicle?.title || 'Annonce véhicule'}
                     </p>

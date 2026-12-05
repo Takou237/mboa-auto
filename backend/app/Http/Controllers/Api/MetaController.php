@@ -131,6 +131,21 @@ class MetaController extends Controller
                     default => (int) ($bodyTypeCounts[$bt['value']] ?? 0),
                 },
             ]),
+            'heavy_machinery_body_types' => collect([
+                ['value' => 'pelle', 'label_fr' => 'Pelle mécanique / Excavateur', 'label_en' => 'Excavator'],
+                ['value' => 'bulldozer', 'label_fr' => 'Bulldozer', 'label_en' => 'Bulldozer'],
+                ['value' => 'chargeuse', 'label_fr' => 'Chargeuse sur pneus', 'label_en' => 'Wheel loader'],
+                ['value' => 'grue', 'label_fr' => 'Grue mobile / Télescopique', 'label_en' => 'Mobile crane'],
+                ['value' => 'compacteur', 'label_fr' => 'Compacteur / Rouleau', 'label_en' => 'Compactor / Roller'],
+                ['value' => 'niveleuse', 'label_fr' => 'Niveleuse (Grader)', 'label_en' => 'Motor grader'],
+                ['value' => 'chariot_elevateur', 'label_fr' => 'Chariot élévateur', 'label_en' => 'Forklift'],
+                ['value' => 'trancheuse', 'label_fr' => 'Trancheuse', 'label_en' => 'Trencher'],
+                ['value' => 'foreuse', 'label_fr' => 'Foreuse', 'label_en' => 'Drilling rig'],
+                ['value' => 'engin_autre', 'label_fr' => 'Autre engin lourd', 'label_en' => 'Other heavy machinery'],
+            ])->map(fn ($bt) => [
+                ...$bt,
+                'count' => (int) ($bodyTypeCounts[$bt['value']] ?? 0),
+            ]),
             'moto_body_types' => collect([
                 ['value' => 'moto_electrique', 'label_fr' => 'Moto électrique', 'label_en' => 'Electric motorbike'],
                 ['value' => 'chopper_cruiser', 'label_fr' => 'Chopper / Cruiser', 'label_en' => 'Chopper/Cruiser'],

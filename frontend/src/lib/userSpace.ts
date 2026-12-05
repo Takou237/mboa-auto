@@ -66,7 +66,7 @@ function escapeHtml(text: string): string {
     .replaceAll('"', '&quot;');
 }
 
-export function printQuotePdf(quote: Quote): void {
+export function buildQuoteDocumentHtml(quote: Quote, showPrintButton = true): string {
   const header = quote.author?.quote_header || quote.author?.quoteHeader;
   const companyName = header?.company_name || quote.author?.company_name || quote.author?.name || 'MboaAuto.cm';
   const vehicle = quote.park_vehicle || quote.parkVehicle;
@@ -123,11 +123,15 @@ export function printQuotePdf(quote: Quote): void {
       </style>
     </head>
     <body>
-      <div class="no-print" style="margin-bottom:16px;text-align:right;">
+      ${
+        showPrintButton
+          ? `<div class="no-print" style="margin-bottom:16px;text-align:right;">
         <button onclick="window.print()" style="background:#FA3C00;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-weight:700;cursor:pointer;">
           Imprimer / Enregistrer en PDF
         </button>
-      </div>
+      </div>`
+          : ''
+      }
       <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #FA3C00;padding-bottom:14px;">
         <div style="display:flex;gap:14px;align-items:center;">
           ${logoHtml}
@@ -202,6 +206,11 @@ export function printQuotePdf(quote: Quote): void {
     </body>
   </html>`;
 
+  return html;
+}
+
+export function printQuotePdf(quote: Quote): void {
+  const html = buildQuoteDocumentHtml(quote, true);
   const win = window.open('', '_blank', 'width=900,height=720');
   if (win) {
     win.document.open();

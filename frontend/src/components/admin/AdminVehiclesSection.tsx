@@ -9,6 +9,8 @@ export function AdminVehiclesSection() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [listingTypeFilter, setListingTypeFilter] = useState('');
   const [loading, setLoading] = useState(true);
 
   const loadVehicles = useCallback(async () => {
@@ -17,13 +19,15 @@ export function AdminVehiclesSection() {
       const params = new URLSearchParams();
       if (search.trim()) params.set('q', search.trim());
       if (statusFilter) params.set('status', statusFilter);
+      if (typeFilter) params.set('vehicle_type', typeFilter);
+      if (listingTypeFilter) params.set('listing_type', listingTypeFilter);
 
       const res = await adminRequest<{ data: Vehicle[] }>(`/admin/vehicles?${params.toString()}`);
       setVehicles(res.data || []);
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter]);
+  }, [search, statusFilter, typeFilter, listingTypeFilter]);
 
   useEffect(() => {
     loadVehicles();
@@ -71,6 +75,28 @@ export function AdminVehiclesSection() {
           <option value="sold">Vendues</option>
           <option value="draft">Brouillons</option>
         </select>
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className="rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none"
+        >
+          <option value="">Tous les types</option>
+          <option value="car">Voitures</option>
+          <option value="pickup">4x4 / Pick-up</option>
+          <option value="moto">Motos</option>
+          <option value="utility">Utilitaires</option>
+          <option value="camper">Campeurs</option>
+          <option value="heavy_machinery">Engins lourds</option>
+        </select>
+        <select
+          value={listingTypeFilter}
+          onChange={(e) => setListingTypeFilter(e.target.value)}
+          className="rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none"
+        >
+          <option value="">Vente & Location</option>
+          <option value="sale">À vendre</option>
+          <option value="rent">À louer</option>
+        </select>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-[#2B2D35] bg-[#1C1D22]">
@@ -97,9 +123,20 @@ export function AdminVehiclesSection() {
               vehicles.map((v) => (
                 <tr key={v.id} className="hover:bg-[#23252C]/50">
                   <td className="px-4 py-3">
-                    <p className="font-bold text-white">{v.title}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-bold text-white">{v.title}</p>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                          v.listing_type === 'rent'
+                            ? 'bg-sky-500/15 text-sky-300'
+                            : 'bg-emerald-500/15 text-emerald-300'
+                        }`}
+                      >
+                        {v.listing_type === 'rent' ? 'À louer' : 'À vendre'}
+                      </span>
+                    </div>
                     <p className="text-[11px] text-gray-400">
-                      {v.user?.name} · {v.views_count} vues
+                      {v.user?.name} · {v.vehicle_type} · {v.views_count} vues
                     </p>
                   </td>
                   <td className="px-4 py-3">

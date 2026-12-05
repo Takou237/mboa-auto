@@ -5,6 +5,7 @@ vendor/
 # Build & Cache
 dist/
 .vite/
+.vercel/
 *.log
 
 # Environment & Secrets

@@ -4,15 +4,21 @@ import {
   Car,
   Check,
   Copy,
+  Download,
   Edit3,
+  ExternalLink,
   FileText,
   Mic,
   Plus,
+  Printer,
+  QrCode,
   Tag,
   Trash2,
   Wallet,
   Wrench,
+  X,
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
@@ -73,6 +79,126 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
   const [paymentAmount, setPaymentAmount] = useState('');
   const [quickMileage, setQuickMileage] = useState('');
   const [mileageSaved, setMileageSaved] = useState(false);
+  const [qrVehicle, setQrVehicle] = useState<ParkVehicle | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+
+  const openQrModal = async (v: ParkVehicle) => {
+    setQrVehicle(v);
+    setQrDataUrl('');
+    const url = `${window.location.origin}/parc-auto/${v.vehicle_code}`;
+    try {
+      const dataUrl = await QRCode.toDataURL(url, {
+        width: 320,
+        margin: 2,
+        color: { dark: '#111827', light: '#FFFFFF' },
+      });
+      setQrDataUrl(dataUrl);
+    } catch {
+      // ignore QR generation error
+    }
+  };
+
+  const printQrCode = () => {
+    if (!qrVehicle || !qrDataUrl) return;
+    const publicUrl = `${window.location.origin}/parc-auto/${qrVehicle.vehicle_code}`;
+    const win = window.open('', '_blank', 'width=480,height=640');
+    if (!win) return;
+    win.document.write(`
+      <html>
+        <head><title>QR Code ${qrVehicle.vehicle_code}</title></head>
+        <body style="font-family: Arial, sans-serif; text-align: center; padding: 32px;">
+          <h2 style="margin: 0 0 4px;">${qrVehicle.brand_name} ${qrVehicle.model_name} ${qrVehicle.year || ''}</h2>
+          <p style="margin: 0 0 16px; color: #555;">Code : <strong>${qrVehicle.vehicle_code}</strong>${qrVehicle.plate_number ? ' • ' + qrVehicle.plate_number : ''}</p>
+          <img src="${qrDataUrl}" style="width: 240px; height: 240px; border: 1px solid #ddd; border-radius: 12px; padding: 8px;" />
+          <p style="margin: 16px 0 4px; font-size: 13px; color: #333;">Scannez ce QR Code pour consulter l’historique d’entretien MboaAuto</p>
+          <p style="margin: 0; font-size: 11px; color: #777; word-break: break-all;">${publicUrl}</p>
+          <script>window.onload = () => { window.print(); };</script>
+        </body>
+      </html>
+    `);
+    win.document.close();
+  };
+
+  const qrModal = qrVehicle ? (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setQrVehicle(null)}>
+      <div
+        className="w-full max-w-md rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-extrabold text-white">QR Code du véhicule</h3>
+            <p className="text-xs text-[#9CA3AF]">
+              {qrVehicle.brand_name} {qrVehicle.model_name} • {qrVehicle.vehicle_code}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setQrVehicle(null)}
+            className="rounded-lg p-1 text-gray-400 hover:bg-[#25262E] hover:text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="mt-5 flex flex-col items-center rounded-xl bg-white p-5">
+          {qrDataUrl ? (
+            <img src={qrDataUrl} alt={`QR ${qrVehicle.vehicle_code}`} className="h-52 w-52" />
+          ) : (
+            <div className="flex h-52 w-52 items-center justify-center text-xs text-gray-500">Génération...</div>
+          )}
+          <p className="mt-2 text-xs font-bold text-gray-900">{qrVehicle.vehicle_code}</p>
+          <p className="text-[11px] text-gray-500">Carnet d’entretien & interventions MboaAuto</p>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
+          <button
+            type="button"
+            onClick={() => copyText(`${window.location.origin}/parc-auto/${qrVehicle.vehicle_code}`)}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#2B2D35] bg-[#131418] px-3 py-2 font-semibold text-gray-200 hover:border-white"
+          >
+            {copiedCode === `${window.location.origin}/parc-auto/${qrVehicle.vehicle_code}` ? (
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            Copier le lien
+          </button>
+
+          <a
+            href={qrDataUrl || '#'}
+            download={`qr-${qrVehicle.vehicle_code}.png`}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#2B2D35] bg-[#131418] px-3 py-2 font-semibold text-gray-200 hover:border-white"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Télécharger PNG
+          </a>
+
+          <button
+            type="button"
+            onClick={printQrCode}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#2B2D35] bg-[#131418] px-3 py-2 font-semibold text-gray-200 hover:border-white"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Imprimer
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const code = qrVehicle.vehicle_code;
+              setQrVehicle(null);
+              navigate(`/parc-auto/${code}`);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FA3C00] px-3 py-2 font-bold text-white hover:bg-[#D93400]"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            Ouvrir la fiche
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   const loadVehicles = async () => {
     setLoading(true);
@@ -236,6 +362,7 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
     const v = detail.vehicle;
     return (
       <div className="space-y-5">
+        {qrModal}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -253,6 +380,14 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
             >
               {copiedCode === v.vehicle_code ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               Code véhicule : {v.vehicle_code}
+            </button>
+            <button
+              type="button"
+              onClick={() => openQrModal(v)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#FA3C00]/50 bg-[#FA3C00]/15 px-3 py-1.5 text-xs font-bold text-[#FA3C00] hover:bg-[#FA3C00]/25"
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              QR Code
             </button>
             <button
               type="button"
@@ -553,6 +688,7 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
 
   return (
     <div className="space-y-5">
+      {qrModal}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-extrabold text-white">Mes véhicules — Mon Parc</h2>
@@ -814,6 +950,15 @@ export function ParkSection({ clientCode }: ParkSectionProps) {
                         {v.validated_quotes_count ?? 0} devis validé(s) • {v.constats_count ?? 0} constat(s)
                       </span>
                       <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openQrModal(v)}
+                          className="inline-flex items-center gap-1 font-bold text-purple-300 hover:text-purple-200"
+                          title="Afficher le QR Code et la fiche publique"
+                        >
+                          <QrCode className="h-3.5 w-3.5" />
+                          QR
+                        </button>
                         <button
                           type="button"
                           onClick={() => openDetail(v.id)}

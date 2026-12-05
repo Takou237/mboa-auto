@@ -75,15 +75,17 @@ class AdminCmsSeeder extends Seeder
                 ['title_fr' => 'E-Bikes', 'title_en' => 'E-Bikes', 'subtitle_fr' => 'Plus de mouvement', 'subtitle_en' => 'More movement', 'query_url' => '/recherche?vehicle_type=moto&ev=1', 'image_url' => 'https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=500&q=75', 'tint_class' => 'bg-[#1D2B53]', 'icon_name' => 'Plug'],
                 ['title_fr' => 'Motos', 'title_en' => 'Motorbikes', 'subtitle_fr' => 'Ressentir la liberté', 'subtitle_en' => 'Feel the freedom', 'query_url' => '/recherche?vehicle_type=moto', 'image_url' => 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=75', 'tint_class' => 'bg-[#131418]', 'icon_name' => 'Bike'],
                 ['title_fr' => 'Transporter', 'title_en' => 'Transporter', 'subtitle_fr' => 'Utile et efficace', 'subtitle_en' => 'Useful and efficient', 'query_url' => '/recherche?vehicle_type=utility', 'image_url' => 'https://images.unsplash.com/photo-1586191582151-f73872dfd183?auto=format&fit=crop&w=500&q=75', 'tint_class' => 'bg-[#131418]', 'icon_name' => 'Package'],
-                ['title_fr' => 'Campeur', 'title_en' => 'Camper', 'subtitle_fr' => 'Prêt pour les vacances', 'subtitle_en' => 'Ready for holidays', 'query_url' => '/recherche?vehicle_type=pickup', 'image_url' => 'https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?auto=format&fit=crop&w=500&q=75', 'tint_class' => 'bg-[#131418]', 'icon_name' => 'Umbrella'],
+                ['title_fr' => 'Campeur', 'title_en' => 'Camper', 'subtitle_fr' => 'Prêt pour les vacances', 'subtitle_en' => 'Ready for holidays', 'query_url' => '/recherche?vehicle_type=camper', 'image_url' => 'https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?auto=format&fit=crop&w=500&q=75', 'tint_class' => 'bg-[#131418]', 'icon_name' => 'Umbrella'],
             ];
 
             foreach ($selectedCategories as $idx => $card) {
-                HomeCard::create(array_merge($card, [
-                    'section' => 'selected_category',
-                    'sort_order' => $idx + 1,
-                    'is_active' => true,
-                ]));
+                HomeCard::firstOrCreate(
+                    ['section' => 'selected_category', 'title_fr' => $card['title_fr']],
+                    array_merge($card, [
+                        'sort_order' => $idx + 1,
+                        'is_active' => true,
+                    ])
+                );
             }
 
             $popularCategories = [
@@ -138,11 +140,13 @@ class AdminCmsSeeder extends Seeder
             ];
 
             foreach ($popularCategories as $idx => $card) {
-                HomeCard::create(array_merge($card, [
-                    'section' => 'popular_category',
-                    'sort_order' => $idx + 1,
-                    'is_active' => true,
-                ]));
+                HomeCard::firstOrCreate(
+                    ['section' => 'popular_category', 'title_fr' => $card['title_fr']],
+                    array_merge($card, [
+                        'sort_order' => $idx + 1,
+                        'is_active' => true,
+                    ])
+                );
             }
 
             $bodyTypes = [
@@ -157,13 +161,15 @@ class AdminCmsSeeder extends Seeder
             ];
 
             foreach ($bodyTypes as $idx => $card) {
-                HomeCard::create(array_merge($card, [
-                    'section' => 'body_type',
-                    'subtitle_fr' => 'Voir les offres',
-                    'subtitle_en' => 'View offers',
-                    'sort_order' => $idx + 1,
-                    'is_active' => true,
-                ]));
+                HomeCard::firstOrCreate(
+                    ['section' => 'body_type', 'title_fr' => $card['title_fr']],
+                    array_merge($card, [
+                        'subtitle_fr' => 'Voir les offres',
+                        'subtitle_en' => 'View offers',
+                        'sort_order' => $idx + 1,
+                        'is_active' => true,
+                    ])
+                );
             }
         }
 

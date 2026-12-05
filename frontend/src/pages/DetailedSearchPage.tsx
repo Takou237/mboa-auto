@@ -12,7 +12,9 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { getYearOptions } from '../data/vehicleEquipmentCatalog';
 import { apiRequest } from '../lib/api';
+import { SearchableSelect } from '../components/SearchableSelect';
 import { formatFcfa, getConditionLabel, getFuelLabel, getTransmissionLabel } from '../lib/format';
 
 const COLOR_OPTIONS = [
@@ -197,6 +199,8 @@ export function DetailedSearchPage() {
 
   // Active filter chips for floating bottom bar
   const activeChips: { key: string; label: string }[] = [];
+  if (getParam('vehicle_type')) activeChips.push({ key: 'vehicle_type', label: getParam('vehicle_type') === 'heavy_machinery' ? (lang === 'fr' ? 'Engins lourds' : 'Heavy machinery') : getParam('vehicle_type') });
+  if (getParam('listing_type')) activeChips.push({ key: 'listing_type', label: getParam('listing_type') === 'rent' ? (lang === 'fr' ? 'À louer' : 'For rent') : (lang === 'fr' ? 'À vendre' : 'For sale') });
   if (selectedBrand) activeChips.push({ key: 'brand_id', label: `${lang === 'fr' ? 'Marque' : 'Make'}: ${selectedBrand.name}` });
   if (selectedModel) activeChips.push({ key: 'car_model_id', label: `${lang === 'fr' ? 'Modèle' : 'Model'}: ${selectedModel.name}` });
   if (getParam('body_type')) activeChips.push({ key: 'body_type', label: `${lang === 'fr' ? 'Type' : 'Type'}: ${getParam('body_type')}` });
@@ -339,37 +343,33 @@ export function DetailedSearchPage() {
               <label className="mb-1.5 block text-xs font-bold text-white">
                 {lang === 'fr' ? 'Marque' : 'Make'}
               </label>
-              <select
+              <SearchableSelect
                 value={getParam('brand_id')}
-                onChange={(e) => updateParam('brand_id', e.target.value)}
+                onChange={(val) => updateParam('brand_id', val)}
+                options={(meta?.brands ?? []).map((b) => ({ value: String(b.id), label: b.name }))}
+                placeholder={lang === 'fr' ? 'Tous' : 'All'}
+                searchPlaceholder={lang === 'fr' ? 'Rechercher une marque...' : 'Search make...'}
+                emptyLabel={lang === 'fr' ? 'Tous' : 'All'}
+                noResultsLabel={lang === 'fr' ? 'Aucun résultat' : 'No results'}
                 className={inputCls}
-              >
-                <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-                {meta?.brands.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-bold text-white">
                 {lang === 'fr' ? 'Modèle' : 'Model'}
               </label>
-              <select
+              <SearchableSelect
                 value={getParam('car_model_id')}
-                onChange={(e) => updateParam('car_model_id', e.target.value)}
+                onChange={(val) => updateParam('car_model_id', val)}
                 disabled={!getParam('brand_id')}
-                className={`${inputCls} disabled:opacity-40`}
-              >
-                <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-                {models.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
+                options={models.map((m) => ({ value: String(m.id), label: m.name }))}
+                placeholder={lang === 'fr' ? 'Tous' : 'All'}
+                searchPlaceholder={lang === 'fr' ? 'Rechercher un modèle...' : 'Search model...'}
+                emptyLabel={lang === 'fr' ? 'Tous' : 'All'}
+                noResultsLabel={lang === 'fr' ? 'Aucun résultat' : 'No results'}
+                className={inputCls}
+              />
             </div>
 
             <div>
@@ -540,7 +540,7 @@ export function DetailedSearchPage() {
                     className={inputCls}
                   >
                     <option value="">de</option>
-                    {[2025, 2024, 2022, 2020, 2018, 2016, 2014, 2012, 2010].map((y) => (
+                    {getYearOptions(new Date().getFullYear(), 1900).map((y) => (
                       <option key={y} value={y}>{y}</option>
                     ))}
                   </select>
@@ -550,7 +550,7 @@ export function DetailedSearchPage() {
                     className={inputCls}
                   >
                     <option value="">max.</option>
-                    {[2026, 2024, 2022, 2020, 2018, 2015].map((y) => (
+                    {getYearOptions(new Date().getFullYear(), 1900).map((y) => (
                       <option key={y} value={y}>{y}</option>
                     ))}
                   </select>
@@ -614,6 +614,55 @@ export function DetailedSearchPage() {
                   {lang === 'fr' ? 'Découvrir maintenant' : 'Discover now'}
                 </Link>
               </div>
+            </div>
+          </div>
+
+          {/* Catégorie de véhicule */}
+          <div className="border-t border-[#2B2D35] pt-5">
+            <p className="mb-2 text-xs font-bold text-white">{lang === 'fr' ? 'Catégorie de véhicule' : 'Vehicle category'}</p>
+            <div className="flex flex-wrap gap-4 text-xs text-gray-200">
+              {[
+                { value: '', label: lang === 'fr' ? 'Tous' : 'All' },
+                { value: 'car', label: lang === 'fr' ? 'Voitures' : 'Cars' },
+                { value: 'pickup', label: '4x4 / Pick-up' },
+                { value: 'moto', label: 'Motos' },
+                { value: 'utility', label: lang === 'fr' ? 'Utilitaires' : 'Utility' },
+                { value: 'heavy_machinery', label: lang === 'fr' ? 'Engins lourds' : 'Heavy machinery' },
+              ].map((opt) => (
+                <label key={opt.value || 'all-vt'} className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    name="vehicle-type-detail"
+                    checked={getParam('vehicle_type') === opt.value}
+                    onChange={() => updateParam('vehicle_type', opt.value)}
+                    className="accent-[#7C5DFA]"
+                  />
+                  <span>{opt.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Type d'annonce (Vente / Location) */}
+          <div className="border-t border-[#2B2D35] pt-5">
+            <p className="mb-2 text-xs font-bold text-white">{lang === 'fr' ? 'Type d’annonce' : 'Listing type'}</p>
+            <div className="flex flex-wrap gap-5 text-xs text-gray-200">
+              {[
+                { value: '', label: lang === 'fr' ? 'Tous' : 'All' },
+                { value: 'sale', label: lang === 'fr' ? 'À vendre' : 'For sale' },
+                { value: 'rent', label: lang === 'fr' ? 'À louer' : 'For rent' },
+              ].map((opt) => (
+                <label key={opt.value || 'all'} className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    name="listing-type-detail"
+                    checked={getParam('listing_type') === opt.value}
+                    onChange={() => updateParam('listing_type', opt.value)}
+                    className="accent-[#7C5DFA]"
+                  />
+                  <span>{opt.label}</span>
+                </label>
+              ))}
             </div>
           </div>
 
