@@ -50,6 +50,7 @@ import {
   formatFcfa,
   formatKm,
   formatVehiclePrice,
+  formatWhatsAppDigits,
   getBodyTypeLabel,
   getConditionLabel,
   getFuelLabel,
@@ -142,13 +143,19 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
       setInquiryOpen(true);
       return;
     }
-    const digits = raw.replace(/\D/g, '');
+    const digits = formatWhatsAppDigits(raw);
+    if (!digits) {
+      setInquiryOpen(true);
+      return;
+    }
     const text = encodeURIComponent(
       t.detail.whatsappInterest
         .replace('{title}', vehicle?.title ?? '')
         .replace('{price}', formatFcfa(vehicle?.price_fcfa ?? 0)),
     );
-    Linking.openURL(`https://wa.me/${digits}?text=${text}`);
+    Linking.openURL(`https://wa.me/${digits}?text=${text}`).catch(() => {
+      setInquiryOpen(true);
+    });
   };
 
   const handleCall = () => {

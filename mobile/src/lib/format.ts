@@ -38,6 +38,18 @@ export function formatKm(km: number): string {
   return `${formatThousands(km)} km`;
 }
 
+export function formatWhatsAppDigits(raw?: string | null): string {
+  if (!raw) return '';
+  let digits = raw.replace(/\D+/g, '');
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+  if (digits.length === 9 && (digits.startsWith('6') || digits.startsWith('2'))) {
+    digits = `237${digits}`;
+  }
+  return digits;
+}
+
 export function formatDate(dateStr?: string | null, lang: Lang = 'fr'): string {
   if (!dateStr) return '—';
   const d = new Date(dateStr);

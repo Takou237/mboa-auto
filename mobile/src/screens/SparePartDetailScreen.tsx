@@ -22,7 +22,7 @@ import {
 import { SafeImage } from '../components/SafeImage';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { PUBLIC_WEB_ORIGIN, resolveMediaUrl } from '../lib/config';
-import { formatFcfa } from '../lib/format';
+import { formatFcfa, formatWhatsAppDigits } from '../lib/format';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { sparePartService } from '../services/sparePartService';
@@ -228,13 +228,15 @@ export function SparePartDetailScreen() {
             {whatsapp ? (
               <TouchableOpacity
                 style={styles.waBtn}
-                onPress={() =>
+                onPress={() => {
+                  const digits = formatWhatsAppDigits(whatsapp);
+                  if (!digits) return;
                   Linking.openURL(
-                    `https://wa.me/${whatsapp}?text=${encodeURIComponent(
+                    `https://wa.me/${digits}?text=${encodeURIComponent(
                       `Bonjour, je suis intéressé par votre pièce "${part.title}" sur MboaAuto.`,
                     )}`,
-                  )
-                }
+                  ).catch(() => {});
+                }}
               >
                 <MessageCircle size={16} color={colors.white} />
                 <Text style={styles.actionText}>WhatsApp</Text>

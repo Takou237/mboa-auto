@@ -93,5 +93,5 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ---
 
 ## 12. Retours `modif.pdf` — Contact WhatsApp & Recherches enregistrées
-- [ ] **Contact WhatsApp (`VehicleDetailScreen.tsx` & `SparePartDetailScreen.tsx`)** : Vérifier et corriger le formatage du numéro WhatsApp (ajout indicatif `237` si numéro camerounais local, gestion erreur si absent).
-- [ ] **Recherches enregistrées (`DetailedSearchScreen.tsx` / `AccountScreen.tsx`)** : Vérifier l'enregistrement d'une recherche sur mobile et l'affichage des alertes automatiques lors d'un match >= 50%.
+- [x] **Contact WhatsApp (`VehicleDetailScreen.tsx` & `SparePartDetailScreen.tsx`)** : Vérifier et corriger le formatage du numéro WhatsApp (ajout indicatif `237` si numéro camerounais local, gestion erreur si absent).
+- [x] **Recherches enregistrées (`DetailedSearchScreen.tsx` / `AccountScreen.tsx`)** : Vérifier l'enregistrement d'une recherche sur mobile et l'affichage des alertes automatiques lors d'un match >= 50%.
