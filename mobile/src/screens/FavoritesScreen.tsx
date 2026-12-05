@@ -77,7 +77,10 @@ export function FavoritesScreen() {
   if (!token) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScreenHeader title={t.favorites.title} />
+        <ScreenHeader
+          title={t.favorites.title}
+          onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+        />
         <View style={styles.guestBox}>
           <Heart size={42} color={colors.orange} />
           <Text style={styles.guestTitle}>{t.common.loginRequired}</Text>
@@ -95,7 +98,10 @@ export function FavoritesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t.favorites.title} />
+      <ScreenHeader
+        title={t.favorites.title}
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+      />
 
       <View style={styles.tabs}>
         <TouchableOpacity

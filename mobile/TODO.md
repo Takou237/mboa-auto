@@ -99,8 +99,8 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ---
 
 ## 13. Filtres Vente/Location, Seeding complet & Audit métier mobile
-- [ ] **Filtres Tout / À vendre / À louer** : Corriger le filtre `listing_type` dans la recherche et les résultats par catégorie (Voiture, Moto, Engins lourds, etc.) pour que « À vendre » et « À louer » affichent bien les annonces correspondantes.
-- [ ] **Seeding Voitures à louer** : Ajouter ~24 voitures à louer (`listing_type: 'rent'`, `rent_period`) et assurer une bonne répartition vente/location sur les autres catégories.
-- [ ] **Seeding Engins lourds & Images uniques** : Seeder des engins lourds (camions, Caterpillar, pelles, bulldozers, etc.) dans la catégorie `heavy_machinery` et remplacer les images dupliquées par des images variées et uniques.
-- [ ] **Seeding Pièces détachées** : Seeder des pièces détachées (moteurs, pièces voiture, pièces moto, pièces engins lourds) avec ~5 images distinctes par catégorie.
-- [ ] **Audit complet de la logique métier mobile** : Parcourir tous les écrans, services, formulaires et flux (Auto, Pièces, Vendre/Louer, Recherche, Favoris, Parc, Devis, Travaux, Factures, Messages, Alertes) et vérifier `tsc` + Jest.
+- [x] **Filtres Tout / À vendre / À louer** : Corriger le filtre `listing_type` dans la recherche et les résultats par catégorie (Voiture, Moto, Engins lourds, etc.) pour que « À vendre » et « À louer » affichent bien les annonces correspondantes.
+- [x] **Seeding Voitures à louer** : Ajouter ~24 voitures à louer (`listing_type: 'rent'`, `rent_period`) et assurer une bonne répartition vente/location sur les autres catégories.
+- [x] **Seeding Engins lourds & Images uniques** : Seeder des engins lourds (camions, Caterpillar, pelles, bulldozers, etc.) dans la catégorie `heavy_machinery` et remplacer les images dupliquées par des images variées et uniques.
+- [x] **Seeding Pièces détachées** : Seeder des pièces détachées (moteurs, pièces voiture, pièces moto, pièces engins lourds) avec ~5 images distinctes par catégorie.
+- [x] **Audit complet de la logique métier mobile** : Parcourir tous les écrans, services, formulaires et flux (Auto, Pièces, Vendre/Louer, Recherche, Favoris, Parc, Devis, Travaux, Factures, Messages, Alertes) et vérifier `tsc` + Jest.

@@ -189,7 +189,7 @@ export function SparePartsHomeScreen() {
             ? `${meta.total_active} ${lang === 'fr' ? 'pièces disponibles' : 'parts available'}`
             : undefined
         }
-        onBack={() => navigation.goBack()}
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
         rightElement={
           <TouchableOpacity
             style={styles.sellBtn}
