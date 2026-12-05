@@ -8,6 +8,7 @@ import { NativeModules, Platform } from 'react-native';
  * En Wi-Fi (Metro distant), l'IP du serveur Metro est également détectée automatiquement.
  */
 export const PRODUCTION_API_ORIGIN = 'https://backend-production-b44a4930.up.railway.app';
+export const PUBLIC_WEB_ORIGIN = 'https://mboaauto.cm';
 export const LOCAL_API_ORIGIN = 'http://127.0.0.1:8000';
 export const SECONDARY_API_ORIGIN = 'http://127.0.0.1:8080';
 export const ANDROID_EMULATOR_ORIGIN = 'http://10.0.2.2:8000';

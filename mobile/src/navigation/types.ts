@@ -47,4 +47,7 @@ export type RootStackParamList = {
   Garages: undefined;
   DirectSale: undefined;
   Services: undefined;
+  SparePartsHome: undefined;
+  SparePartDetail: { sparePartId: number };
+  SparePartSell: undefined;
 };

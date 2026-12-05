@@ -24,11 +24,11 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ---
 
 ## 3. Espace « Pièces détachées »
-- [ ] **Types & Service** : Créer `src/services/sparePartService.ts` et ajouter les types `SparePart`, `SparePartMeta` dans `src/types/index.ts` (`GET /v1/spare-parts`, `GET /v1/spare-parts/meta`, `GET /v1/spare-parts/{id}`, `POST /v1/spare-parts`, `DELETE /v1/spare-parts/{id}`).
-- [ ] **Navigation** : Ajouter les routes `SparePartsHome`, `SparePartDetail`, `SparePartSell` dans `AppNavigator.tsx` et `navigation/types.ts`, et rendre l'espace accessible depuis `HomeScreen.tsx` / le menu.
-- [ ] **Accueil / Catalogue Pièces (`SparePartsHomeScreen.tsx`)** : Zone de recherche dédiée, filtres par catégorie/type de pièce, pièces à la une, fabricants avec compteurs.
-- [ ] **Fiche Pièce (`SparePartDetailScreen.tsx`)** : Photos, prix, état, compatibilité véhicule, coordonnées vendeur et partage.
-- [ ] **Publication Pièce (`SparePartSellScreen.tsx`)** : Formulaire de création d'annonce de pièce détachée avec upload photos.
+- [x] **Types & Service** : Créer `src/services/sparePartService.ts` et ajouter les types `SparePart`, `SparePartMeta` dans `src/types/index.ts` (`GET /v1/spare-parts`, `GET /v1/spare-parts/meta`, `GET /v1/spare-parts/{id}`, `POST /v1/spare-parts`, `DELETE /v1/spare-parts/{id}`).
+- [x] **Navigation** : Ajouter les routes `SparePartsHome`, `SparePartDetail`, `SparePartSell` dans `AppNavigator.tsx` et `navigation/types.ts`, et rendre l'espace accessible depuis `HomeScreen.tsx` / le menu.
+- [x] **Accueil / Catalogue Pièces (`SparePartsHomeScreen.tsx`)** : Zone de recherche dédiée, filtres par catégorie/type de pièce, pièces à la une, fabricants avec compteurs.
+- [x] **Fiche Pièce (`SparePartDetailScreen.tsx`)** : Photos, prix, état, compatibilité véhicule, coordonnées vendeur et partage.
+- [x] **Publication Pièce (`SparePartSellScreen.tsx`)** : Formulaire de création d'annonce de pièce détachée avec upload photos.
 
 ---
 

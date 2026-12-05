@@ -36,6 +36,7 @@ import {
   // Tag, // Used by Featured Categories (commented out for now)
   Truck,
   User as UserIcon,
+  Wrench,
   X,
   // Zap, // Used by Featured Categories (commented out for now)
 } from 'lucide-react-native';
@@ -652,6 +653,48 @@ export function HomeScreen() {
 
         {/* Child 2: Feed Content */}
         <View>
+          {/* Shortcut to Pièces détachées */}
+          <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+            <TouchableOpacity
+              activeOpacity={0.88}
+              onPress={() => navigation.navigate('SparePartsHome')}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 14,
+                padding: 12,
+              }}
+            >
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 10,
+                  backgroundColor: colors.orangeSoft,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Wrench size={20} color={colors.orange} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: colors.heading }}>
+                  {lang === 'fr' ? 'Pièces détachées' : 'Spare parts'}
+                </Text>
+                <Text style={{ fontSize: 12, color: colors.muted }}>
+                  {lang === 'fr'
+                    ? 'Moteur, freinage, suspension, carrosserie...'
+                    : 'Engine, braking, suspension, body...'}
+                </Text>
+              </View>
+              <ArrowRight size={17} color={colors.orange} />
+            </TouchableOpacity>
+          </View>
+
           {/* Top DEALS for you — always visible even while loading or offline */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>

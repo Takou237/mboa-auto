@@ -389,3 +389,49 @@ export interface InspectionRequest {
   inspector?: User;
   constat?: VehicleConstat | null;
 }
+
+export interface SparePart {
+  id: number;
+  user_id: number;
+  title: string;
+  part_type: string;
+  vehicle_category?: 'car' | 'moto' | 'utility' | 'heavy_machinery';
+  manufacturer: string;
+  oem_reference: string | null;
+  compatible_brands: string[] | null;
+  compatible_models: string | null;
+  condition: 'neuf' | 'occasion' | 'reconditionne';
+  price_fcfa: number;
+  quantity: number;
+  city: string;
+  neighborhood: string | null;
+  contact_phone: string | null;
+  description: string | null;
+  image_url: string | null;
+  is_featured: boolean;
+  status: 'active' | 'sold' | 'draft';
+  views_count: number;
+  created_at: string;
+  user?: User;
+}
+
+export interface SparePartMeta {
+  total_active: number;
+  vehicle_categories?: { value: string; label_fr: string; label_en: string; count: number }[];
+  part_types: { value: string; label_fr: string; label_en: string; count: number }[];
+  manufacturers: { name: string; count: number }[];
+  conditions: { value: string; label_fr: string; label_en: string }[];
+  cities: { name: string; count: number }[];
+}
+
+export interface SparePartSearchFilters {
+  q?: string;
+  part_type?: string;
+  vehicle_category?: string;
+  manufacturer?: string;
+  condition?: string;
+  city?: string;
+  price_max?: string;
+  featured?: string;
+  sort?: string;
+}
