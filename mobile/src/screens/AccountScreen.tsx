@@ -288,6 +288,11 @@ export function AccountScreen() {
                 onPress={() => navigation.navigate('Quotes')}
               />
               <MenuRow
+                icon={FileText}
+                label={lang === 'fr' ? 'Factures' : 'Invoices'}
+                onPress={() => navigation.navigate('Invoices')}
+              />
+              <MenuRow
                 icon={Wrench}
                 label={t.userSpace.works}
                 onPress={() => navigation.navigate('Works')}
@@ -312,11 +317,6 @@ export function AccountScreen() {
                 icon={ClipboardCheck}
                 label={lang === 'fr' ? 'Inspections & Services' : 'Inspections & Services'}
                 onPress={() => navigation.navigate('Services')}
-              />
-              <MenuRow
-                icon={BookOpen}
-                label={t.userSpace.advice}
-                onPress={() => navigation.navigate('Advice')}
               />
             </View>
 

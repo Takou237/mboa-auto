@@ -40,6 +40,7 @@ export type RootStackParamList = {
   ParkVehicleDetail: { parkVehicleId: number };
   ParkVehiclePublic: { vehicleCode: string };
   Quotes: { initialScope?: 'created' | 'received' } | undefined;
+  Invoices: undefined;
   Works: undefined;
   Expenses: undefined;
   Notifications: undefined;

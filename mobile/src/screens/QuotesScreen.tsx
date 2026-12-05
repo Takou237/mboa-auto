@@ -25,6 +25,7 @@ import {
   Share2,
   Trash2,
   User,
+  Wrench,
 } from 'lucide-react-native';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -52,10 +53,15 @@ export function QuotesScreen({ navigation, route }: Props) {
   const [scope, setScope] = useState<'created' | 'received'>(
     route.params?.initialScope ?? 'received',
   );
+  const [statusFilter, setStatusFilter] = useState<'all' | 'validated'>('all');
   const [receivedQuotes, setReceivedQuotes] = useState<Quote[]>([]);
   const [createdQuotes, setCreatedQuotes] = useState<Quote[]>([]);
   const [loading, setLoading] = useState(true);
-  const quotes = scope === 'received' ? receivedQuotes : createdQuotes;
+  const scopedQuotes = scope === 'received' ? receivedQuotes : createdQuotes;
+  const quotes =
+    statusFilter === 'validated'
+      ? scopedQuotes.filter((q) => q.status === 'validated')
+      : scopedQuotes;
 
   // Preview modal
   const [previewQuote, setPreviewQuote] = useState<Quote | null>(null);
@@ -240,7 +246,28 @@ export function QuotesScreen({ navigation, route }: Props) {
           `• ${it.designation} (x${it.quantity}) : ${formatFcfa((Number(it.quantity) || 0) * (Number(it.unit_price_fcfa) || 0))}`,
       )
       .join('\n');
-    return (
+    const handleStartWorkFromQuote = async (q: Quote) => {
+    try {
+      await userSpaceService.createWork({
+        quote_id: q.id,
+        park_vehicle_id: q.park_vehicle_id ?? null,
+        category: q.work_category || 'mecanique',
+        title: q.title,
+        progress_status: 'in_progress',
+      });
+      appAlert(
+        t.common.success,
+        lang === 'fr'
+          ? 'Travail démarré dans la liste des travaux.'
+          : 'Work order started in Works.',
+      );
+      navigation.navigate('Works');
+    } catch (err) {
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    }
+  };
+
+  return (
       `${sender}\n` +
       `${lang === 'fr' ? 'Devis' : 'Quote'} ${q.quote_number} — ${q.title}\n` +
       `${lang === 'fr' ? 'Client' : 'Client'}: ${clientName}\n` +
@@ -337,6 +364,27 @@ export function QuotesScreen({ navigation, route }: Props) {
     }
   };
 
+  const handleStartWorkFromQuote = async (q: Quote) => {
+    try {
+      await userSpaceService.createWork({
+        quote_id: q.id,
+        park_vehicle_id: q.park_vehicle_id ?? null,
+        category: q.work_category || 'mecanique',
+        title: q.title,
+        progress_status: 'in_progress',
+      });
+      appAlert(
+        t.common.success,
+        lang === 'fr'
+          ? 'Travail démarré dans la liste des travaux.'
+          : 'Work order started in Works.',
+      );
+      navigation.navigate('Works');
+    } catch (err) {
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
@@ -373,6 +421,28 @@ export function QuotesScreen({ navigation, route }: Props) {
         </TouchableOpacity>
       </View>
 
+      <View style={styles.filterPillsRow}>
+        {(
+          [
+            { key: 'all' as const, label: lang === 'fr' ? 'Tous' : 'All' },
+            {
+              key: 'validated' as const,
+              label: `${lang === 'fr' ? 'Validés' : 'Validated'} (${scopedQuotes.filter((q) => q.status === 'validated').length})`,
+            },
+          ]
+        ).map((pill) => (
+          <TouchableOpacity
+            key={pill.key}
+            style={[styles.filterPill, statusFilter === pill.key && styles.filterPillActive]}
+            onPress={() => setStatusFilter(pill.key)}
+          >
+            <Text style={[styles.filterPillText, statusFilter === pill.key && styles.filterPillTextActive]}>
+              {pill.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.orange} size="large" />
@@ -396,7 +466,28 @@ export function QuotesScreen({ navigation, route }: Props) {
                       : item.status === 'completed'
                         ? t.quotes.statusCompleted
                         : t.quotes.statusDraft;
-              return (
+              const handleStartWorkFromQuote = async (q: Quote) => {
+    try {
+      await userSpaceService.createWork({
+        quote_id: q.id,
+        park_vehicle_id: q.park_vehicle_id ?? null,
+        category: q.work_category || 'mecanique',
+        title: q.title,
+        progress_status: 'in_progress',
+      });
+      appAlert(
+        t.common.success,
+        lang === 'fr'
+          ? 'Travail démarré dans la liste des travaux.'
+          : 'Work order started in Works.',
+      );
+      navigation.navigate('Works');
+    } catch (err) {
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    }
+  };
+
+  return (
               <View style={styles.card}>
                 <View style={styles.rowBetween}>
                   <Text style={styles.num}>{item.quote_number}</Text>
@@ -436,6 +527,17 @@ export function QuotesScreen({ navigation, route }: Props) {
                       >
                         <CheckCircle2 size={14} color={colors.white} />
                         <Text style={styles.validateText}>{t.quotes.validate}</Text>
+                      </TouchableOpacity>
+                    )}
+                    {item.status === 'validated' && (
+                      <TouchableOpacity
+                        style={styles.workBtn}
+                        onPress={() => handleStartWorkFromQuote(item)}
+                      >
+                        <Wrench size={13} color={colors.white} />
+                        <Text style={styles.validateText}>
+                          {lang === 'fr' ? 'Travail' : 'Work'}
+                        </Text>
                       </TouchableOpacity>
                     )}
                     {item.status === 'validated' && remaining > 0 && (
@@ -689,14 +791,15 @@ export function QuotesScreen({ navigation, route }: Props) {
                   />
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <TextInput
-                      value={String(it.quantity)}
-                      onChangeText={(v) =>
+                      value={it.quantity > 0 ? String(it.quantity) : ''}
+                      onChangeText={(v) => {
+                        const cleaned = v.replace(/\D/g, '');
                         setItems((prev) =>
                           prev.map((row, i) =>
-                            i === idx ? { ...row, quantity: Number(v) || 1 } : row,
+                            i === idx ? { ...row, quantity: cleaned === '' ? 0 : Number(cleaned) } : row,
                           ),
-                        )
-                      }
+                        );
+                      }}
                       keyboardType="numeric"
                       placeholder={t.quotes.qtyPh}
                       placeholderTextColor={colors.muted}
@@ -986,7 +1089,28 @@ export function QuotesScreen({ navigation, route }: Props) {
                 0,
                 previewQuote.total_fcfa - (previewQuote.advance_paid_fcfa || 0),
               );
-              return (
+              const handleStartWorkFromQuote = async (q: Quote) => {
+    try {
+      await userSpaceService.createWork({
+        quote_id: q.id,
+        park_vehicle_id: q.park_vehicle_id ?? null,
+        category: q.work_category || 'mecanique',
+        title: q.title,
+        progress_status: 'in_progress',
+      });
+      appAlert(
+        t.common.success,
+        lang === 'fr'
+          ? 'Travail démarré dans la liste des travaux.'
+          : 'Work order started in Works.',
+      );
+      navigation.navigate('Works');
+    } catch (err) {
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    }
+  };
+
+  return (
                 <>
                   <View style={styles.previewHeaderBox}>
                     {hdr?.logo_path ? (
@@ -1169,6 +1293,32 @@ const createStyles = (COLORS: ThemePalette) => ({
     borderRadius: 8,
   },
   delBtn: { padding: 7, borderRadius: 8, backgroundColor: COLORS.redSoft },
+  filterPillsRow: {
+    flexDirection: 'row' as const,
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  filterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 99,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  filterPillActive: { backgroundColor: COLORS.orange, borderColor: COLORS.orange },
+  filterPillText: { color: COLORS.muted, fontSize: 12, fontWeight: '600' as const },
+  filterPillTextActive: { color: COLORS.white, fontWeight: '700' as const },
+  workBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 4,
+    backgroundColor: COLORS.purple,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
   previewBtn: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,

@@ -17,6 +17,7 @@ import {
   BookOpen,
   Camera,
   Car,
+  ChevronDown,
   FileText,
   Plus,
   Share2,
@@ -35,6 +36,7 @@ import { getExpiryBadge } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useMeta } from '../providers/MetaProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
 import type { ThemePalette } from '../theme/colors';
@@ -48,6 +50,7 @@ export function ParkScreen() {
   const navigation = useNavigation<NavProp>();
   const { token, user } = useAuth();
   const { lang, t } = useLanguage();
+  const { meta } = useMeta();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
@@ -66,7 +69,8 @@ export function ParkScreen() {
   const [vignetteExp, setVignetteExp] = useState('');
   const [notes, setNotes] = useState('');
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
-  const [picker, setPicker] = useState<'fuel' | 'transmission' | null>(null);
+  const [picker, setPicker] = useState<'fuel' | 'transmission' | 'brand' | 'model' | null>(null);
+  const [selectedBrandId, setSelectedBrandId] = useState<string>('');
   const [saving, setSaving] = useState(false);
 
   const loadPark = useCallback(async () => {
@@ -337,20 +341,24 @@ export function ParkScreen() {
         title={lang === 'fr' ? 'Ajouter un véhicule au parc' : 'Add vehicle to garage'}
         onClose={() => setModalOpen(false)}
       >
-              <TextInput
-                value={brandName}
-                onChangeText={setBrandName}
-                placeholder={lang === 'fr' ? 'Marque (ex: Toyota) *' : 'Make (e.g. Toyota) *'}
-                placeholderTextColor={colors.muted}
-                style={styles.input}
-              />
-              <TextInput
-                value={modelName}
-                onChangeText={setModelName}
-                placeholder={lang === 'fr' ? 'Modèle (ex: Corolla) *' : 'Model (e.g. Corolla) *'}
-                placeholderTextColor={colors.muted}
-                style={styles.input}
-              />
+              <TouchableOpacity
+                style={[styles.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+                onPress={() => setPicker('brand')}
+              >
+                <Text style={{ color: brandName ? colors.text : colors.muted }}>
+                  {brandName || (lang === 'fr' ? 'Marque (ex: Toyota) *' : 'Make (e.g. Toyota) *')}
+                </Text>
+                <ChevronDown size={16} color={colors.muted} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+                onPress={() => setPicker('model')}
+              >
+                <Text style={{ color: modelName ? colors.text : colors.muted }}>
+                  {modelName || (lang === 'fr' ? 'Modèle (ex: Corolla) *' : 'Model (e.g. Corolla) *')}
+                </Text>
+                <ChevronDown size={16} color={colors.muted} />
+              </TouchableOpacity>
               <TextInput
                 value={plateNumber}
                 onChangeText={setPlateNumber}
@@ -451,6 +459,42 @@ export function ParkScreen() {
                 )}
               </TouchableOpacity>
       </FormModal>
+
+      <SelectModal
+        visible={picker === 'brand'}
+        title={lang === 'fr' ? 'Choisir une marque' : 'Select make'}
+        options={(meta?.brands ?? []).map((b) => ({
+          value: String(b.id),
+          label: b.name,
+        }))}
+        selectedValue={selectedBrandId}
+        searchable
+        allowClear={false}
+        onSelect={(val) => {
+          const found = (meta?.brands ?? []).find((b) => String(b.id) === val);
+          setSelectedBrandId(val);
+          setBrandName(found?.name ?? '');
+          setModelName('');
+        }}
+        onClose={() => setPicker(null)}
+      />
+
+      <SelectModal
+        visible={picker === 'model'}
+        title={lang === 'fr' ? 'Choisir un modèle' : 'Select model'}
+        options={(() => {
+          const b = (meta?.brands ?? []).find((br) => String(br.id) === selectedBrandId);
+          return (b?.car_models ?? []).map((m) => ({
+            value: m.name,
+            label: m.name,
+          }));
+        })()}
+        selectedValue={modelName}
+        searchable
+        allowClear={false}
+        onSelect={(val) => setModelName(val)}
+        onClose={() => setPicker(null)}
+      />
 
       <SelectModal
         visible={picker === 'fuel'}

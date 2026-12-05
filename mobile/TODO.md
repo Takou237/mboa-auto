@@ -82,13 +82,13 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ---
 
 ## 11. Retours `modif.pdf` — Mon Parc, Travaux, Devis & Factures
-- [ ] **Mon Parc — Sélecteur Marque & Modèle (`ParkScreen.tsx`)** : Remplacer les champs texte libre Marque / Modèle lors de l'ajout d'un véhicule au parc par des sélecteurs depuis la liste des marques/modèles (`MakeModelModal` / `MetaProvider`).
-- [ ] **Devis — Saisie Quantité (`QuotesScreen.tsx`)** : Permettre de vider le champ quantité et saisir librement au clavier numérique sans forcer le retour immédiat à `1`.
-- [ ] **Devis validés → Travaux (`QuotesScreen.tsx` & `WorksScreen.tsx`)** : Ajouter un filtre/onglet « Validés » sur les devis et permettre de démarrer un travail directement à partir d'un devis validé (en plus de la création simple).
-- [ ] **Travaux — Sélecteur de statut & Dates (`WorksScreen.tsx`)** : Remplacer/clarifier le changement de statut par un `Select` explicite (**Planifié** / **En cours** / **Terminé**) et afficher/éditer les dates de début (`started_at`) et de fin (`completed_at`).
-- [ ] **Parc : Retirer « Conseils » & Ajouter « Factures » (`AccountScreen.tsx` + `InvoicesScreen.tsx`)** :
-  - [ ] Retirer **Conseils & Code de la route** de l'espace gestion Parc dans `AccountScreen.tsx`.
-  - [ ] Ajouter l'espace **Factures** permettant de créer une facture directement (moyens de paiement, lignes, client/véhicule, aperçu avant impression / partage WhatsApp).
+- [x] **Mon Parc — Sélecteur Marque & Modèle (`ParkScreen.tsx`)** : Remplacer les champs texte libre Marque / Modèle lors de l'ajout d'un véhicule au parc par des sélecteurs depuis la liste des marques/modèles (`MakeModelModal` / `MetaProvider`).
+- [x] **Devis — Saisie Quantité (`QuotesScreen.tsx`)** : Permettre de vider le champ quantité et saisir librement au clavier numérique sans forcer le retour immédiat à `1`.
+- [x] **Devis validés → Travaux (`QuotesScreen.tsx` & `WorksScreen.tsx`)** : Ajouter un filtre/onglet « Validés » sur les devis et permettre de démarrer un travail directement à partir d'un devis validé (en plus de la création simple).
+- [x] **Travaux — Sélecteur de statut & Dates (`WorksScreen.tsx`)** : Remplacer/clarifier le changement de statut par un `Select` explicite (**Planifié** / **En cours** / **Terminé**) et afficher/éditer les dates de début (`started_at`) et de fin (`completed_at`).
+- [x] **Parc : Retirer « Conseils » & Ajouter « Factures » (`AccountScreen.tsx` + `InvoicesScreen.tsx`)** :
+  - [x] Retirer **Conseils & Code de la route** de l'espace gestion Parc dans `AccountScreen.tsx`.
+  - [x] Ajouter l'espace **Factures** permettant de créer une facture directement (moyens de paiement, lignes, client/véhicule, aperçu avant impression / partage WhatsApp).
 
 ---
 
