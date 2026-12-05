@@ -9,6 +9,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -32,6 +33,7 @@ import {
   Phone,
   PlayCircle,
   Settings2,
+  Share2,
   ShieldCheck,
   X,
   ZoomIn,
@@ -43,7 +45,7 @@ import { SafeImage } from '../components/SafeImage';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { VehicleCard } from '../components/VehicleCard';
 import { useRetryOnAppActive } from '../hooks/useRetryOnAppActive';
-import { resolveMediaUrl } from '../lib/config';
+import { PUBLIC_WEB_ORIGIN, resolveMediaUrl } from '../lib/config';
 import {
   formatFcfa,
   formatKm,
@@ -322,6 +324,33 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
     });
   };
 
+  const handleShare = async () => {
+    const url = `${PUBLIC_WEB_ORIGIN}/vehicule/${vehicle.id}`;
+    const priceLabel = formatVehiclePrice(
+      vehicle.price_fcfa,
+      vehicle.listing_type,
+      vehicle.rent_period,
+      lang,
+    );
+    await Share.share({
+      title: vehicle.title,
+      message: `${vehicle.title} — ${priceLabel} (${vehicle.city})\n${url}`,
+      url,
+    }).catch(() => {});
+  };
+
+  const handleShareWhatsApp = () => {
+    const url = `${PUBLIC_WEB_ORIGIN}/vehicule/${vehicle.id}`;
+    const priceLabel = formatVehiclePrice(
+      vehicle.price_fcfa,
+      vehicle.listing_type,
+      vehicle.rent_period,
+      lang,
+    );
+    const text = `${vehicle.title} — ${priceLabel} (${vehicle.city}) ${url}`;
+    Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`).catch(() => {});
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader
@@ -329,13 +358,18 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
         subtitle={vehicle.city}
         onBack={() => navigation.goBack()}
         rightElement={
-          <TouchableOpacity onPress={handleToggleFav} style={styles.favHeaderBtn}>
-            <Heart
-              size={20}
-              color={isFav ? colors.orange : colors.text}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <TouchableOpacity onPress={handleShare} style={styles.favHeaderBtn}>
+              <Share2 size={18} color={colors.text} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleToggleFav} style={styles.favHeaderBtn}>
+              <Heart
+                size={20}
+                color={isFav ? colors.orange : colors.text}
               fill={isFav ? colors.orange : 'transparent'}
             />
-          </TouchableOpacity>
+            </TouchableOpacity>
+          </View>
         }
       />
 
@@ -447,6 +481,46 @@ export function VehicleDetailScreen({ navigation, route }: Props) {
                 </Text>
               </View>
             )}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+            <TouchableOpacity
+              onPress={handleShareWhatsApp}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                backgroundColor: 'rgba(22,163,74,0.14)',
+                borderWidth: 1,
+                borderColor: 'rgba(22,163,74,0.35)',
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 8,
+              }}
+            >
+              <MessageCircle size={14} color="#22C55E" />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#22C55E' }}>
+                WhatsApp
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleShare}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                backgroundColor: colors.inputBg,
+                borderWidth: 1,
+                borderColor: colors.border,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 8,
+              }}
+            >
+              <Share2 size={14} color={colors.heading} />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.heading }}>
+                {lang === 'fr' ? 'Partager' : 'Share'}
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
 

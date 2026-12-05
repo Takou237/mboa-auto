@@ -33,8 +33,8 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ---
 
 ## 4. Partage d'annonce sur les réseaux sociaux
-- [ ] **Fiche véhicule (`VehicleDetailScreen.tsx`)** : Ajouter un bouton de partage utilisant `Share.share(...)` natif (React Native) + raccourci WhatsApp et copie du lien de l'annonce.
-- [ ] **Fiche pièce (`SparePartDetailScreen.tsx`)** : Ajouter le même partage sur les fiches pièces détachées.
+- [x] **Fiche véhicule (`VehicleDetailScreen.tsx`)** : Ajouter un bouton de partage utilisant `Share.share(...)` natif (React Native) + raccourci WhatsApp et copie du lien de l'annonce.
+- [x] **Fiche pièce (`SparePartDetailScreen.tsx`)** : Ajouter le même partage sur les fiches pièces détachées.
 
 ---
 
