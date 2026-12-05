@@ -20,6 +20,7 @@ import {
   ClipboardCheck,
   FileText,
   Globe,
+  Heart,
   LogOut,
   Mail,
   Moon,
@@ -255,6 +256,11 @@ export function AccountScreen() {
           <>
             {/* Marketplace Menu */}
             <View style={styles.menuCard}>
+              <MenuRow
+                icon={Heart}
+                label={t.tabs.favorites}
+                onPress={() => navigation.navigate('Favorites')}
+              />
               <MenuRow
                 icon={Car}
                 label={t.account.myVehicles}

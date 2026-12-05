@@ -1,10 +1,11 @@
 export const translations = {
   fr: {
     tabs: {
-      home: 'Accueil',
+      home: 'Auto',
       search: 'Recherche',
+      parts: 'Pièces',
       favorites: 'Favoris',
-      sell: 'Vendre',
+      sell: 'Vendre/Louer',
       park: 'Mon Parc',
       account: 'Compte',
     },
@@ -356,10 +357,11 @@ export const translations = {
   },
   en: {
     tabs: {
-      home: 'Home',
+      home: 'Auto',
       search: 'Search',
+      parts: 'Parts',
       favorites: 'Saved',
-      sell: 'Sell',
+      sell: 'Sell/Rent',
       park: 'My Garage',
       account: 'Account',
     },

@@ -44,6 +44,7 @@ import { SafeImage } from '../components/SafeImage';
 import { VehicleCard } from '../components/VehicleCard';
 import type { SelectOption } from '../components/SelectModal';
 import { useRetryOnAppActive } from '../hooks/useRetryOnAppActive';
+import { formatFcfa } from '../lib/format';
 import { resolveMediaUrl } from '../lib/config';
 import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
@@ -51,10 +52,11 @@ import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
 import { useNotifications } from '../providers/NotificationsProvider';
 import { useTheme } from '../providers/ThemeProvider';
+import { sparePartService } from '../services/sparePartService';
 import { vehicleService } from '../services/vehicleService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { Vehicle, VehicleSearchFilters } from '../types';
+import type { SparePart, Vehicle, VehicleSearchFilters } from '../types';
 
 type NavProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'HomeTab'>,
@@ -139,19 +141,17 @@ export function HomeScreen() {
 
   const [featuredVehicles, setFeaturedVehicles] = useState<Vehicle[]>([]);
   const [recentVehicles, setRecentVehicles] = useState<Vehicle[]>([]);
+  const [recentParts, setRecentParts] = useState<SparePart[]>([]);
+  const [feedFilter, setFeedFilter] = useState<'all' | 'sale' | 'rent' | 'parts'>('all');
+  const [feedPage, setFeedPage] = useState(1);
+  const [feedHasMore, setFeedHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const scrolledRef = useRef(false);
-
-  const handleFeedScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = e.nativeEvent.contentOffset.y > 90;
-    if (next !== scrolledRef.current) {
-      scrolledRef.current = next;
-      setIsScrolled(next);
-    }
-  }, []);
+  const loadingMoreRef = useRef(false);
 
   const selectedBrand = useMemo(
     () => meta?.brands?.find((b) => String(b.id) === brandId),
@@ -173,12 +173,16 @@ export function HomeScreen() {
   const loadHomeData = useCallback(async () => {
     try {
       setLoadError(null);
-      const [featRes, recRes] = await Promise.all([
+      const [featRes, recRes, partsRes] = await Promise.all([
         vehicleService.search({ featured: '1' }, 1, 8),
         vehicleService.search({}, 1, 10),
+        sparePartService.search({}, 1, 10).catch(() => ({ data: [], current_page: 1, last_page: 1 })),
       ]);
       setFeaturedVehicles(featRes.data ?? []);
       setRecentVehicles(recRes.data ?? []);
+      setRecentParts(partsRes.data ?? []);
+      setFeedPage(1);
+      setFeedHasMore((recRes.current_page ?? 1) < (recRes.last_page ?? 1));
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : null);
     } finally {
@@ -186,6 +190,54 @@ export function HomeScreen() {
       setRefreshing(false);
     }
   }, []);
+
+  const loadMoreFeed = useCallback(async () => {
+    if (loadingMoreRef.current || !feedHasMore || loading) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const nextPage = feedPage + 1;
+      if (feedFilter === 'parts') {
+        const res = await sparePartService.search({}, nextPage, 10);
+        setRecentParts((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          return [...prev, ...(res.data ?? []).filter((p) => !seen.has(p.id))];
+        });
+        setFeedPage(nextPage);
+        setFeedHasMore((res.current_page ?? nextPage) < (res.last_page ?? nextPage));
+      } else {
+        const filters: VehicleSearchFilters =
+          feedFilter === 'sale' || feedFilter === 'rent' ? { listing_type: feedFilter } : {};
+        const res = await vehicleService.search(filters, nextPage, 10);
+        setRecentVehicles((prev) => {
+          const seen = new Set(prev.map((v) => v.id));
+          return [...prev, ...(res.data ?? []).filter((v) => !seen.has(v.id))];
+        });
+        setFeedPage(nextPage);
+        setFeedHasMore((res.current_page ?? nextPage) < (res.last_page ?? nextPage));
+      }
+    } catch {
+      // ignore
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [feedHasMore, feedPage, feedFilter, loading]);
+
+  const handleFeedScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+      const next = contentOffset.y > 90;
+      if (next !== scrolledRef.current) {
+        scrolledRef.current = next;
+        setIsScrolled(next);
+      }
+      if (contentOffset.y + layoutMeasurement.height >= contentSize.height - 320) {
+        loadMoreFeed();
+      }
+    },
+    [loadMoreFeed],
+  );
 
   useEffect(() => {
     loadHomeData();
@@ -917,45 +969,146 @@ export function HomeScreen() {
             </ScrollView>
           </View>
 
-          {/* Recent Vehicles Feed — commented out for now per user request
+          {/* Infinite Feed: Auto (Sale / Rent) & Spare Parts */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>{t.home.recentTitle}</Text>
+              <Text style={styles.sectionTitle}>
+                {lang === 'fr' ? 'Annonces récentes' : 'Recent listings'}
+              </Text>
               <TouchableOpacity
                 style={styles.seeAllRow}
-                onPress={() => navigation.navigate('SearchResults', { filters: {} })}
+                onPress={() =>
+                  feedFilter === 'parts'
+                    ? navigation.navigate('SparePartsHome')
+                    : navigation.navigate('SearchResults', {
+                        filters:
+                          feedFilter === 'sale' || feedFilter === 'rent'
+                            ? { listing_type: feedFilter }
+                            : {},
+                      })
+                }
               >
                 <Text style={styles.seeAll}>{t.common.seeAll}</Text>
                 <ArrowRight size={15} color={colors.purple} />
               </TouchableOpacity>
             </View>
 
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={[styles.horizontalList, { marginBottom: 10 }]}
+            >
+              {(
+                [
+                  { key: 'all' as const, label: lang === 'fr' ? 'Tous' : 'All' },
+                  { key: 'sale' as const, label: lang === 'fr' ? 'À vendre' : 'For sale' },
+                  { key: 'rent' as const, label: lang === 'fr' ? 'À louer' : 'For rent' },
+                  { key: 'parts' as const, label: lang === 'fr' ? 'Pièces détachées' : 'Spare parts' },
+                ]
+              ).map((pill) => {
+                const active = feedFilter === pill.key;
+                return (
+                  <TouchableOpacity
+                    key={pill.key}
+                    style={[styles.typeTab, active && styles.typeTabActive]}
+                    onPress={() => {
+                      setFeedFilter(pill.key);
+                      setFeedPage(1);
+                      setFeedHasMore(true);
+                    }}
+                  >
+                    <Text style={[styles.typeTabText, active && styles.typeTabTextActive]}>
+                      {pill.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
             {loading ? (
               <ActivityIndicator color={colors.orange} style={{ marginVertical: 24 }} />
-            ) : recentVehicles.length === 0 ? (
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyText}>{t.home.emptyHint}</Text>
-                {loadError ? (
-                  <Text style={styles.emptyErrorDetail}>{loadError}</Text>
-                ) : null}
-                <TouchableOpacity style={styles.retryBtn} onPress={onRefresh}>
-                  <Text style={styles.retryBtnText}>{t.common.retry}</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <View style={{ paddingHorizontal: 14 }}>
-                {recentVehicles.map((v) => (
-                  <VehicleCard
-                    key={v.id}
-                    vehicle={v}
-                    onPress={() => navigation.navigate('VehicleDetail', { vehicleId: v.id })}
-                    onAuthRequired={openAuth}
-                  />
+            ) : feedFilter === 'parts' ? (
+              <View style={{ paddingHorizontal: 14, gap: 10 }}>
+                {recentParts.map((part) => (
+                  <TouchableOpacity
+                    key={`part-${part.id}`}
+                    style={{
+                      flexDirection: 'row',
+                      gap: 12,
+                      backgroundColor: colors.card,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      borderRadius: 14,
+                      padding: 10,
+                    }}
+                    onPress={() => navigation.navigate('SparePartDetail', { sparePartId: part.id })}
+                  >
+                    <SafeImage
+                      uri={resolveMediaUrl(part.image_url)}
+                      style={{ width: 92, height: 76, borderRadius: 10 }}
+                    />
+                    <View style={{ flex: 1, gap: 4, justifyContent: 'center' }}>
+                      <Text style={{ color: colors.heading, fontSize: 14, fontWeight: '700' }} numberOfLines={2}>
+                        {part.title}
+                      </Text>
+                      <Text style={{ color: colors.muted, fontSize: 12 }}>
+                        {part.manufacturer} • {part.city}
+                      </Text>
+                      <Text style={{ color: colors.orange, fontSize: 14, fontWeight: '800' }}>
+                        {formatFcfa(part.price_fcfa)}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
                 ))}
               </View>
+            ) : (
+              (() => {
+                const filteredVehicles =
+                  feedFilter === 'sale' || feedFilter === 'rent'
+                    ? recentVehicles.filter((v) => (v.listing_type || 'sale') === feedFilter)
+                    : recentVehicles;
+                if (filteredVehicles.length === 0) {
+                  return (
+                    <View style={styles.emptyBox}>
+                      <Text style={styles.emptyText}>{t.home.emptyHint}</Text>
+                      {loadError ? (
+                        <Text style={styles.emptyErrorDetail}>{loadError}</Text>
+                      ) : null}
+                      <TouchableOpacity style={styles.retryBtn} onPress={onRefresh}>
+                        <Text style={styles.retryBtnText}>{t.common.retry}</Text>
+                      </TouchableOpacity>
+                    </View>
+                  );
+                }
+                return (
+                  <View style={{ paddingHorizontal: 14 }}>
+                    {filteredVehicles.map((v) => (
+                      <VehicleCard
+                        key={v.id}
+                        vehicle={v}
+                        onPress={() => navigation.navigate('VehicleDetail', { vehicleId: v.id })}
+                        onAuthRequired={openAuth}
+                      />
+                    ))}
+                  </View>
+                );
+              })()
+            )}
+
+            {loadingMore && (
+              <ActivityIndicator color={colors.orange} style={{ marginVertical: 14 }} />
+            )}
+            {!loadingMore && feedHasMore && !loading && (
+              <TouchableOpacity
+                style={[styles.retryBtn, { alignSelf: 'center', marginTop: 10 }]}
+                onPress={loadMoreFeed}
+              >
+                <Text style={styles.retryBtnText}>
+                  {lang === 'fr' ? 'Charger plus d’annonces' : 'Load more listings'}
+                </Text>
+              </TouchableOpacity>
             )}
           </View>
-          */}
         </View>
       </ScrollView>
 

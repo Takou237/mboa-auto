@@ -73,11 +73,11 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ---
 
 ## 10. Retours `modif.pdf` — Accueil & Navigation (onglets)
-- [ ] **Liste infinie sur l'accueil (`HomeScreen.tsx`)** : Réactiver et paginer en liste infinie les véhicules (à vendre / à louer) après la section « Types de véhicules » (et/ou onglet dédié).
-- [ ] **Refonte des onglets du bas (`AppNavigator.tsx` & `AccountScreen.tsx`)** :
-  - [ ] Renommer **Accueil** en **Auto** (dédié aux véhicules).
-  - [ ] Remplacer l'onglet **Favoris** par **Pièces** (dédié aux pièces détachées, avec recherche/catalogue comme la page Auto) et déplacer **Favoris** dans **Mon Compte** (`AccountScreen.tsx`).
-  - [ ] Renommer l'onglet **Vendre** en **Vendre / Louer**.
+- [x] **Liste infinie sur l'accueil (`HomeScreen.tsx`)** : Réactiver et paginer en liste infinie les véhicules (à vendre / à louer) après la section « Types de véhicules » (et/ou onglet dédié).
+- [x] **Refonte des onglets du bas (`AppNavigator.tsx` & `AccountScreen.tsx`)** :
+  - [x] Renommer **Accueil** en **Auto** (dédié aux véhicules).
+  - [x] Remplacer l'onglet **Favoris** par **Pièces** (dédié aux pièces détachées, avec recherche/catalogue comme la page Auto) et déplacer **Favoris** dans **Mon Compte** (`AccountScreen.tsx`).
+  - [x] Renommer l'onglet **Vendre** en **Vendre / Louer**.
 
 ---
 

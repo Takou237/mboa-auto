@@ -24,7 +24,7 @@ export type MainTabParamList = {
         focusNonce?: number;
       }
     | undefined;
-  FavoritesTab: undefined;
+  PartsTab: undefined;
   SellTab: SellTabParams | undefined;
   ParkTab: undefined;
 };
@@ -32,6 +32,7 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   Account: undefined;
+  Favorites: undefined;
   SearchResults: { filters: VehicleSearchFilters; title?: string };
   DetailedSearch: { initialFilters?: VehicleSearchFilters };
   VehicleDetail: { vehicleId: number };

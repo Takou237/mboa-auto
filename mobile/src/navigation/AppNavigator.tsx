@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Car, Heart, Home, PlusCircle, Search } from 'lucide-react-native';
+import { Car, Home, PlusCircle, Search, Wrench } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useTheme } from '../providers/ThemeProvider';
@@ -80,11 +80,11 @@ function MainTabs() {
         }}
       />
       <Tab.Screen
-        name="FavoritesTab"
-        component={FavoritesScreen}
+        name="PartsTab"
+        component={SparePartsHomeScreen}
         options={{
-          tabBarLabel: t.tabs.favorites,
-          tabBarIcon: ({ color, size }) => <Heart size={size} color={color} />,
+          tabBarLabel: t.tabs.parts,
+          tabBarIcon: ({ color, size }) => <Wrench size={size} color={color} />,
         }}
       />
       <Tab.Screen
@@ -131,6 +131,7 @@ export function AppNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="MainTabs" component={MainTabs} />
         <Stack.Screen name="Account" component={AccountScreen} />
+        <Stack.Screen name="Favorites" component={FavoritesScreen} />
         <Stack.Screen name="SearchResults" component={SearchResultsScreen} />
         <Stack.Screen name="DetailedSearch" component={DetailedSearchScreen} />
         <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} />
