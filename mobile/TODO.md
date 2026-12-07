@@ -114,10 +114,10 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ---
 
 ## 15. Retours Jordan — Navigation, Pubs, Recherche globale, Devis PDF/Voice IA & QR Code
-- [ ] **Réorganisation des 5 menus (`AppNavigator.tsx`, `translations.ts`)** : Ordre **Auto** → **Pièces** → **Recherche** → **Louer/Vendre** → **Mon Parc**.
-- [ ] **Menu Auto (`HomeScreen.tsx`) & Menu Pièces (`SparePartsHomeScreen.tsx`)** :
-  - [ ] Retirer la carte raccourci « Pièces détachées » et toutes les pièces détachées du fil d'actualité dans `HomeScreen.tsx`.
-  - [ ] Remplacer la bannière fixe `MboaAuto.` dans `HomeScreen.tsx` par un carrousel publicitaire défilant automatiquement, et l'ajouter aussi en haut de `SparePartsHomeScreen.tsx`.
+- [x] **Réorganisation des 5 menus (`AppNavigator.tsx`, `translations.ts`)** : Ordre **Auto** → **Pièces** → **Recherche** → **Louer/Vendre** → **Mon Parc**.
+- [x] **Menu Auto (`HomeScreen.tsx`) & Menu Pièces (`SparePartsHomeScreen.tsx`)** :
+  - [x] Retirer la carte raccourci « Pièces détachées » et toutes les pièces détachées du fil d'actualité dans `HomeScreen.tsx`.
+  - [x] Remplacer la bannière fixe `MboaAuto.` dans `HomeScreen.tsx` par un carrousel publicitaire défilant automatiquement, et l'ajouter aussi en haut de `SparePartsHomeScreen.tsx`.
 - [ ] **Menu Recherche globale (`DetailedSearchScreen.tsx`, `SearchResultsScreen.tsx`)** : Permettre de tout rechercher (Autos et Pièces détachées) depuis le 3e onglet.
 - [ ] **Menu Louer/Vendre (`SellChoiceScreen.tsx`, `SellVehicleScreen.tsx`, `SparePartSellScreen.tsx`)** : Écran de choix **Auto / Pièce** et **Vendre / Louer** avant d'ouvrir le formulaire adapté.
 - [ ] **Devis PDF, Prix unitaire & Total en gras (`QuotesScreen.tsx`)** :

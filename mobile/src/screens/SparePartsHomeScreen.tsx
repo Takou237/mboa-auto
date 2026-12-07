@@ -22,6 +22,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react-native';
+import { AdCarousel } from '../components/AdCarousel';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { SafeImage } from '../components/SafeImage';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -216,6 +217,8 @@ export function SparePartsHomeScreen() {
         }
         ListHeaderComponent={
           <View style={styles.headerBlock}>
+            <AdCarousel horizontalPadding={0} outerPadding={16} />
+
             {/* Search Box */}
             <View style={styles.searchBox}>
               <Search size={18} color={colors.muted} />

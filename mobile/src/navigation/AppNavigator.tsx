@@ -75,19 +75,19 @@ function MainTabs() {
         }}
       />
       <Tab.Screen
-        name="SearchTab"
-        component={DetailedSearchScreen}
-        options={{
-          tabBarLabel: t.tabs.search,
-          tabBarIcon: ({ color, size }) => <Search size={size} color={color} />,
-        }}
-      />
-      <Tab.Screen
         name="PartsTab"
         component={SparePartsHomeScreen}
         options={{
           tabBarLabel: t.tabs.parts,
           tabBarIcon: ({ color, size }) => <Wrench size={size} color={color} />,
+        }}
+      />
+      <Tab.Screen
+        name="SearchTab"
+        component={DetailedSearchScreen}
+        options={{
+          tabBarLabel: t.tabs.search,
+          tabBarIcon: ({ color, size }) => <Search size={size} color={color} />,
         }}
       />
       <Tab.Screen
