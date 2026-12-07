@@ -117,6 +117,30 @@ class SimplePdfService
         );
     }
 
+    public function addStrokeRect(
+        float $x,
+        float $y,
+        float $w,
+        float $h,
+        float $lineWidth = 0.6,
+        array $strokeRgb = [0.85, 0.87, 0.90]
+    ): void {
+        $r = number_format($strokeRgb[0], 3, '.', '');
+        $g = number_format($strokeRgb[1], 3, '.', '');
+        $b = number_format($strokeRgb[2], 3, '.', '');
+        $this->commands[] = sprintf(
+            "%.2f w %s %s %s RG %.2f %.2f %.2f %.2f re S",
+            $lineWidth,
+            $r,
+            $g,
+            $b,
+            $x,
+            $y,
+            $w,
+            $h
+        );
+    }
+
     public function wrapText(string $text, int $maxChars = 52): array
     {
         $text = trim(preg_replace('/\s+/', ' ', $text) ?? '');

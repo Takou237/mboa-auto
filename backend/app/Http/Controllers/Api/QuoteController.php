@@ -548,34 +548,47 @@ class QuoteController extends Controller
         ]);
 
         $pdf = new SimplePdfService();
-        $left = 42.0;
-        $right = 553.0;
+        $left = 38.0;
+        $right = 557.0;
+        $fullW = $right - $left;
 
         $header = $quote->author?->quoteHeader;
         $senderName = $header?->company_name ?: ($quote->author?->company_name ?: ($quote->author?->name ?: 'MboaAuto'));
         $senderPhone = $header?->phone ?: ($quote->author?->phone ?: '');
         $senderAddress = $header?->address ?: '';
+        $isInvoice = ($quote->document_type ?? '') === 'invoice' || str_starts_with((string) $quote->quote_number, 'FAC');
+        $docTypeLabel = $isInvoice ? 'FACTURE' : 'DEVIS';
+        $docLabel = $quote->quote_number ?: ($docTypeLabel . ' #' . $quote->id);
 
-        // Top Header Band
-        $pdf->addRect($left, 745, $right - $left, 64, [0.09, 0.11, 0.16]);
-        $pdf->addText($left + 14, 786, $senderName, 15, true, [1, 1, 1]);
-        $subHeader = trim($senderAddress . ($senderPhone ? ' • ' . $senderPhone : ''), ' •');
+        // Top Orange Accent Bar + Dark Navy Executive Header
+        $pdf->addRect($left, 804, $fullW, 4, [0.976, 0.451, 0.086]);
+        $pdf->addRect($left, 732, $fullW, 72, [0.059, 0.090, 0.165]);
+        $pdf->addText($left + 16, 780, $senderName, 16, true, [1, 1, 1]);
+        $subHeader = trim($senderAddress . ($senderPhone ? '  |  Tel: ' . $senderPhone : ''), ' |');
         if ($subHeader !== '') {
-            $pdf->addText($left + 14, 769, $subHeader, 9, false, [0.82, 0.85, 0.90]);
+            $pdf->addText($left + 16, 762, $subHeader, 9, false, [0.78, 0.82, 0.88]);
         }
-        $pdf->addText($left + 14, 754, 'MboaAuto.cm — Devis & Entretien Automobile', 8, false, [0.98, 0.45, 0.09]);
+        $pdf->addText($left + 16, 745, 'MboaAuto.cm  •  Document professionnel certifié', 8, false, [0.976, 0.451, 0.086]);
 
-        $docLabel = $quote->quote_number ?: ('DEVIS #' . $quote->id);
-        $pdf->addRightText($right - 14, 786, 'DEVIS', 14, true, [0.98, 0.45, 0.09]);
-        $pdf->addRightText($right - 14, 769, $docLabel, 10, true, [1, 1, 1]);
-        $pdf->addRightText($right - 14, 754, $quote->created_at?->format('d/m/Y') ?? date('d/m/Y'), 9, false, [0.82, 0.85, 0.90]);
+        $pdf->addRightText($right - 16, 780, $docTypeLabel, 15, true, [0.976, 0.451, 0.086]);
+        $pdf->addRightText($right - 16, 762, $docLabel, 10, true, [1, 1, 1]);
+        $pdf->addRightText($right - 16, 745, 'Date : ' . ($quote->created_at?->format('d/m/Y') ?? date('d/m/Y')), 9, false, [0.78, 0.82, 0.88]);
 
-        $pdf->setY(720);
+        // Two Side-by-Side Info Cards
+        $cardY = 656.0;
+        $cardH = 62.0;
+        $colW = ($fullW - 12) / 2;
 
-        // Title & Client / Vehicle
-        $pdf->addText($left, $pdf->getY(), $quote->title ?: 'Devis travaux', 13, true, [0.08, 0.09, 0.13]);
-        $pdf->moveDown(18);
+        // Left Card: Émetteur
+        $pdf->addRect($left, $cardY, $colW, $cardH, [0.973, 0.980, 0.988]);
+        $pdf->addStrokeRect($left, $cardY, $colW, $cardH, 0.6, [0.87, 0.89, 0.93]);
+        $pdf->addText($left + 12, $cardY + 45, 'ÉMETTEUR / ATELIER', 8, true, [0.976, 0.451, 0.086]);
+        $pdf->addText($left + 12, $cardY + 30, $senderName, 10, true, [0.06, 0.09, 0.16]);
+        if ($senderPhone !== '') {
+            $pdf->addText($left + 12, $cardY + 16, 'Tel : ' . $senderPhone, 9, false, [0.30, 0.35, 0.42]);
+        }
 
+        // Right Card: Client & Véhicule
         $clientName = $quote->is_standalone
             ? ($quote->standalone_client_name ?: '-')
             : ($quote->client?->name ?: '-');
@@ -588,22 +601,30 @@ class QuoteController extends Controller
                 ? trim($quote->parkVehicle->brand_name . ' ' . $quote->parkVehicle->model_name . ($quote->parkVehicle->plate_number ? ' (' . $quote->parkVehicle->plate_number . ')' : ''))
                 : '-');
 
-        $pdf->addText($left, $pdf->getY(), 'Client : ' . $clientName . ($clientPhone ? ' • ' . $clientPhone : ''), 10, false, [0.25, 0.28, 0.35]);
-        $pdf->moveDown(15);
-        $pdf->addText($left, $pdf->getY(), 'Véhicule : ' . $vehicleLabel, 10, false, [0.25, 0.28, 0.35]);
-        $pdf->moveDown(22);
+        $rightCardX = $left + $colW + 12;
+        $pdf->addRect($rightCardX, $cardY, $colW, $cardH, [0.973, 0.980, 0.988]);
+        $pdf->addStrokeRect($rightCardX, $cardY, $colW, $cardH, 0.6, [0.87, 0.89, 0.93]);
+        $pdf->addText($rightCardX + 12, $cardY + 45, 'CLIENT & VÉHICULE', 8, true, [0.976, 0.451, 0.086]);
+        $pdf->addText($rightCardX + 12, $cardY + 30, $clientName . ($clientPhone ? '  (' . $clientPhone . ')' : ''), 10, true, [0.06, 0.09, 0.16]);
+        $pdf->addText($rightCardX + 12, $cardY + 16, 'Véhicule : ' . $vehicleLabel, 9, false, [0.30, 0.35, 0.42]);
 
-        // Table Header
+        // Objet Banner
+        $pdf->setY(632);
+        $pdf->addText($left, $pdf->getY(), 'Objet : ' . ($quote->title ?: $docTypeLabel), 12, true, [0.06, 0.09, 0.16]);
+        $pdf->moveDown(20);
+
+        // Dark Navy Table Header
         $tableY = $pdf->getY();
-        $pdf->addRect($left, $tableY - 6, $right - $left, 22, [0.94, 0.95, 0.97]);
-        $pdf->addText($left + 8, $tableY + 1, 'Désignation', 9, true, [0.15, 0.18, 0.24]);
-        $pdf->addRightText($left + 315, $tableY + 1, 'Qté', 9, true, [0.15, 0.18, 0.24]);
-        $pdf->addRightText($left + 415, $tableY + 1, 'Prix unitaire', 9, true, [0.15, 0.18, 0.24]);
-        $pdf->addRightText($right - 8, $tableY + 1, 'Sous-total', 9, true, [0.15, 0.18, 0.24]);
-        $pdf->moveDown(24);
+        $pdf->addRect($left, $tableY - 7, $fullW, 24, [0.059, 0.090, 0.165]);
+        $pdf->addText($left + 10, $tableY + 1, 'Désignation', 9, true, [1, 1, 1]);
+        $pdf->addRightText($left + 320, $tableY + 1, 'Qté', 9, true, [1, 1, 1]);
+        $pdf->addRightText($left + 422, $tableY + 1, 'Prix unitaire', 9, true, [1, 1, 1]);
+        $pdf->addRightText($right - 10, $tableY + 1, 'Sous-total', 9, true, [1, 1, 1]);
+        $pdf->moveDown(25);
 
+        $rowIndex = 0;
         foreach ($quote->items as $item) {
-            if ($pdf->getY() < 120) {
+            if ($pdf->getY() < 150) {
                 break;
             }
             $qty = max(1, (int) $item->quantity);
@@ -611,46 +632,72 @@ class QuoteController extends Controller
             $sub = $qty * $unit;
             $typeLabel = $item->item_type === 'labor' ? 'Main-d\'oeuvre' : 'Pièce';
             $lines = $pdf->wrapText($item->designation . ' (' . $typeLabel . ')', 42);
+            $rowHeight = max(22, count($lines) * 13 + 8);
+
+            if ($rowIndex % 2 === 1) {
+                $pdf->addRect($left, $pdf->getY() - $rowHeight + 13, $fullW, $rowHeight, [0.973, 0.980, 0.988]);
+            }
 
             $rowY = $pdf->getY();
-            $pdf->addRightText($left + 315, $rowY, 'x' . $qty, 9, false, [0.15, 0.18, 0.24]);
-            $pdf->addRightText($left + 415, $rowY, number_format($unit, 0, ',', ' ') . ' FCFA', 9, false, [0.15, 0.18, 0.24]);
-            $pdf->addRightText($right - 8, $rowY, number_format($sub, 0, ',', ' ') . ' FCFA', 9, true, [0.10, 0.12, 0.18]);
+            $pdf->addRightText($left + 320, $rowY, 'x' . $qty, 9, true, [0.15, 0.18, 0.24]);
+            $pdf->addRightText($left + 422, $rowY, number_format($unit, 0, ',', ' ') . ' FCFA', 9, false, [0.25, 0.30, 0.38]);
+            $pdf->addRightText($right - 10, $rowY, number_format($sub, 0, ',', ' ') . ' FCFA', 9, true, [0.06, 0.09, 0.16]);
 
             foreach ($lines as $idx => $lineText) {
-                $pdf->addText($left + 8, $pdf->getY(), $lineText, 9, $idx === 0, [0.15, 0.18, 0.24]);
+                $pdf->addText($left + 10, $pdf->getY(), $lineText, 9, $idx === 0, [0.12, 0.15, 0.22]);
                 $pdf->moveDown(13);
             }
-            $pdf->addLine($left, $pdf->getY() + 4, $right, $pdf->getY() + 4, 0.5, [0.90, 0.91, 0.93]);
-            $pdf->moveDown(8);
+            $pdf->addLine($left, $pdf->getY() + 4, $right, $pdf->getY() + 4, 0.5, [0.90, 0.92, 0.95]);
+            $pdf->moveDown(7);
+            $rowIndex++;
         }
 
-        // Totals Box (Total in Bold)
-        $pdf->moveDown(8);
-        $boxY = $pdf->getY() - 10;
+        // Totals Summary Box
+        $pdf->moveDown(10);
         $hasAdvance = (int) $quote->advance_paid_fcfa > 0;
-        $boxHeight = $hasAdvance ? 64 : 32;
-        $pdf->addRect($left + 230, $boxY - $boxHeight + 24, $right - ($left + 230), $boxHeight, [0.96, 0.97, 0.98]);
+        $boxH = $hasAdvance ? 70 : 36;
+        $boxW = 240.0;
+        $boxX = $right - $boxW;
+        $boxBottom = $pdf->getY() - $boxH + 22;
 
-        $pdf->addText($left + 244, $pdf->getY(), 'TOTAL', 12, true, [0.06, 0.08, 0.12]);
+        $pdf->addRect($boxX, $boxBottom, $boxW, $boxH, [0.973, 0.980, 0.988]);
+        $pdf->addStrokeRect($boxX, $boxBottom, $boxW, $boxH, 0.7, [0.87, 0.89, 0.93]);
+        $pdf->addRect($boxX, $boxBottom + $boxH - 3, $boxW, 3, [0.976, 0.451, 0.086]);
+
+        $pdf->addText($boxX + 14, $pdf->getY(), 'TOTAL TTC', 12, true, [0.06, 0.09, 0.16]);
         $pdf->addRightText(
-            $right - 10,
+            $right - 12,
             $pdf->getY(),
             number_format((int) $quote->total_fcfa, 0, ',', ' ') . ' FCFA',
-            12,
+            13,
             true,
             [0.92, 0.36, 0.05]
         );
 
         if ($hasAdvance) {
-            $pdf->moveDown(18);
+            $pdf->moveDown(19);
             $remaining = max(0, (int) $quote->total_fcfa - (int) $quote->advance_paid_fcfa);
-            $pdf->addText($left + 244, $pdf->getY(), 'Avance payée', 9, false, [0.25, 0.30, 0.38]);
-            $pdf->addRightText($right - 10, $pdf->getY(), number_format((int) $quote->advance_paid_fcfa, 0, ',', ' ') . ' FCFA', 9, false, [0.05, 0.55, 0.35]);
-            $pdf->moveDown(15);
-            $pdf->addText($left + 244, $pdf->getY(), 'Reste à payer', 10, true, [0.12, 0.14, 0.20]);
-            $pdf->addRightText($right - 10, $pdf->getY(), number_format($remaining, 0, ',', ' ') . ' FCFA', 10, true, [0.12, 0.14, 0.20]);
+            $pdf->addText($boxX + 14, $pdf->getY(), 'Avance payée', 9, false, [0.25, 0.30, 0.38]);
+            $pdf->addRightText($right - 12, $pdf->getY(), number_format((int) $quote->advance_paid_fcfa, 0, ',', ' ') . ' FCFA', 9, true, [0.05, 0.55, 0.35]);
+            $pdf->moveDown(16);
+            $pdf->addText($boxX + 14, $pdf->getY(), 'Reste à payer', 10, true, [0.06, 0.09, 0.16]);
+            $pdf->addRightText($right - 12, $pdf->getY(), number_format($remaining, 0, ',', ' ') . ' FCFA', 10, true, [0.06, 0.09, 0.16]);
         }
+
+        if (! empty($quote->notes) && $pdf->getY() > 110) {
+            $pdf->setY($boxBottom - 20);
+            $pdf->addText($left, $pdf->getY(), 'Notes & Modalités :', 9, true, [0.25, 0.30, 0.38]);
+            $pdf->moveDown(13);
+            foreach ($pdf->wrapText((string) $quote->notes, 85) as $noteLine) {
+                $pdf->addText($left, $pdf->getY(), $noteLine, 9, false, [0.35, 0.40, 0.48]);
+                $pdf->moveDown(12);
+            }
+        }
+
+        // Footer
+        $pdf->addLine($left, 52, $right, 52, 0.6, [0.87, 0.89, 0.93]);
+        $pdf->addText($left, 38, 'MboaAuto.cm — Plateforme automobile du Cameroun', 8, false, [0.45, 0.50, 0.58]);
+        $pdf->addRightText($right, 38, 'Merci de votre confiance', 8, true, [0.976, 0.451, 0.086]);
 
         $filename = preg_replace('/[^A-Za-z0-9_-]+/', '-', $docLabel) . '.pdf';
 

@@ -37,8 +37,12 @@ Rules:
    - "item_type": "part" or "labor"
    - "quantity": integer >= 1
    - "unit_price_fcfa": integer >= 0 (unit price in FCFA; if the mechanic gave a total for quantity > 1, divide to get unit price; if no price mentioned, use 0).
+6. If the mechanic mentions the client's name, phone number, or vehicle brand/model/plate, extract them into:
+   - "client_name": string or null
+   - "client_phone": string or null
+   - "vehicle_label": string or null
 Return ONLY valid JSON matching:
-{"transcript":"...","title":"...","work_category":"mecanique","constat_description":"...","items":[{"designation":"...","item_type":"part","quantity":1,"unit_price_fcfa":0}]}
+{"transcript":"...","title":"...","work_category":"mecanique","constat_description":"...","client_name":null,"client_phone":null,"vehicle_label":null,"items":[{"designation":"...","item_type":"part","quantity":1,"unit_price_fcfa":0}]}
 PROMPT
             : <<<'PROMPT'
 Tu es un assistant d'atelier automobile au Cameroun (devise : FCFA).
@@ -53,8 +57,12 @@ Règles :
    - "item_type": "part" (pièce) ou "labor" (main-d'œuvre)
    - "quantity": entier >= 1
    - "unit_price_fcfa": entier >= 0 (prix unitaire en FCFA ; ex. "25 mille" -> 25000 ; si aucun prix n'est mentionné, mets 0).
+6. Si le garagiste mentionne le nom du client, son numéro de téléphone ou la marque/modèle du véhicule, extrais-les dans :
+   - "client_name": chaîne ou null
+   - "client_phone": chaîne ou null
+   - "vehicle_label": chaîne ou null (ex: "Toyota Prado", "Mercedes C200")
 Retourne UNIQUEMENT du JSON valide au format :
-{"transcript":"...","title":"...","work_category":"mecanique","constat_description":"...","items":[{"designation":"...","item_type":"part","quantity":1,"unit_price_fcfa":0}]}
+{"transcript":"...","title":"...","work_category":"mecanique","constat_description":"...","client_name":null,"client_phone":null,"vehicle_label":null,"items":[{"designation":"...","item_type":"part","quantity":1,"unit_price_fcfa":0}]}
 PROMPT;
 
         $parts = [];
@@ -145,6 +153,9 @@ PROMPT;
             'title' => mb_substr(trim((string) ($decoded['title'] ?? 'Devis suite à constat')), 0, 180),
             'work_category' => $category,
             'constat_description' => (string) ($decoded['constat_description'] ?? ''),
+            'client_name' => ! empty($decoded['client_name']) ? mb_substr(trim((string) $decoded['client_name']), 0, 150) : null,
+            'client_phone' => ! empty($decoded['client_phone']) ? mb_substr(trim((string) $decoded['client_phone']), 0, 40) : null,
+            'vehicle_label' => ! empty($decoded['vehicle_label']) ? mb_substr(trim((string) $decoded['vehicle_label']), 0, 180) : null,
             'items' => $items,
         ];
     }
