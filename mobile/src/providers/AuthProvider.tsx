@@ -24,18 +24,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await authService.me();
       setUser(res.user);
-    } catch {
-      await storageService.removeToken();
-      setToken(null);
-      setUser(null);
+      await storageService.setUser(res.user);
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      if (status === 401) {
+        await storageService.removeToken();
+        await storageService.removeUser();
+        setToken(null);
+        setUser(null);
+      }
     }
   }, []);
 
   useEffect(() => {
-    storageService
-      .getToken()
-      .then((stored) => {
-        setToken(stored);
+    Promise.all([storageService.getToken(), storageService.getUser()])
+      .then(([storedToken, storedUser]) => {
+        if (storedToken) {
+          setToken(storedToken);
+          if (storedUser) setUser(storedUser);
+        }
       })
       .finally(() => {
         setAuthReady(true);
@@ -51,7 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [token, refreshUser]);
 
   const setAuth = useCallback(async (u: User, t: string) => {
-    await storageService.setToken(t);
+    await Promise.all([storageService.setToken(t), storageService.setUser(u)]);
     setToken(t);
     setUser(u);
   }, []);
@@ -62,7 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore network error during logout
     }
-    await storageService.removeToken();
+    await Promise.all([storageService.removeToken(), storageService.removeUser()]);
     setToken(null);
     setUser(null);
   }, []);

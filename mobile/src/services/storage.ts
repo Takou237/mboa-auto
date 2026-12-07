@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Lang, MetaFilters, ThemeMode } from '../types';
+import type { Lang, MetaFilters, ThemeMode, User } from '../types';
 
 const KEYS = {
   TOKEN: 'mboa_token',
+  USER: 'mboa_user_v1',
   LANG: 'mboa_lang',
   THEME: 'mboa_theme',
   META_CACHE: 'mboa_meta_cache_v1',
@@ -12,6 +13,23 @@ export const storageService = {
   getToken: (): Promise<string | null> => AsyncStorage.getItem(KEYS.TOKEN),
   setToken: (token: string): Promise<void> => AsyncStorage.setItem(KEYS.TOKEN, token),
   removeToken: (): Promise<void> => AsyncStorage.removeItem(KEYS.TOKEN),
+
+  getUser: async (): Promise<User | null> => {
+    try {
+      const raw = await AsyncStorage.getItem(KEYS.USER);
+      return raw ? (JSON.parse(raw) as User) : null;
+    } catch {
+      return null;
+    }
+  },
+  setUser: async (user: User): Promise<void> => {
+    try {
+      await AsyncStorage.setItem(KEYS.USER, JSON.stringify(user));
+    } catch {
+      // ignore storage quota errors
+    }
+  },
+  removeUser: (): Promise<void> => AsyncStorage.removeItem(KEYS.USER),
 
   getLanguage: async (): Promise<Lang | null> => {
     const val = await AsyncStorage.getItem(KEYS.LANG);

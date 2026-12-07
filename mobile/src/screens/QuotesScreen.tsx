@@ -1417,45 +1417,30 @@ export function QuotesScreen({ navigation, route }: Props) {
                     )}
                   </View>
 
-                  <View style={{ gap: 8 }}>
-                    <View style={{ flexDirection: 'row', gap: 10 }}>
-                      <TouchableOpacity
-                        style={[styles.whatsappBtn, { flex: 1 }]}
-                        onPress={() => handleShareQuoteWhatsApp(previewQuote)}
-                      >
-                        <MessageCircle size={16} color={colors.white} />
-                        <Text style={styles.validateText}>
-                          {lang === 'fr' ? 'WhatsApp (Texte)' : 'WhatsApp (Text)'}
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.whatsappBtn, { flex: 1, backgroundColor: '#128C7E' }]}
-                        onPress={() => handleShareQuoteWhatsAppPdf(previewQuote)}
-                      >
-                        <MessageCircle size={16} color={colors.white} />
-                        <Text style={styles.validateText}>WhatsApp (PDF)</Text>
-                      </TouchableOpacity>
-                    </View>
-                    <View style={{ flexDirection: 'row', gap: 10 }}>
-                      <TouchableOpacity
-                        style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6 }]}
-                        onPress={() => handleDownloadPdf(previewQuote)}
-                      >
-                        <Download size={16} color={colors.white} />
-                        <Text style={styles.validateText}>
-                          {lang === 'fr' ? 'Télécharger PDF' : 'Download PDF'}
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6, backgroundColor: colors.purple }]}
-                        onPress={() => handleShareQuotePdfNative(previewQuote)}
-                      >
-                        <Share2 size={16} color={colors.white} />
-                        <Text style={styles.validateText}>
-                          {lang === 'fr' ? 'Partager PDF' : 'Share PDF'}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <TouchableOpacity
+                      style={[styles.whatsappBtn, { flex: 1 }]}
+                      onPress={() => handleShareQuoteWhatsApp(previewQuote)}
+                    >
+                      <MessageCircle size={16} color={colors.white} />
+                      <Text style={styles.validateText}>WhatsApp</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6 }]}
+                      onPress={() => handleDownloadPdf(previewQuote)}
+                    >
+                      <Download size={16} color={colors.white} />
+                      <Text style={styles.validateText}>PDF</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6, backgroundColor: colors.purple }]}
+                      onPress={() => handleShareQuoteNative(previewQuote)}
+                    >
+                      <Share2 size={16} color={colors.white} />
+                      <Text style={styles.validateText}>
+                        {lang === 'fr' ? 'Partager' : 'Share'}
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 </>
               );

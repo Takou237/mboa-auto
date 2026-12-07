@@ -195,15 +195,15 @@ export async function httpRequest<T>(
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    if (response.status === 401) {
-      throw new Error(
-        'Session expirée ou non connecté. Veuillez vous reconnecter.',
-      );
-    }
-    const firstError = data?.errors
-      ? (Object.values(data.errors).flat()[0] as string)
-      : data?.message;
-    throw new Error(firstError || 'Une erreur est survenue.');
+    const message =
+      response.status === 401
+        ? 'Session expirée ou non connecté. Veuillez vous reconnecter.'
+        : (data?.errors
+            ? (Object.values(data.errors).flat()[0] as string)
+            : data?.message) || 'Une erreur est survenue.';
+    const err = new Error(message) as Error & { status?: number };
+    err.status = response.status;
+    throw err;
   }
 
   return data as T;

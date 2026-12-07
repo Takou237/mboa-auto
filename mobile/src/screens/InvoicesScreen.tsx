@@ -515,49 +515,34 @@ export function InvoicesScreen({ navigation }: Props) {
                 <Text style={styles.num}>{formatFcfa(previewInvoice.advance_paid_fcfa || 0)}</Text>
               </View>
             </View>
-            <View style={{ gap: 8 }}>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <TouchableOpacity
-                  style={[styles.whatsappBtn, { flex: 1 }]}
-                  onPress={() =>
-                    Linking.openURL(
-                      `https://wa.me/?text=${encodeURIComponent(formatInvoiceShareText(previewInvoice))}`,
-                    ).catch(() => {})
-                  }
-                >
-                  <MessageCircle size={16} color={colors.white} />
-                  <Text style={styles.saveBtnText}>
-                    {lang === 'fr' ? 'WhatsApp (Texte)' : 'WhatsApp (Text)'}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.whatsappBtn, { flex: 1, backgroundColor: '#128C7E' }]}
-                  onPress={() => handleShareInvoiceWhatsAppPdf(previewInvoice)}
-                >
-                  <MessageCircle size={16} color={colors.white} />
-                  <Text style={styles.saveBtnText}>WhatsApp (PDF)</Text>
-                </TouchableOpacity>
-              </View>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <TouchableOpacity
-                  style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6 }]}
-                  onPress={() => handleDownloadInvoicePdf(previewInvoice)}
-                >
-                  <Download size={16} color={colors.white} />
-                  <Text style={styles.saveBtnText}>
-                    {lang === 'fr' ? 'Télécharger PDF' : 'Download PDF'}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6, backgroundColor: colors.purple }]}
-                  onPress={() => handleShareInvoicePdfNative(previewInvoice)}
-                >
-                  <Share2 size={16} color={colors.white} />
-                  <Text style={styles.saveBtnText}>
-                    {lang === 'fr' ? 'Partager PDF' : 'Share PDF'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                style={[styles.whatsappBtn, { flex: 1 }]}
+                onPress={() =>
+                  Linking.openURL(
+                    `https://wa.me/?text=${encodeURIComponent(formatInvoiceShareText(previewInvoice))}`,
+                  ).catch(() => {})
+                }
+              >
+                <MessageCircle size={16} color={colors.white} />
+                <Text style={styles.saveBtnText}>WhatsApp</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6 }]}
+                onPress={() => handleDownloadInvoicePdf(previewInvoice)}
+              >
+                <Download size={16} color={colors.white} />
+                <Text style={styles.saveBtnText}>PDF</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6, backgroundColor: colors.purple }]}
+                onPress={() =>
+                  Share.share({ message: formatInvoiceShareText(previewInvoice) }).catch(() => {})
+                }
+              >
+                <Share2 size={16} color={colors.white} />
+                <Text style={styles.saveBtnText}>{lang === 'fr' ? 'Partager' : 'Share'}</Text>
+              </TouchableOpacity>
             </View>
           </View>
         )}
