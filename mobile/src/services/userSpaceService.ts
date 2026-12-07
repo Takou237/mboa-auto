@@ -108,6 +108,11 @@ export const userSpaceService = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  updateQuote: (quoteId: number, payload: Record<string, unknown>) =>
+    httpRequest<{ quote: Quote }>(`/quotes/${quoteId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
   validateQuote: (
     quoteId: number,
     payload: { work_category: string; advance_paid_fcfa?: number },
@@ -132,6 +137,9 @@ export const userSpaceService = {
         title: string;
         work_category: string;
         constat_description: string;
+        client_name?: string | null;
+        client_phone?: string | null;
+        vehicle_label?: string | null;
         items: Array<{
           designation: string;
           item_type: 'part' | 'labor';

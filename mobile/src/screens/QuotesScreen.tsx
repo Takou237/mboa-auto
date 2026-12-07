@@ -339,6 +339,36 @@ export function QuotesScreen({ navigation, route }: Props) {
     Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`).catch(() => {});
   };
 
+  const handleShareQuoteWhatsAppPdf = async (q: Quote) => {
+    try {
+      const { url } = await userSpaceService.getQuotePdfUrl(q.id);
+      const msg = `${q.quote_number} — ${q.title}\n📄 PDF : ${url}`;
+      await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(msg)}`);
+    } catch (err) {
+      appAlert(
+        t.common.error,
+        err instanceof Error
+          ? err.message
+          : lang === 'fr'
+            ? 'Impossible de partager le PDF sur WhatsApp.'
+            : 'Unable to share PDF on WhatsApp.',
+      );
+    }
+  };
+
+  const handleShareQuotePdfNative = async (q: Quote) => {
+    try {
+      const { url } = await userSpaceService.getQuotePdfUrl(q.id);
+      await Share.share({
+        title: q.quote_number,
+        message: `${q.quote_number} — ${q.title}\n${url}`,
+        url,
+      });
+    } catch {
+      // ignore
+    }
+  };
+
   const handleDownloadPdf = async (q: Quote) => {
     try {
       const { url } = await userSpaceService.getQuotePdfUrl(q.id);
@@ -427,6 +457,12 @@ export function QuotesScreen({ navigation, route }: Props) {
       if (d.work_category) setWorkCategory(d.work_category);
       if (d.items?.length) setItems(d.items);
       if (d.transcript) setVoiceTranscript(d.transcript);
+      if (d.client_name || d.client_phone || d.vehicle_label) {
+        if (!clientCode.trim()) setIsStandalone(true);
+        if (d.client_name) setStandaloneClientName(d.client_name);
+        if (d.client_phone) setStandaloneClientPhone(d.client_phone);
+        if (d.vehicle_label) setStandaloneVehicleLabel(d.vehicle_label);
+      }
       setVoiceModalOpen(false);
     } catch (err) {
       setVoiceModalOpen(false);
@@ -1381,30 +1417,45 @@ export function QuotesScreen({ navigation, route }: Props) {
                     )}
                   </View>
 
-                  <View style={{ flexDirection: 'row', gap: 10 }}>
-                    <TouchableOpacity
-                      style={[styles.whatsappBtn, { flex: 1 }]}
-                      onPress={() => handleShareQuoteWhatsApp(previewQuote)}
-                    >
-                      <MessageCircle size={16} color={colors.white} />
-                      <Text style={styles.validateText}>WhatsApp</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6 }]}
-                      onPress={() => handleDownloadPdf(previewQuote)}
-                    >
-                      <Download size={16} color={colors.white} />
-                      <Text style={styles.validateText}>PDF</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6, backgroundColor: colors.purple }]}
-                      onPress={() => handleShareQuoteNative(previewQuote)}
-                    >
-                      <Share2 size={16} color={colors.white} />
-                      <Text style={styles.validateText}>
-                        {lang === 'fr' ? 'Partager' : 'Share'}
-                      </Text>
-                    </TouchableOpacity>
+                  <View style={{ gap: 8 }}>
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                      <TouchableOpacity
+                        style={[styles.whatsappBtn, { flex: 1 }]}
+                        onPress={() => handleShareQuoteWhatsApp(previewQuote)}
+                      >
+                        <MessageCircle size={16} color={colors.white} />
+                        <Text style={styles.validateText}>
+                          {lang === 'fr' ? 'WhatsApp (Texte)' : 'WhatsApp (Text)'}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.whatsappBtn, { flex: 1, backgroundColor: '#128C7E' }]}
+                        onPress={() => handleShareQuoteWhatsAppPdf(previewQuote)}
+                      >
+                        <MessageCircle size={16} color={colors.white} />
+                        <Text style={styles.validateText}>WhatsApp (PDF)</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                      <TouchableOpacity
+                        style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6 }]}
+                        onPress={() => handleDownloadPdf(previewQuote)}
+                      >
+                        <Download size={16} color={colors.white} />
+                        <Text style={styles.validateText}>
+                          {lang === 'fr' ? 'Télécharger PDF' : 'Download PDF'}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6, backgroundColor: colors.purple }]}
+                        onPress={() => handleShareQuotePdfNative(previewQuote)}
+                      >
+                        <Share2 size={16} color={colors.white} />
+                        <Text style={styles.validateText}>
+                          {lang === 'fr' ? 'Partager PDF' : 'Share PDF'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 </>
               );
