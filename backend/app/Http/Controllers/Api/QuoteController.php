@@ -613,26 +613,40 @@ class QuoteController extends Controller
         $pdf->addText($left, $pdf->getY(), 'Objet : ' . ($quote->title ?: $docTypeLabel), 12, true, [0.06, 0.09, 0.16]);
         $pdf->moveDown(20);
 
-        // Dark Navy Table Header
-        $tableY = $pdf->getY();
-        $pdf->addRect($left, $tableY - 7, $fullW, 24, [0.059, 0.090, 0.165]);
-        $pdf->addText($left + 10, $tableY + 1, 'Désignation', 9, true, [1, 1, 1]);
-        $pdf->addRightText($left + 320, $tableY + 1, 'Qté', 9, true, [1, 1, 1]);
-        $pdf->addRightText($left + 422, $tableY + 1, 'Prix unitaire', 9, true, [1, 1, 1]);
-        $pdf->addRightText($right - 10, $tableY + 1, 'Sous-total', 9, true, [1, 1, 1]);
-        $pdf->moveDown(25);
+        $drawTableHeader = function () use ($pdf, $left, $right, $fullW) {
+            $tableY = $pdf->getY();
+            $pdf->addRect($left, $tableY - 7, $fullW, 24, [0.059, 0.090, 0.165]);
+            $pdf->addText($left + 10, $tableY + 1, 'Désignation', 9, true, [1, 1, 1]);
+            $pdf->addRightText($left + 320, $tableY + 1, 'Qté', 9, true, [1, 1, 1]);
+            $pdf->addRightText($left + 422, $tableY + 1, 'Prix unitaire', 9, true, [1, 1, 1]);
+            $pdf->addRightText($right - 10, $tableY + 1, 'Sous-total', 9, true, [1, 1, 1]);
+            $pdf->moveDown(25);
+        };
+
+        $drawFooter = function () use ($pdf, $left, $right) {
+            $pdf->addLine($left, 52, $right, 52, 0.6, [0.87, 0.89, 0.93]);
+            $pdf->addText($left, 38, 'MboaAuto.cm — Plateforme automobile du Cameroun', 8, false, [0.45, 0.50, 0.58]);
+            $pdf->addRightText($right, 38, 'Merci de votre confiance', 8, true, [0.976, 0.451, 0.086]);
+        };
+
+        $drawTableHeader();
 
         $rowIndex = 0;
         foreach ($quote->items as $item) {
-            if ($pdf->getY() < 150) {
-                break;
-            }
             $qty = max(1, (int) $item->quantity);
             $unit = (int) $item->unit_price_fcfa;
             $sub = $qty * $unit;
             $typeLabel = $item->item_type === 'labor' ? 'Main-d\'oeuvre' : 'Pièce';
             $lines = $pdf->wrapText($item->designation . ' (' . $typeLabel . ')', 42);
             $rowHeight = max(22, count($lines) * 13 + 8);
+
+            if ($pdf->getY() - $rowHeight < 90) {
+                $drawFooter();
+                $pdf->newPage(780);
+                $pdf->addText($left, $pdf->getY(), $docTypeLabel . ' ' . $docLabel . ' (suite)', 10, true, [0.45, 0.50, 0.58]);
+                $pdf->moveDown(22);
+                $drawTableHeader();
+            }
 
             if ($rowIndex % 2 === 1) {
                 $pdf->addRect($left, $pdf->getY() - $rowHeight + 13, $fullW, $rowHeight, [0.973, 0.980, 0.988]);
@@ -652,10 +666,15 @@ class QuoteController extends Controller
             $rowIndex++;
         }
 
-        // Totals Summary Box
-        $pdf->moveDown(10);
+        // Totals Summary Box (move to next page if insufficient room)
         $hasAdvance = (int) $quote->advance_paid_fcfa > 0;
         $boxH = $hasAdvance ? 70 : 36;
+        if ($pdf->getY() - $boxH < 95) {
+            $drawFooter();
+            $pdf->newPage(780);
+            $pdf->addText($left, $pdf->getY(), $docTypeLabel . ' ' . $docLabel . ' — Récapitulatif', 10, true, [0.45, 0.50, 0.58]);
+            $pdf->moveDown(24);
+        }
         $boxW = 240.0;
         $boxX = $right - $boxW;
         $boxBottom = $pdf->getY() - $boxH + 22;
@@ -695,9 +714,7 @@ class QuoteController extends Controller
         }
 
         // Footer
-        $pdf->addLine($left, 52, $right, 52, 0.6, [0.87, 0.89, 0.93]);
-        $pdf->addText($left, 38, 'MboaAuto.cm — Plateforme automobile du Cameroun', 8, false, [0.45, 0.50, 0.58]);
-        $pdf->addRightText($right, 38, 'Merci de votre confiance', 8, true, [0.976, 0.451, 0.086]);
+        $drawFooter();
 
         $filename = preg_replace('/[^A-Za-z0-9_-]+/', '-', $docLabel) . '.pdf';
 

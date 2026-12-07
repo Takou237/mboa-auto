@@ -3,11 +3,13 @@
 namespace App\Services;
 
 /**
- * Minimal dependency-free PDF 1.4 generator (A4, Helvetica / Helvetica-Bold, WinAnsiEncoding).
+ * Minimal dependency-free multi-page PDF 1.4 generator (A4, Helvetica / Helvetica-Bold, WinAnsiEncoding).
  */
 class SimplePdfService
 {
-    private array $commands = [];
+    /** @var array<int, array<int, string>> */
+    private array $pages = [[]];
+    private int $currentPage = 0;
     private float $y = 790.0;
     private float $pageHeight = 841.89;
     private float $pageWidth = 595.28;
@@ -33,6 +35,13 @@ class SimplePdfService
         $this->y -= $dy;
     }
 
+    public function newPage(float $startY = 790.0): void
+    {
+        $this->pages[] = [];
+        $this->currentPage = count($this->pages) - 1;
+        $this->y = $startY;
+    }
+
     public function addText(
         float $x,
         float $y,
@@ -46,7 +55,7 @@ class SimplePdfService
         $r = number_format($rgb[0], 3, '.', '');
         $g = number_format($rgb[1], 3, '.', '');
         $b = number_format($rgb[2], 3, '.', '');
-        $this->commands[] = sprintf(
+        $this->pages[$this->currentPage][] = sprintf(
             "BT /%s %d Tf %s %s %s rg 1 0 0 1 %.2f %.2f Tm (%s) Tj ET",
             $font,
             $size,
@@ -82,7 +91,7 @@ class SimplePdfService
         $r = number_format($rgb[0], 3, '.', '');
         $g = number_format($rgb[1], 3, '.', '');
         $b = number_format($rgb[2], 3, '.', '');
-        $this->commands[] = sprintf(
+        $this->pages[$this->currentPage][] = sprintf(
             "%.2f w %s %s %s RG %.2f %.2f m %.2f %.2f l S",
             $width,
             $r,
@@ -105,7 +114,7 @@ class SimplePdfService
         $r = number_format($fillRgb[0], 3, '.', '');
         $g = number_format($fillRgb[1], 3, '.', '');
         $b = number_format($fillRgb[2], 3, '.', '');
-        $this->commands[] = sprintf(
+        $this->pages[$this->currentPage][] = sprintf(
             "%s %s %s rg %.2f %.2f %.2f %.2f re f",
             $r,
             $g,
@@ -128,7 +137,7 @@ class SimplePdfService
         $r = number_format($strokeRgb[0], 3, '.', '');
         $g = number_format($strokeRgb[1], 3, '.', '');
         $b = number_format($strokeRgb[2], 3, '.', '');
-        $this->commands[] = sprintf(
+        $this->pages[$this->currentPage][] = sprintf(
             "%.2f w %s %s %s RG %.2f %.2f %.2f %.2f re S",
             $lineWidth,
             $r,
@@ -152,19 +161,43 @@ class SimplePdfService
 
     public function output(): string
     {
-        $stream = implode("\n", $this->commands);
-        $objects = [];
+        // Object layout:
+        // 1: Catalog
+        // 2: Pages
+        // 3: Font F1 (Helvetica)
+        // 4: Font F2 (Helvetica-Bold)
+        // 5..(5 + 2*N - 1): Page + Content stream pairs
+        $pageCount = count($this->pages);
+        $pageObjIds = [];
+        for ($i = 0; $i < $pageCount; $i++) {
+            $pageObjIds[] = 5 + ($i * 2);
+        }
 
+        $objects = [];
         $objects[] = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
-        $objects[] = "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n";
-        $objects[] = sprintf(
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n",
-            $this->pageWidth,
-            $this->pageHeight
-        );
-        $objects[] = "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n";
-        $objects[] = "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n";
-        $objects[] = "6 0 obj\n<< /Length " . strlen($stream) . " >>\nstream\n" . $stream . "\nendstream\nendobj\n";
+        $kidsStr = implode(' ', array_map(fn ($id) => "{$id} 0 R", $pageObjIds));
+        $objects[] = "2 0 obj\n<< /Type /Pages /Kids [{$kidsStr}] /Count {$pageCount} >>\nendobj\n";
+        $objects[] = "3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n";
+        $objects[] = "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n";
+
+        foreach ($this->pages as $i => $cmds) {
+            $pageId = 5 + ($i * 2);
+            $contentId = $pageId + 1;
+            $stream = implode("\n", $cmds);
+            $objects[] = sprintf(
+                "%d 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R >>\nendobj\n",
+                $pageId,
+                $this->pageWidth,
+                $this->pageHeight,
+                $contentId
+            );
+            $objects[] = sprintf(
+                "%d 0 obj\n<< /Length %d >>\nstream\n%s\nendstream\nendobj\n",
+                $contentId,
+                strlen($stream),
+                $stream
+            );
+        }
 
         $pdf = "%PDF-1.4\n";
         $offsets = [0];
