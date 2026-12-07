@@ -20,6 +20,7 @@ import {
   Car,
   CheckCircle2,
   Download,
+  Edit3,
   Eye,
   FileText,
   MessageCircle,
@@ -89,8 +90,9 @@ export function QuotesScreen({ navigation, route }: Props) {
   const [vehicleResults, setVehicleResults] = useState<ParkVehicleOption[]>([]);
   const [searchingVehicles, setSearchingVehicles] = useState(false);
 
-  // Create quote modal
+  // Create / Edit quote modal
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingQuoteId, setEditingQuoteId] = useState<number | null>(null);
   const [isStandalone, setIsStandalone] = useState(false);
   const [clientCode, setClientCode] = useState('');
   const [vehicleCode, setVehicleCode] = useState('');
@@ -339,36 +341,6 @@ export function QuotesScreen({ navigation, route }: Props) {
     Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`).catch(() => {});
   };
 
-  const handleShareQuoteWhatsAppPdf = async (q: Quote) => {
-    try {
-      const { url } = await userSpaceService.getQuotePdfUrl(q.id);
-      const msg = `${q.quote_number} — ${q.title}\n📄 PDF : ${url}`;
-      await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(msg)}`);
-    } catch (err) {
-      appAlert(
-        t.common.error,
-        err instanceof Error
-          ? err.message
-          : lang === 'fr'
-            ? 'Impossible de partager le PDF sur WhatsApp.'
-            : 'Unable to share PDF on WhatsApp.',
-      );
-    }
-  };
-
-  const handleShareQuotePdfNative = async (q: Quote) => {
-    try {
-      const { url } = await userSpaceService.getQuotePdfUrl(q.id);
-      await Share.share({
-        title: q.quote_number,
-        message: `${q.quote_number} — ${q.title}\n${url}`,
-        url,
-      });
-    } catch {
-      // ignore
-    }
-  };
-
   const handleDownloadPdf = async (q: Quote) => {
     try {
       const { url } = await userSpaceService.getQuotePdfUrl(q.id);
@@ -472,6 +444,42 @@ export function QuotesScreen({ navigation, route }: Props) {
     }
   };
 
+  const openNewQuoteModal = () => {
+    setEditingQuoteId(null);
+    setTitle('');
+    setWorkCategory('mecanique');
+    setVoiceTranscript('');
+    setItems([
+      { designation: '', item_type: 'part', quantity: 1, unit_price_fcfa: 0, is_part_replaced: true },
+    ]);
+    setCreateOpen(true);
+  };
+
+  const openEditQuote = (q: Quote) => {
+    setEditingQuoteId(q.id);
+    setIsStandalone(Boolean(q.is_standalone));
+    setClientCode(q.client?.client_code || '');
+    setVehicleCode(q.parkVehicle?.vehicle_code || q.park_vehicle?.vehicle_code || '');
+    setStandaloneClientName(q.standalone_client_name || '');
+    setStandaloneClientPhone(q.standalone_client_phone || '');
+    setStandaloneVehicleLabel(q.standalone_vehicle_label || '');
+    setTitle(q.title || '');
+    setWorkCategory(q.work_category || 'mecanique');
+    setVoiceTranscript('');
+    setItems(
+      q.items && q.items.length > 0
+        ? q.items.map((it) => ({
+            designation: it.designation,
+            item_type: it.item_type,
+            quantity: Number(it.quantity) || 1,
+            unit_price_fcfa: Number(it.unit_price_fcfa) || 0,
+            is_part_replaced: it.item_type === 'part',
+          }))
+        : [{ designation: '', item_type: 'part', quantity: 1, unit_price_fcfa: 0, is_part_replaced: true }],
+    );
+    setCreateOpen(true);
+  };
+
   const handleCreateQuote = async () => {
     const validItems = items.filter((it) => it.designation.trim().length > 0);
     if (!title.trim() || validItems.length === 0) {
@@ -480,7 +488,7 @@ export function QuotesScreen({ navigation, route }: Props) {
     }
     setSaving(true);
     try {
-      await userSpaceService.createQuote({
+      const payload = {
         is_standalone: isStandalone,
         client_code: !isStandalone ? clientCode.trim() : null,
         vehicle_code: !isStandalone ? vehicleCode.trim() : null,
@@ -496,8 +504,14 @@ export function QuotesScreen({ navigation, route }: Props) {
           unit_price_fcfa: Number(it.unit_price_fcfa) || 0,
           is_part_replaced: it.item_type === 'part',
         })),
-      });
+      };
+      if (editingQuoteId !== null) {
+        await userSpaceService.updateQuote(editingQuoteId, payload);
+      } else {
+        await userSpaceService.createQuote(payload);
+      }
       setCreateOpen(false);
+      setEditingQuoteId(null);
       setTitle('');
       setItems([{ designation: '', item_type: 'part', quantity: 1, unit_price_fcfa: 0, is_part_replaced: true }]);
       setScope('created');
@@ -573,7 +587,7 @@ export function QuotesScreen({ navigation, route }: Props) {
             <TouchableOpacity style={styles.iconBtn} onPress={openHeaderModal}>
               <Building2 size={17} color={colors.text} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.addBtn} onPress={() => setCreateOpen(true)}>
+            <TouchableOpacity style={styles.addBtn} onPress={openNewQuoteModal}>
               <Plus size={18} color={colors.white} />
             </TouchableOpacity>
           </View>
@@ -733,6 +747,14 @@ export function QuotesScreen({ navigation, route }: Props) {
                         <Text style={styles.validateText}>{t.quotes.addPayment}</Text>
                       </TouchableOpacity>
                     )}
+                    {scope === 'created' && (item.status === 'draft' || item.status === 'pending_validation') && (
+                      <TouchableOpacity
+                        style={styles.previewBtn}
+                        onPress={() => openEditQuote(item)}
+                      >
+                        <Edit3 size={14} color={colors.text} />
+                      </TouchableOpacity>
+                    )}
                     {scope === 'created' && (
                       <TouchableOpacity
                         style={styles.delBtn}
@@ -797,8 +819,17 @@ export function QuotesScreen({ navigation, route }: Props) {
       {/* Create Quote Modal */}
       <FormModal
         visible={createOpen}
-        title={t.quotes.newQuote}
-        onClose={() => setCreateOpen(false)}
+        title={
+          editingQuoteId !== null
+            ? lang === 'fr'
+              ? 'Modifier le devis'
+              : 'Edit quote'
+            : t.quotes.newQuote
+        }
+        onClose={() => {
+          setCreateOpen(false);
+          setEditingQuoteId(null);
+        }}
       >
               <View style={styles.tabs}>
                 <TouchableOpacity
@@ -1053,7 +1084,9 @@ export function QuotesScreen({ navigation, route }: Props) {
                 {saving ? (
                   <ActivityIndicator color={colors.white} />
                 ) : (
-                  <Text style={styles.saveBtnText}>{t.quotes.createQuote}</Text>
+                  <Text style={styles.saveBtnText}>
+                    {editingQuoteId !== null ? t.common.save : t.quotes.createQuote}
+                  </Text>
                 )}
               </TouchableOpacity>
       </FormModal>

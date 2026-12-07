@@ -198,32 +198,6 @@ export function InvoicesScreen({ navigation }: Props) {
     }
   };
 
-  const handleShareInvoiceWhatsAppPdf = async (inv: Quote) => {
-    try {
-      const { url } = await userSpaceService.getQuotePdfUrl(inv.id);
-      const msg = `${inv.quote_number} — ${inv.title}\n📄 PDF : ${url}`;
-      await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(msg)}`);
-    } catch (err) {
-      appAlert(
-        lang === 'fr' ? 'Erreur' : 'Error',
-        err instanceof Error ? err.message : 'Error',
-      );
-    }
-  };
-
-  const handleShareInvoicePdfNative = async (inv: Quote) => {
-    try {
-      const { url } = await userSpaceService.getQuotePdfUrl(inv.id);
-      await Share.share({
-        title: inv.quote_number,
-        message: `${inv.quote_number} — ${inv.title}\n${url}`,
-        url,
-      });
-    } catch {
-      // ignore
-    }
-  };
-
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
@@ -292,6 +266,13 @@ export function InvoicesScreen({ navigation }: Props) {
                     )}
                   </View>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      style={styles.previewBtn}
+                      onPress={() => handleDownloadInvoicePdf(item)}
+                    >
+                      <Download size={14} color={colors.orange} />
+                      <Text style={[styles.previewBtnText, { color: colors.orange }]}>PDF</Text>
+                    </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.previewBtn}
                       onPress={() => setPreviewInvoice(item)}
