@@ -96,6 +96,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/quote-header', [QuoteHeaderController::class, 'upsert']);
         Route::get('/quotes', [QuoteController::class, 'index']);
         Route::post('/quotes', [QuoteController::class, 'store']);
+        Route::post('/quotes/voice-draft', [QuoteController::class, 'voiceDraft']);
         Route::get('/quotes/{quote}', [QuoteController::class, 'show']);
         Route::get('/quotes/{quote}/pdf-url', [QuoteController::class, 'pdfUrl']);
         Route::put('/quotes/{quote}', [QuoteController::class, 'update']);

@@ -12,6 +12,7 @@ use App\Models\UserNotification;
 use App\Models\VehicleConstat;
 use App\Models\WorkOrder;
 use App\Services\SimplePdfService;
+use App\Services\VoiceQuoteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -485,6 +486,35 @@ class QuoteController extends Controller
         $quote->delete();
 
         return response()->json(['message' => 'Devis supprimé.']);
+    }
+
+    public function voiceDraft(Request $request, VoiceQuoteService $voiceQuote): JsonResponse
+    {
+        $validated = $request->validate([
+            'audio' => ['nullable', 'file', 'max:12288'],
+            'transcript' => ['nullable', 'string', 'max:5000'],
+            'lang' => ['nullable', 'in:fr,en'],
+        ]);
+
+        if (! $request->hasFile('audio') && empty($validated['transcript'])) {
+            return response()->json([
+                'message' => 'Veuillez fournir un enregistrement vocal ou une description du constat.',
+            ], 422);
+        }
+
+        try {
+            $draft = $voiceQuote->generateFromVoice(
+                $request->file('audio'),
+                $validated['transcript'] ?? null,
+                $validated['lang'] ?? 'fr'
+            );
+
+            return response()->json(['draft' => $draft]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'message' => $e->getMessage() ?: 'Erreur lors de la génération du devis vocal.',
+            ], 422);
+        }
     }
 
     public function pdfUrl(Request $request, Quote $quote): JsonResponse

@@ -123,6 +123,25 @@ export const userSpaceService = {
     httpRequest(`/quotes/${quoteId}`, { method: 'DELETE' }),
   getQuotePdfUrl: (quoteId: number) =>
     httpRequest<{ url: string }>(`/quotes/${quoteId}/pdf-url`),
+  generateQuoteFromVoice: (payload: FormData | { transcript: string; lang?: string }) =>
+    httpRequest<{
+      draft: {
+        transcript: string;
+        title: string;
+        work_category: string;
+        constat_description: string;
+        items: Array<{
+          designation: string;
+          item_type: 'part' | 'labor';
+          quantity: number;
+          unit_price_fcfa: number;
+          is_part_replaced: boolean;
+        }>;
+      };
+    }>('/quotes/voice-draft', {
+      method: 'POST',
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
+    }),
 
   // Travaux
   getWorks: (filters?: { category?: string; park_vehicle_id?: string | number }) =>

@@ -21,9 +21,12 @@ import {
   Eye,
   FileText,
   MessageCircle,
+  Mic,
   Plus,
   Search,
   Share2,
+  Sparkles,
+  Square,
   Trash2,
   User,
   Wrench,
@@ -34,6 +37,12 @@ import { FormModal } from '../components/FormModal';
 import { SelectModal } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
 import { formatDate, formatFcfa } from '../lib/format';
+import {
+  ensureMicPermission,
+  isVoiceRecordingSupported,
+  startVoiceRecording,
+  stopVoiceRecording,
+} from '../lib/voiceRecorder';
 import { appendPhotoToFormData, pickPhotos, type PickedPhoto } from '../lib/mediaPicker';
 import { getWorkCategories, getWorkCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
@@ -94,6 +103,11 @@ export function QuotesScreen({ navigation, route }: Props) {
     { designation: '', item_type: 'part', quantity: 1, unit_price_fcfa: 0, is_part_replaced: true },
   ]);
   const [saving, setSaving] = useState(false);
+
+  // Voice IA -> Devis
+  const [voiceRecording, setVoiceRecording] = useState(false);
+  const [voiceGenerating, setVoiceGenerating] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState('');
 
   // Header modal
   const [headerOpen, setHeaderOpen] = useState(false);
@@ -311,6 +325,60 @@ export function QuotesScreen({ navigation, route }: Props) {
     (sum, it) => sum + (Number(it.quantity) || 0) * (Number(it.unit_price_fcfa) || 0),
     0,
   );
+
+  const handleToggleVoiceRecord = async () => {
+    if (voiceGenerating) return;
+    if (!voiceRecording) {
+      if (!isVoiceRecordingSupported()) {
+        appAlert(
+          lang === 'fr' ? 'Micro non disponible' : 'Mic unavailable',
+          lang === 'fr'
+            ? 'L’enregistrement vocal natif n’est pas supporté sur cet appareil. Vous pouvez dicter avec le clavier.'
+            : 'Native voice recording is not available on this device.',
+        );
+        return;
+      }
+      const ok = await ensureMicPermission(lang);
+      if (!ok) {
+        appAlert(
+          t.common.error,
+          lang === 'fr' ? 'Permission microphone refusée.' : 'Microphone permission denied.',
+        );
+        return;
+      }
+      try {
+        await startVoiceRecording();
+        setVoiceRecording(true);
+      } catch (err) {
+        appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
+      }
+      return;
+    }
+
+    // Stop recording and send audio to Gemini
+    setVoiceRecording(false);
+    setVoiceGenerating(true);
+    try {
+      const fileUri = await stopVoiceRecording();
+      const formData = new FormData();
+      formData.append('lang', lang);
+      formData.append('audio', {
+        uri: fileUri,
+        type: 'audio/mp4',
+        name: `constat-${Date.now()}.m4a`,
+      } as unknown as Blob);
+      const res = await userSpaceService.generateQuoteFromVoice(formData);
+      const d = res.draft;
+      if (d.title) setTitle(d.title);
+      if (d.work_category) setWorkCategory(d.work_category);
+      if (d.items?.length) setItems(d.items);
+      if (d.transcript) setVoiceTranscript(d.transcript);
+    } catch (err) {
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setVoiceGenerating(false);
+    }
+  };
 
   const handleCreateQuote = async () => {
     const validItems = items.filter((it) => it.designation.trim().length > 0);
@@ -724,6 +792,57 @@ export function QuotesScreen({ navigation, route }: Props) {
                   />
                 </View>
               )}
+
+              {/* Voice IA -> Devis écrit */}
+              <View style={styles.voiceBox}>
+                <View style={styles.rowBetween}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                    <Sparkles size={15} color={colors.orange} />
+                    <Text style={styles.voiceTitle}>
+                      {lang === 'fr' ? 'Constat vocal IA → Devis' : 'AI Voice Note → Quote'}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={[
+                      styles.voiceBtn,
+                      voiceRecording && { backgroundColor: colors.red },
+                    ]}
+                    onPress={handleToggleVoiceRecord}
+                    disabled={voiceGenerating}
+                  >
+                    {voiceGenerating ? (
+                      <ActivityIndicator size="small" color={colors.white} />
+                    ) : voiceRecording ? (
+                      <Square size={14} color={colors.white} />
+                    ) : (
+                      <Mic size={14} color={colors.white} />
+                    )}
+                    <Text style={styles.voiceBtnText}>
+                      {voiceGenerating
+                        ? lang === 'fr'
+                          ? 'Analyse IA...'
+                          : 'AI parsing...'
+                        : voiceRecording
+                          ? lang === 'fr'
+                            ? 'Arrêter & Générer'
+                            : 'Stop & Generate'
+                          : lang === 'fr'
+                            ? 'Dicter un constat'
+                            : 'Record voice'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+                <Text style={styles.meta}>
+                  {lang === 'fr'
+                    ? 'Enregistrez un vocal décrivant la panne, les pièces et prix : l’IA remplit le devis.'
+                    : 'Record a voice note describing parts & prices: AI fills out the quote.'}
+                </Text>
+                {!!voiceTranscript && (
+                  <Text style={styles.voiceTranscript} numberOfLines={3}>
+                    « {voiceTranscript} »
+                  </Text>
+                )}
+              </View>
 
               <TextInput
                 value={title}
@@ -1402,6 +1521,38 @@ const createStyles = (COLORS: ThemePalette) => ({
     borderRadius: 10,
     padding: 10,
     gap: 4,
+  },
+  voiceBox: {
+    backgroundColor: COLORS.orangeSoft,
+    borderWidth: 1,
+    borderColor: COLORS.orange,
+    borderRadius: 12,
+    padding: 10,
+    gap: 6,
+  },
+  voiceTitle: {
+    color: COLORS.heading,
+    fontSize: 13,
+    fontWeight: '800' as const,
+  },
+  voiceBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 6,
+    backgroundColor: COLORS.orange,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  voiceBtnText: {
+    color: COLORS.white,
+    fontSize: 12,
+    fontWeight: '700' as const,
+  },
+  voiceTranscript: {
+    color: COLORS.text,
+    fontSize: 12,
+    fontStyle: 'italic' as const,
   },
   whatsappBtn: {
     backgroundColor: '#16A34A',
