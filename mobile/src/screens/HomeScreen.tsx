@@ -36,15 +36,14 @@ import {
   // Tag, // Used by Featured Categories (commented out for now)
   Truck,
   User as UserIcon,
-  Wrench,
   X,
   // Zap, // Used by Featured Categories (commented out for now)
 } from 'lucide-react-native';
+import { AdCarousel } from '../components/AdCarousel';
 import { SafeImage } from '../components/SafeImage';
 import { VehicleCard } from '../components/VehicleCard';
 import type { SelectOption } from '../components/SelectModal';
 import { useRetryOnAppActive } from '../hooks/useRetryOnAppActive';
-import { formatFcfa } from '../lib/format';
 import { resolveMediaUrl } from '../lib/config';
 import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
@@ -52,11 +51,10 @@ import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
 import { useNotifications } from '../providers/NotificationsProvider';
 import { useTheme } from '../providers/ThemeProvider';
-import { sparePartService } from '../services/sparePartService';
 import { vehicleService } from '../services/vehicleService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { SparePart, Vehicle, VehicleSearchFilters } from '../types';
+import type { Vehicle, VehicleSearchFilters } from '../types';
 
 type NavProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'HomeTab'>,
@@ -141,8 +139,7 @@ export function HomeScreen() {
 
   const [featuredVehicles, setFeaturedVehicles] = useState<Vehicle[]>([]);
   const [recentVehicles, setRecentVehicles] = useState<Vehicle[]>([]);
-  const [recentParts, setRecentParts] = useState<SparePart[]>([]);
-  const [feedFilter, setFeedFilter] = useState<'all' | 'sale' | 'rent' | 'parts'>('all');
+  const [feedFilter, setFeedFilter] = useState<'all' | 'sale' | 'rent'>('all');
   const [feedPage, setFeedPage] = useState(1);
   const [feedHasMore, setFeedHasMore] = useState(true);
   const [feedLoading, setFeedLoading] = useState(false);
@@ -174,14 +171,12 @@ export function HomeScreen() {
   const loadHomeData = useCallback(async () => {
     try {
       setLoadError(null);
-      const [featRes, recRes, partsRes] = await Promise.all([
+      const [featRes, recRes] = await Promise.all([
         vehicleService.search({ featured: '1' }, 1, 8),
         vehicleService.search({}, 1, 10),
-        sparePartService.search({}, 1, 10).catch(() => ({ data: [], current_page: 1, last_page: 1 })),
       ]);
       setFeaturedVehicles(featRes.data ?? []);
       setRecentVehicles(recRes.data ?? []);
-      setRecentParts(partsRes.data ?? []);
       setFeedPage(1);
       setFeedHasMore((recRes.current_page ?? 1) < (recRes.last_page ?? 1));
     } catch (err) {
@@ -192,23 +187,10 @@ export function HomeScreen() {
     }
   }, []);
 
-  const handleSelectFeedFilter = useCallback(async (next: 'all' | 'sale' | 'rent' | 'parts') => {
+  const handleSelectFeedFilter = useCallback(async (next: 'all' | 'sale' | 'rent') => {
     setFeedFilter(next);
     setFeedPage(1);
     setFeedHasMore(true);
-    if (next === 'parts') {
-      setFeedLoading(true);
-      try {
-        const res = await sparePartService.search({}, 1, 10);
-        setRecentParts(res.data ?? []);
-        setFeedHasMore((res.current_page ?? 1) < (res.last_page ?? 1));
-      } catch {
-        // ignore
-      } finally {
-        setFeedLoading(false);
-      }
-      return;
-    }
     setFeedLoading(true);
     try {
       const filters: VehicleSearchFilters =
@@ -229,25 +211,15 @@ export function HomeScreen() {
     setLoadingMore(true);
     try {
       const nextPage = feedPage + 1;
-      if (feedFilter === 'parts') {
-        const res = await sparePartService.search({}, nextPage, 10);
-        setRecentParts((prev) => {
-          const seen = new Set(prev.map((p) => p.id));
-          return [...prev, ...(res.data ?? []).filter((p) => !seen.has(p.id))];
-        });
-        setFeedPage(nextPage);
-        setFeedHasMore((res.current_page ?? nextPage) < (res.last_page ?? nextPage));
-      } else {
-        const filters: VehicleSearchFilters =
-          feedFilter === 'sale' || feedFilter === 'rent' ? { listing_type: feedFilter } : {};
-        const res = await vehicleService.search(filters, nextPage, 10);
-        setRecentVehicles((prev) => {
-          const seen = new Set(prev.map((v) => v.id));
-          return [...prev, ...(res.data ?? []).filter((v) => !seen.has(v.id))];
-        });
-        setFeedPage(nextPage);
-        setFeedHasMore((res.current_page ?? nextPage) < (res.last_page ?? nextPage));
-      }
+      const filters: VehicleSearchFilters =
+        feedFilter === 'sale' || feedFilter === 'rent' ? { listing_type: feedFilter } : {};
+      const res = await vehicleService.search(filters, nextPage, 10);
+      setRecentVehicles((prev) => {
+        const seen = new Set(prev.map((v) => v.id));
+        return [...prev, ...(res.data ?? []).filter((v) => !seen.has(v.id))];
+      });
+      setFeedPage(nextPage);
+      setFeedHasMore((res.current_page ?? nextPage) < (res.last_page ?? nextPage));
     } catch {
       // ignore
     } finally {
@@ -670,27 +642,8 @@ export function HomeScreen() {
           />
         }
       >
-        {/* Child 0: Hero Banner (scrolls away cleanly) */}
-        <View>
-          <TouchableOpacity
-            activeOpacity={0.92}
-            style={styles.heroCard}
-            onPress={() => setQuickSearchOpen(true)}
-          >
-            <SafeImage uri={heroBgImage} style={styles.heroImage} resizeMode="cover" />
-            <View style={styles.heroScrim} />
-            <View style={styles.heroGlow} />
-            <View style={styles.heroContent}>
-              <View style={styles.heroPill}>
-                <Text style={styles.heroPillText}>{t.home.subtitle}</Text>
-              </View>
-              <Text style={styles.heroTitle}>{t.home.heroTitle}</Text>
-              <Text style={styles.heroSubtitle} numberOfLines={2}>
-                {t.home.heroSubtitle}
-              </Text>
-            </View>
-          </TouchableOpacity>
-        </View>
+        {/* Child 0: Scrolling Ad Carousel */}
+        <AdCarousel />
 
         {/* Child 1: Sticky mobile.de-style Search Bar */}
         <View style={styles.stickySearchWrap}>
@@ -737,48 +690,6 @@ export function HomeScreen() {
 
         {/* Child 2: Feed Content */}
         <View>
-          {/* Shortcut to Pièces détachées */}
-          <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-            <TouchableOpacity
-              activeOpacity={0.88}
-              onPress={() => navigation.navigate('SparePartsHome')}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 12,
-                backgroundColor: colors.card,
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: 14,
-                padding: 12,
-              }}
-            >
-              <View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 10,
-                  backgroundColor: colors.orangeSoft,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Wrench size={20} color={colors.orange} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 14, fontWeight: '800', color: colors.heading }}>
-                  {lang === 'fr' ? 'Pièces détachées' : 'Spare parts'}
-                </Text>
-                <Text style={{ fontSize: 12, color: colors.muted }}>
-                  {lang === 'fr'
-                    ? 'Moteur, freinage, suspension, carrosserie...'
-                    : 'Engine, braking, suspension, body...'}
-                </Text>
-              </View>
-              <ArrowRight size={17} color={colors.orange} />
-            </TouchableOpacity>
-          </View>
-
           {/* Top DEALS for you — always visible even while loading or offline */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
@@ -1001,7 +912,7 @@ export function HomeScreen() {
             </ScrollView>
           </View>
 
-          {/* Infinite Feed: Auto (Sale / Rent) & Spare Parts */}
+          {/* Infinite Feed: Auto (Sale / Rent) */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>
@@ -1010,14 +921,12 @@ export function HomeScreen() {
               <TouchableOpacity
                 style={styles.seeAllRow}
                 onPress={() =>
-                  feedFilter === 'parts'
-                    ? navigation.navigate('SparePartsHome')
-                    : navigation.navigate('SearchResults', {
-                        filters:
-                          feedFilter === 'sale' || feedFilter === 'rent'
-                            ? { listing_type: feedFilter }
-                            : {},
-                      })
+                  navigation.navigate('SearchResults', {
+                    filters:
+                      feedFilter === 'sale' || feedFilter === 'rent'
+                        ? { listing_type: feedFilter }
+                        : {},
+                  })
                 }
               >
                 <Text style={styles.seeAll}>{t.common.seeAll}</Text>
@@ -1035,7 +944,6 @@ export function HomeScreen() {
                   { key: 'all' as const, label: lang === 'fr' ? 'Tous' : 'All' },
                   { key: 'sale' as const, label: lang === 'fr' ? 'À vendre' : 'For sale' },
                   { key: 'rent' as const, label: lang === 'fr' ? 'À louer' : 'For rent' },
-                  { key: 'parts' as const, label: lang === 'fr' ? 'Pièces détachées' : 'Spare parts' },
                 ]
               ).map((pill) => {
                 const active = feedFilter === pill.key;
@@ -1055,40 +963,6 @@ export function HomeScreen() {
 
             {loading || feedLoading ? (
               <ActivityIndicator color={colors.orange} style={{ marginVertical: 24 }} />
-            ) : feedFilter === 'parts' ? (
-              <View style={{ paddingHorizontal: 14, gap: 10 }}>
-                {recentParts.map((part) => (
-                  <TouchableOpacity
-                    key={`part-${part.id}`}
-                    style={{
-                      flexDirection: 'row',
-                      gap: 12,
-                      backgroundColor: colors.card,
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                      borderRadius: 14,
-                      padding: 10,
-                    }}
-                    onPress={() => navigation.navigate('SparePartDetail', { sparePartId: part.id })}
-                  >
-                    <SafeImage
-                      uri={resolveMediaUrl(part.image_url)}
-                      style={{ width: 92, height: 76, borderRadius: 10 }}
-                    />
-                    <View style={{ flex: 1, gap: 4, justifyContent: 'center' }}>
-                      <Text style={{ color: colors.heading, fontSize: 14, fontWeight: '700' }} numberOfLines={2}>
-                        {part.title}
-                      </Text>
-                      <Text style={{ color: colors.muted, fontSize: 12 }}>
-                        {part.manufacturer} • {part.city}
-                      </Text>
-                      <Text style={{ color: colors.orange, fontSize: 14, fontWeight: '800' }}>
-                        {formatFcfa(part.price_fcfa)}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </View>
             ) : (
               (() => {
                 const filteredVehicles =

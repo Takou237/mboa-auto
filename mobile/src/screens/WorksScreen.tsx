@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Calendar, ChevronDown, Plus, Trash2, Wrench } from 'lucide-react-native';
+import { DatePickerField } from '../components/DatePickerField';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { FormModal } from '../components/FormModal';
@@ -368,19 +369,19 @@ export function WorksScreen({ navigation }: Props) {
               style={styles.input}
             />
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TextInput
+              <DatePickerField
                 value={startedAtInput}
-                onChangeText={setStartedAtInput}
-                placeholder={lang === 'fr' ? 'Début (YYYY-MM-DD)' : 'Start (YYYY-MM-DD)'}
-                placeholderTextColor={colors.muted}
-                style={[styles.input, { flex: 1 }]}
+                onChange={setStartedAtInput}
+                placeholder={lang === 'fr' ? 'Début' : 'Start'}
+                modalTitle={lang === 'fr' ? 'Date de début' : 'Start date'}
+                style={{ flex: 1 }}
               />
-              <TextInput
+              <DatePickerField
                 value={completedAtInput}
-                onChangeText={setCompletedAtInput}
-                placeholder={lang === 'fr' ? 'Fin (YYYY-MM-DD)' : 'End (YYYY-MM-DD)'}
-                placeholderTextColor={colors.muted}
-                style={[styles.input, { flex: 1 }]}
+                onChange={setCompletedAtInput}
+                placeholder={lang === 'fr' ? 'Fin' : 'End'}
+                modalTitle={lang === 'fr' ? 'Date de fin' : 'End date'}
+                style={{ flex: 1 }}
               />
             </View>
             <TouchableOpacity style={styles.saveBtn} onPress={handleCreate} disabled={saving}>

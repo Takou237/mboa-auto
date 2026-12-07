@@ -1,5 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
-import type { VehicleSearchFilters } from '../types';
+import type { GaragePartner, SellerProfileResponse, VehicleSearchFilters } from '../types';
 
 export interface SellTabParams {
   editVehicleId?: number;
@@ -13,6 +13,7 @@ export interface SellTabParams {
     transmission?: string | null;
   };
   nonce?: number;
+  initialListingType?: 'sale' | 'rent';
 }
 
 export type MainTabParamList = {
@@ -48,9 +49,16 @@ export type RootStackParamList = {
   MyVehicles: undefined;
   Inquiries: undefined;
   Garages: undefined;
+  GarageDetail: { garageId: number; initialGarage?: GaragePartner };
+  SellerProfile: {
+    userId: number;
+    initialName?: string;
+    initialSeller?: Partial<SellerProfileResponse['seller']>;
+  };
   DirectSale: undefined;
+  SellVehicle: SellTabParams | undefined;
   Services: undefined;
   SparePartsHome: undefined;
   SparePartDetail: { sparePartId: number };
-  SparePartSell: undefined;
+  SparePartSell: { initialListingType?: 'sale' | 'rent' } | undefined;
 };

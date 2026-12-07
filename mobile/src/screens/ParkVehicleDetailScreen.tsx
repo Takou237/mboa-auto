@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Linking,
   ScrollView,
   Share,
   Text,
@@ -19,12 +20,14 @@ import {
   FileText,
   Mic,
   Plus,
+  Printer,
   QrCode,
   Share2,
   Trash2,
   Wallet,
   Wrench,
 } from 'lucide-react-native';
+import { DatePickerField } from '../components/DatePickerField';
 import { QrCodeSvg } from '../components/QrCodeSvg';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { FormModal } from '../components/FormModal';
@@ -233,6 +236,23 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
     }).catch(() => {});
   };
 
+  const handlePrintQr = async () => {
+    if (!vehicle) return;
+    try {
+      const { url } = await userSpaceService.getParkQrPrintUrl(vehicle.id);
+      await Linking.openURL(url);
+    } catch (err) {
+      appAlert(
+        t.common.error,
+        err instanceof Error
+          ? err.message
+          : lang === 'fr'
+            ? 'Impossible d’ouvrir la fiche d’impression.'
+            : 'Unable to open print sheet.',
+      );
+    }
+  };
+
   if (loading || !vehicle) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -392,6 +412,12 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                   <ExternalLink size={13} color={colors.white} />
                   <Text style={styles.smallBtnText}>
                     {lang === 'fr' ? 'Historique public' : 'Public history'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.qrShareBtn} onPress={handlePrintQr}>
+                  <Printer size={13} color={colors.purple} />
+                  <Text style={styles.qrShareText}>
+                    {lang === 'fr' ? 'Imprimer' : 'Print'}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.qrShareBtn} onPress={handleShareCode}>
@@ -705,26 +731,23 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
               placeholderTextColor={colors.muted}
               style={styles.input}
             />
-            <TextInput
+            <DatePickerField
               value={insInput}
-              onChangeText={setInsInput}
-              placeholder={lang === 'fr' ? 'Expiration assurance (YYYY-MM-DD)' : 'Insurance expiry (YYYY-MM-DD)'}
-              placeholderTextColor={colors.muted}
-              style={styles.input}
+              onChange={setInsInput}
+              placeholder={lang === 'fr' ? 'Expiration assurance' : 'Insurance expiry'}
+              modalTitle={lang === 'fr' ? 'Expiration assurance' : 'Insurance expiry'}
             />
-            <TextInput
+            <DatePickerField
               value={tvInput}
-              onChangeText={setTvInput}
-              placeholder={lang === 'fr' ? 'Expiration visite technique (YYYY-MM-DD)' : 'Inspection expiry (YYYY-MM-DD)'}
-              placeholderTextColor={colors.muted}
-              style={styles.input}
+              onChange={setTvInput}
+              placeholder={lang === 'fr' ? 'Expiration visite technique' : 'Inspection expiry'}
+              modalTitle={lang === 'fr' ? 'Expiration visite technique' : 'Inspection expiry'}
             />
-            <TextInput
+            <DatePickerField
               value={vigInput}
-              onChangeText={setVigInput}
-              placeholder={lang === 'fr' ? 'Expiration vignette (YYYY-MM-DD)' : 'Road tax expiry (YYYY-MM-DD)'}
-              placeholderTextColor={colors.muted}
-              style={styles.input}
+              onChange={setVigInput}
+              placeholder={lang === 'fr' ? 'Expiration vignette' : 'Road tax expiry'}
+              modalTitle={lang === 'fr' ? 'Expiration vignette' : 'Road tax expiry'}
             />
             <TextInput
               value={notesInput}

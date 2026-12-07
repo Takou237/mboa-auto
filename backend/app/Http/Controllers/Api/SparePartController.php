@@ -68,6 +68,9 @@ class SparePartController extends Controller
             });
         }
 
+        if ($request->filled('user_id')) {
+            $query->where('user_id', (int) $request->input('user_id'));
+        }
         if ($request->filled('part_type')) {
             $query->where('part_type', $request->string('part_type')->toString());
         }

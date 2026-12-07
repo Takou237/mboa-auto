@@ -158,6 +158,41 @@ export interface GaragePartner {
   garage_address: string | null;
   garage_description: string | null;
   garage_photo_path: string | null;
+  created_at?: string;
+}
+
+export interface SellerProfileResponse {
+  seller: {
+    id: number;
+    name: string;
+    company_name: string | null;
+    account_type?: string | null;
+    city: string | null;
+    phone: string | null;
+    whatsapp_number: string | null;
+    is_verified: boolean;
+    is_garage: boolean;
+    garage_specialties: string[] | null;
+    garage_address: string | null;
+    garage_description: string | null;
+    garage_photo_path: string | null;
+    created_at?: string | null;
+  };
+  vehicles: Vehicle[];
+  spare_parts: SparePart[];
+  stats: {
+    vehicles_count: number;
+    spare_parts_count: number;
+    total_listings: number;
+  };
+}
+
+export interface GarageDetailResponse {
+  garage: GaragePartner;
+  stats: {
+    vehicles_count: number;
+    spare_parts_count: number;
+  };
 }
 
 export interface GarageAppointment {

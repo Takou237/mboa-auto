@@ -57,11 +57,12 @@ import {
 import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
 import { useTheme } from '../providers/ThemeProvider';
+import { sparePartService } from '../services/sparePartService';
 import { vehicleService } from '../services/vehicleService';
 import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { Vehicle, VehicleSearchFilters } from '../types';
+import type { SparePart, Vehicle, VehicleSearchFilters } from '../types';
 
 if (
   Platform.OS === 'android' &&
@@ -181,6 +182,7 @@ export function DetailedSearchScreen() {
   const [filters, setFilters] = useState<VehicleSearchFilters>(initialFilters ?? {});
   const [searchFocused, setSearchFocused] = useState(Boolean(focusSearch));
   const [previewVehicles, setPreviewVehicles] = useState<Vehicle[]>([]);
+  const [previewParts, setPreviewParts] = useState<SparePart[]>([]);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewRetryTick, setPreviewRetryTick] = useState(0);
@@ -225,26 +227,36 @@ export function DetailedSearchScreen() {
       setPreviewError(null);
     } else if (!query) {
       setPreviewVehicles([]);
+      setPreviewParts([]);
       setPreviewError(null);
       setPreviewLoading(false);
     }
 
     const timer = setTimeout(() => {
-      vehicleService
-        .search(filters, 1, searchFocused && query.length > 0 ? 4 : 1)
-        .then((res) => {
+      const searchingText = searchFocused && query.length > 0;
+      Promise.all([
+        vehicleService.search(filters, 1, searchingText ? 4 : 1),
+        searchingText
+          ? sparePartService
+              .search({ q: query, city: filters.city }, 1, 4)
+              .catch(() => ({ data: [] as SparePart[] }))
+          : Promise.resolve({ data: [] as SparePart[] }),
+      ])
+        .then(([res, partsRes]) => {
           if (cancelled) return;
           setLiveCount(res.total);
           setPreviewError(null);
-          if (searchFocused && query.length > 0) {
+          if (searchingText) {
             setPreviewVehicles(res.data ?? []);
+            setPreviewParts(partsRes.data ?? []);
           }
         })
         .catch((err) => {
           if (cancelled) return;
           setLiveCount(null);
-          if (searchFocused && query.length > 0) {
+          if (searchingText) {
             setPreviewVehicles([]);
+            setPreviewParts([]);
             setPreviewError(
               err instanceof Error ? err.message : t.common.error,
             );
@@ -916,8 +928,13 @@ export function DetailedSearchScreen() {
                       <Text style={styles.previewRetryText}>{t.common.retry}</Text>
                     </TouchableOpacity>
                   </View>
-                ) : previewVehicles.length > 0 ? (
+                ) : previewVehicles.length > 0 || previewParts.length > 0 ? (
                   <View style={styles.previewList}>
+                    {previewVehicles.length > 0 && (
+                      <Text style={styles.searchSubLabel}>
+                        {lang === 'fr' ? 'Véhicules' : 'Vehicles'}
+                      </Text>
+                    )}
                     {previewVehicles.map((v) => {
                       const img = v.images?.[0]?.path;
                       return (
@@ -946,6 +963,36 @@ export function DetailedSearchScreen() {
                         </TouchableOpacity>
                       );
                     })}
+                    {previewParts.length > 0 && (
+                      <Text style={[styles.searchSubLabel, { marginTop: 6 }]}>
+                        {lang === 'fr' ? 'Pièces détachées' : 'Spare parts'}
+                      </Text>
+                    )}
+                    {previewParts.map((part) => (
+                      <TouchableOpacity
+                        key={`pp-${part.id}`}
+                        style={styles.previewRow}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          closeSearchPanel();
+                          navigation.navigate('SparePartDetail', { sparePartId: part.id });
+                        }}
+                      >
+                        <SafeImage
+                          uri={resolveMediaUrl(part.image_url)}
+                          style={styles.previewThumb}
+                          resizeMode="cover"
+                        />
+                        <View style={styles.previewInfoCol}>
+                          <Text style={styles.previewTitle} numberOfLines={1}>
+                            {part.title}
+                          </Text>
+                          <Text style={styles.previewMeta} numberOfLines={1}>
+                            {part.manufacturer} • {part.city} • {formatFcfa(part.price_fcfa)}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    ))}
                   </View>
                 ) : (
                   <View style={styles.previewErrorBox}>

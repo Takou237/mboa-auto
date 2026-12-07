@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Wrench,
 } from 'lucide-react-native';
+import { DatePickerField } from '../components/DatePickerField';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { FormModal } from '../components/FormModal';
 import { SafeImage } from '../components/SafeImage';
@@ -241,48 +242,61 @@ export function GaragesScreen({ navigation }: Props) {
               }
               renderItem={({ item }) => (
                 <View style={styles.card}>
-                  <View style={styles.cardTop}>
-                    {item.garage_photo_path ? (
-                      <SafeImage
-                        uri={resolveMediaUrl(item.garage_photo_path)}
-                        style={styles.garageImg}
-                      />
-                    ) : (
-                      <View style={[styles.garageImg, styles.garageImgPlaceholder]}>
-                        <Wrench size={22} color={colors.orange} />
-                      </View>
-                    )}
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <View style={styles.nameRow}>
-                        <Text style={styles.garageName} numberOfLines={1}>
-                          {item.company_name || item.name}
-                        </Text>
-                        {item.is_verified && <ShieldCheck size={15} color={colors.emerald} />}
-                      </View>
-                      <View style={styles.locRow}>
-                        <MapPin size={13} color={colors.orange} />
-                        <Text style={styles.locText} numberOfLines={1}>
-                          {item.city}
-                          {item.garage_address ? ` · ${item.garage_address}` : ''}
-                        </Text>
-                      </View>
-                      {!!item.garage_specialties?.length && (
-                        <View style={styles.specsWrap}>
-                          {item.garage_specialties.slice(0, 3).map((sp) => (
-                            <View key={sp} style={styles.specTag}>
-                              <Text style={styles.specTagText}>{sp}</Text>
-                            </View>
-                          ))}
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    onPress={() =>
+                      navigation.navigate('GarageDetail', {
+                        garageId: item.id,
+                        initialGarage: item,
+                      })
+                    }
+                  >
+                    <View style={styles.cardTop}>
+                      {item.garage_photo_path ? (
+                        <SafeImage
+                          uri={resolveMediaUrl(item.garage_photo_path)}
+                          style={styles.garageImg}
+                        />
+                      ) : (
+                        <View style={[styles.garageImg, styles.garageImgPlaceholder]}>
+                          <Wrench size={22} color={colors.orange} />
                         </View>
                       )}
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <View style={styles.nameRow}>
+                          <Text style={styles.garageName} numberOfLines={1}>
+                            {item.company_name || item.name}
+                          </Text>
+                          {item.is_verified && <ShieldCheck size={15} color={colors.emerald} />}
+                        </View>
+                        <View style={styles.locRow}>
+                          <MapPin size={13} color={colors.orange} />
+                          <Text style={styles.locText} numberOfLines={1}>
+                            {item.city}
+                            {item.garage_address ? ` · ${item.garage_address}` : ''}
+                          </Text>
+                        </View>
+                        {!!item.garage_specialties?.length && (
+                          <View style={styles.specsWrap}>
+                            {item.garage_specialties.slice(0, 3).map((sp) => (
+                              <View key={sp} style={styles.specTag}>
+                                <Text style={styles.specTagText}>{sp}</Text>
+                              </View>
+                            ))}
+                          </View>
+                        )}
+                      </View>
                     </View>
-                  </View>
 
-                  {!!item.garage_description && (
-                    <Text style={styles.desc} numberOfLines={2}>
-                      {item.garage_description}
+                    {!!item.garage_description && (
+                      <Text style={[styles.desc, { marginTop: 8 }]} numberOfLines={2}>
+                        {item.garage_description}
+                      </Text>
+                    )}
+                    <Text style={{ color: colors.orange, fontSize: 12, fontWeight: '700', marginTop: 6 }}>
+                      Voir les détails & services →
                     </Text>
-                  )}
+                  </TouchableOpacity>
 
                   <View style={styles.actionsRow}>
                     <TouchableOpacity
@@ -409,13 +423,12 @@ export function GaragesScreen({ navigation }: Props) {
               </>
             )}
 
-            <Text style={styles.fieldLabel}>Date souhaitée (AAAA-MM-JJ)</Text>
-            <TextInput
+            <Text style={styles.fieldLabel}>Date souhaitée</Text>
+            <DatePickerField
               value={preferredDate}
-              onChangeText={setPreferredDate}
-              style={styles.input}
+              onChange={setPreferredDate}
               placeholder="2026-12-10"
-              placeholderTextColor={colors.muted}
+              modalTitle="Date souhaitée"
             />
 
             <Text style={styles.fieldLabel}>Message / Détails</Text>

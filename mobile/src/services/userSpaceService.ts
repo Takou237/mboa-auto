@@ -2,6 +2,7 @@ import type {
   AdviceArticle,
   Expense,
   GarageAppointment,
+  GarageDetailResponse,
   GaragePartner,
   Inquiry,
   InspectionRequest,
@@ -12,6 +13,7 @@ import type {
   Quote,
   QuoteHeader,
   QuoteItem,
+  SellerProfileResponse,
   UserNotification,
   Vehicle,
   VehicleConstat,
@@ -72,6 +74,8 @@ export const userSpaceService = {
     httpRequest<PublicParkHistoryPayload>(
       `/park/public/${encodeURIComponent(vehicleCode)}`,
     ),
+  getParkQrPrintUrl: (parkVehicleId: number) =>
+    httpRequest<{ url: string }>(`/park/vehicles/${parkVehicleId}/qr-print-url`),
   searchParkClients: (q?: string) =>
     httpRequest<{ clients: ParkClientOption[] }>(
       `/park/clients${buildOptionalQuery({ q })}`,
@@ -104,6 +108,11 @@ export const userSpaceService = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  updateQuote: (quoteId: number, payload: Record<string, unknown>) =>
+    httpRequest<{ quote: Quote }>(`/quotes/${quoteId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
   validateQuote: (
     quoteId: number,
     payload: { work_category: string; advance_paid_fcfa?: number },
@@ -119,6 +128,30 @@ export const userSpaceService = {
     }),
   deleteQuote: (quoteId: number) =>
     httpRequest(`/quotes/${quoteId}`, { method: 'DELETE' }),
+  getQuotePdfUrl: (quoteId: number) =>
+    httpRequest<{ url: string }>(`/quotes/${quoteId}/pdf-url`),
+  generateQuoteFromVoice: (payload: FormData | { transcript: string; lang?: string }) =>
+    httpRequest<{
+      draft: {
+        transcript: string;
+        title: string;
+        work_category: string;
+        constat_description: string;
+        client_name?: string | null;
+        client_phone?: string | null;
+        vehicle_label?: string | null;
+        items: Array<{
+          designation: string;
+          item_type: 'part' | 'labor';
+          quantity: number;
+          unit_price_fcfa: number;
+          is_part_replaced: boolean;
+        }>;
+      };
+    }>('/quotes/voice-draft', {
+      method: 'POST',
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
+    }),
 
   // Travaux
   getWorks: (filters?: { category?: string; park_vehicle_id?: string | number }) =>
@@ -171,6 +204,10 @@ export const userSpaceService = {
   // Garages & Rendez-vous
   getGarages: (filters?: { city?: string; q?: string; specialty?: string }) =>
     httpRequest<{ garages: GaragePartner[] }>(`/garages${buildOptionalQuery(filters)}`),
+  getGarageDetail: (garageId: number) =>
+    httpRequest<GarageDetailResponse>(`/garages/${garageId}`),
+  getSellerProfile: (userId: number) =>
+    httpRequest<SellerProfileResponse>(`/sellers/${userId}`),
   getAppointments: () =>
     httpRequest<{ appointments: GarageAppointment[] }>('/appointments'),
   createAppointment: (payload: {

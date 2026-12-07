@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\QuoteHeaderController;
 use App\Http\Controllers\Api\SavedSearchController;
 use App\Http\Controllers\Api\SiteConfigController;
+use App\Http\Controllers\Api\SellerController;
 use App\Http\Controllers\Api\SparePartController;
 use App\Http\Controllers\Api\VehicleController;
 use App\Http\Controllers\Api\WorkOrderController;
@@ -32,7 +33,11 @@ Route::prefix('v1')->group(function () {
     Route::get('/vehicles/{vehicle}', [VehicleController::class, 'show']);
     Route::post('/vehicles/{vehicle}/inquiries', [InquiryController::class, 'store']);
     Route::get('/garages', [GarageController::class, 'index']);
+    Route::get('/garages/{user}', [GarageController::class, 'show']);
+    Route::get('/sellers/{user}', [SellerController::class, 'show']);
     Route::get('/park/public/{vehicleCode}', [ParkVehicleController::class, 'publicHistory']);
+    Route::get('/park/vehicles/{parkVehicle}/qr-print', [ParkVehicleController::class, 'qrPrint'])->name('park.qr-print');
+    Route::get('/quotes/{quote}/pdf', [QuoteController::class, 'pdf'])->name('quotes.pdf');
 
     // Pièces détachées (public)
     Route::get('/spare-parts', [SparePartController::class, 'index']);
@@ -80,6 +85,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/park/vehicles', [ParkVehicleController::class, 'index']);
         Route::post('/park/vehicles', [ParkVehicleController::class, 'store']);
         Route::get('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'show']);
+        Route::get('/park/vehicles/{parkVehicle}/qr-print-url', [ParkVehicleController::class, 'qrPrintUrl']);
         Route::put('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'update']);
         Route::patch('/park/vehicles/{parkVehicle}/mileage', [ParkVehicleController::class, 'updateMileage']);
         Route::delete('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'destroy']);
@@ -92,11 +98,13 @@ Route::prefix('v1')->group(function () {
         Route::post('/quote-header', [QuoteHeaderController::class, 'upsert']);
         Route::get('/quotes', [QuoteController::class, 'index']);
         Route::post('/quotes', [QuoteController::class, 'store']);
-        Route::get('/quotes/{quote}', [QuoteController::class, 'show']);
-        Route::put('/quotes/{quote}', [QuoteController::class, 'update']);
-        Route::post('/quotes/{quote}/validate', [QuoteController::class, 'validateQuote']);
-        Route::post('/quotes/{quote}/payment', [QuoteController::class, 'addPayment']);
-        Route::delete('/quotes/{quote}', [QuoteController::class, 'destroy']);
+        Route::post('/quotes/voice-draft', [QuoteController::class, 'voiceDraft']);
+        Route::get('/quotes/{quote}', [QuoteController::class, 'show'])->whereNumber('quote');
+        Route::get('/quotes/{quote}/pdf-url', [QuoteController::class, 'pdfUrl'])->whereNumber('quote');
+        Route::put('/quotes/{quote}', [QuoteController::class, 'update'])->whereNumber('quote');
+        Route::post('/quotes/{quote}/validate', [QuoteController::class, 'validateQuote'])->whereNumber('quote');
+        Route::post('/quotes/{quote}/payment', [QuoteController::class, 'addPayment'])->whereNumber('quote');
+        Route::delete('/quotes/{quote}', [QuoteController::class, 'destroy'])->whereNumber('quote');
 
         // Travaux, Dépenses, Alertes & Notifications, Conseils
         Route::get('/works', [WorkOrderController::class, 'index']);

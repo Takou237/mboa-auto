@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   FlatList,
   Image,
   Linking,
+  Modal,
   Share,
   Text,
   TextInput,
@@ -17,12 +19,17 @@ import {
   Camera,
   Car,
   CheckCircle2,
+  Download,
+  Edit3,
   Eye,
   FileText,
   MessageCircle,
+  Mic,
   Plus,
   Search,
   Share2,
+  Sparkles,
+  Square,
   Trash2,
   User,
   Wrench,
@@ -33,6 +40,12 @@ import { FormModal } from '../components/FormModal';
 import { SelectModal } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
 import { formatDate, formatFcfa } from '../lib/format';
+import {
+  ensureMicPermission,
+  isVoiceRecordingSupported,
+  startVoiceRecording,
+  stopVoiceRecording,
+} from '../lib/voiceRecorder';
 import { appendPhotoToFormData, pickPhotos, type PickedPhoto } from '../lib/mediaPicker';
 import { getWorkCategories, getWorkCategoryLabel } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
@@ -77,8 +90,9 @@ export function QuotesScreen({ navigation, route }: Props) {
   const [vehicleResults, setVehicleResults] = useState<ParkVehicleOption[]>([]);
   const [searchingVehicles, setSearchingVehicles] = useState(false);
 
-  // Create quote modal
+  // Create / Edit quote modal
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingQuoteId, setEditingQuoteId] = useState<number | null>(null);
   const [isStandalone, setIsStandalone] = useState(false);
   const [clientCode, setClientCode] = useState('');
   const [vehicleCode, setVehicleCode] = useState('');
@@ -93,6 +107,43 @@ export function QuotesScreen({ navigation, route }: Props) {
     { designation: '', item_type: 'part', quantity: 1, unit_price_fcfa: 0, is_part_replaced: true },
   ]);
   const [saving, setSaving] = useState(false);
+
+  // Voice IA -> Devis
+  const [voiceModalOpen, setVoiceModalOpen] = useState(false);
+  const [voiceRecording, setVoiceRecording] = useState(false);
+  const [voiceGenerating, setVoiceGenerating] = useState(false);
+  const [voiceSeconds, setVoiceSeconds] = useState(0);
+  const [voiceTranscript, setVoiceTranscript] = useState('');
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (!voiceRecording) {
+      pulseAnim.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.18,
+          duration: 550,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 550,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    const timer = setInterval(() => {
+      setVoiceSeconds((s) => s + 1);
+    }, 1000);
+    return () => {
+      loop.stop();
+      clearInterval(timer);
+    };
+  }, [voiceRecording, pulseAnim]);
 
   // Header modal
   const [headerOpen, setHeaderOpen] = useState(false);
@@ -241,31 +292,12 @@ export function QuotesScreen({ navigation, route }: Props) {
           : '-';
     const remaining = Math.max(0, q.total_fcfa - (q.advance_paid_fcfa || 0));
     const lines = (q.items ?? [])
-      .map(
-        (it) =>
-          `• ${it.designation} (x${it.quantity}) : ${formatFcfa((Number(it.quantity) || 0) * (Number(it.unit_price_fcfa) || 0))}`,
-      )
+      .map((it) => {
+        const qty = Number(it.quantity) || 0;
+        const unit = Number(it.unit_price_fcfa) || 0;
+        return `• ${it.designation} (x${qty} × ${formatFcfa(unit)}) : ${formatFcfa(qty * unit)}`;
+      })
       .join('\n');
-    const handleStartWorkFromQuote = async (q: Quote) => {
-    try {
-      await userSpaceService.createWork({
-        quote_id: q.id,
-        park_vehicle_id: q.park_vehicle_id ?? null,
-        category: q.work_category || 'mecanique',
-        title: q.title,
-        progress_status: 'in_progress',
-      });
-      appAlert(
-        t.common.success,
-        lang === 'fr'
-          ? 'Travail démarré dans la liste des travaux.'
-          : 'Work order started in Works.',
-      );
-      navigation.navigate('Works');
-    } catch (err) {
-      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
-    }
-  };
 
   return (
       `${sender}\n` +
@@ -273,7 +305,7 @@ export function QuotesScreen({ navigation, route }: Props) {
       `${lang === 'fr' ? 'Client' : 'Client'}: ${clientName}\n` +
       `${lang === 'fr' ? 'Véhicule' : 'Vehicle'}: ${vehicle}\n` +
       `---\n${lines}\n---\n` +
-      `Total: ${formatFcfa(q.total_fcfa)}` +
+      `*Total: ${formatFcfa(q.total_fcfa)}*` +
       (q.advance_paid_fcfa > 0
         ? `\n${t.quotes.advance}: ${formatFcfa(q.advance_paid_fcfa)} | ${t.quotes.remaining}: ${formatFcfa(remaining)}`
         : '')
@@ -289,10 +321,144 @@ export function QuotesScreen({ navigation, route }: Props) {
     Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`).catch(() => {});
   };
 
+  const handleDownloadPdf = async (q: Quote) => {
+    try {
+      const { url } = await userSpaceService.getQuotePdfUrl(q.id);
+      await Linking.openURL(url);
+    } catch (err) {
+      appAlert(
+        t.common.error,
+        err instanceof Error
+          ? err.message
+          : lang === 'fr'
+            ? 'Impossible de télécharger le PDF.'
+            : 'Unable to download PDF.',
+      );
+    }
+  };
+
   const draftTotal = items.reduce(
     (sum, it) => sum + (Number(it.quantity) || 0) * (Number(it.unit_price_fcfa) || 0),
     0,
   );
+
+  const formatVoiceDuration = (sec: number) => {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  };
+
+  const handleStartVoiceModal = async () => {
+    if (voiceGenerating) return;
+    if (!isVoiceRecordingSupported()) {
+      appAlert(
+        lang === 'fr' ? 'Micro non disponible' : 'Mic unavailable',
+        lang === 'fr'
+          ? 'L’enregistrement vocal natif n’est pas supporté sur cet appareil.'
+          : 'Native voice recording is not available on this device.',
+      );
+      return;
+    }
+    const ok = await ensureMicPermission(lang);
+    if (!ok) {
+      appAlert(
+        t.common.error,
+        lang === 'fr' ? 'Permission microphone refusée.' : 'Microphone permission denied.',
+      );
+      return;
+    }
+    try {
+      setVoiceSeconds(0);
+      setVoiceModalOpen(true);
+      await startVoiceRecording();
+      setVoiceRecording(true);
+    } catch (err) {
+      setVoiceModalOpen(false);
+      setVoiceRecording(false);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    }
+  };
+
+  const handleCancelVoiceModal = async () => {
+    if (voiceGenerating) return;
+    setVoiceRecording(false);
+    setVoiceModalOpen(false);
+    try {
+      await stopVoiceRecording();
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleStopAndGenerateVoice = async () => {
+    if (voiceGenerating) return;
+    setVoiceRecording(false);
+    setVoiceGenerating(true);
+    try {
+      const fileUri = await stopVoiceRecording();
+      const formData = new FormData();
+      formData.append('lang', lang);
+      formData.append('audio', {
+        uri: fileUri,
+        type: 'audio/mp4',
+        name: `constat-${Date.now()}.m4a`,
+      } as unknown as Blob);
+      const res = await userSpaceService.generateQuoteFromVoice(formData);
+      const d = res.draft;
+      if (d.title) setTitle(d.title);
+      if (d.work_category) setWorkCategory(d.work_category);
+      if (d.items?.length) setItems(d.items);
+      if (d.transcript) setVoiceTranscript(d.transcript);
+      if (d.client_name || d.client_phone || d.vehicle_label) {
+        if (!clientCode.trim()) setIsStandalone(true);
+        if (d.client_name) setStandaloneClientName(d.client_name);
+        if (d.client_phone) setStandaloneClientPhone(d.client_phone);
+        if (d.vehicle_label) setStandaloneVehicleLabel(d.vehicle_label);
+      }
+      setVoiceModalOpen(false);
+    } catch (err) {
+      setVoiceModalOpen(false);
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    } finally {
+      setVoiceGenerating(false);
+    }
+  };
+
+  const openNewQuoteModal = () => {
+    setEditingQuoteId(null);
+    setTitle('');
+    setWorkCategory('mecanique');
+    setVoiceTranscript('');
+    setItems([
+      { designation: '', item_type: 'part', quantity: 1, unit_price_fcfa: 0, is_part_replaced: true },
+    ]);
+    setCreateOpen(true);
+  };
+
+  const openEditQuote = (q: Quote) => {
+    setEditingQuoteId(q.id);
+    setIsStandalone(Boolean(q.is_standalone));
+    setClientCode(q.client?.client_code || '');
+    setVehicleCode(q.parkVehicle?.vehicle_code || q.park_vehicle?.vehicle_code || '');
+    setStandaloneClientName(q.standalone_client_name || '');
+    setStandaloneClientPhone(q.standalone_client_phone || '');
+    setStandaloneVehicleLabel(q.standalone_vehicle_label || '');
+    setTitle(q.title || '');
+    setWorkCategory(q.work_category || 'mecanique');
+    setVoiceTranscript('');
+    setItems(
+      q.items && q.items.length > 0
+        ? q.items.map((it) => ({
+            designation: it.designation,
+            item_type: it.item_type,
+            quantity: Number(it.quantity) || 1,
+            unit_price_fcfa: Number(it.unit_price_fcfa) || 0,
+            is_part_replaced: it.item_type === 'part',
+          }))
+        : [{ designation: '', item_type: 'part', quantity: 1, unit_price_fcfa: 0, is_part_replaced: true }],
+    );
+    setCreateOpen(true);
+  };
 
   const handleCreateQuote = async () => {
     const validItems = items.filter((it) => it.designation.trim().length > 0);
@@ -302,7 +468,7 @@ export function QuotesScreen({ navigation, route }: Props) {
     }
     setSaving(true);
     try {
-      await userSpaceService.createQuote({
+      const payload = {
         is_standalone: isStandalone,
         client_code: !isStandalone ? clientCode.trim() : null,
         vehicle_code: !isStandalone ? vehicleCode.trim() : null,
@@ -318,8 +484,14 @@ export function QuotesScreen({ navigation, route }: Props) {
           unit_price_fcfa: Number(it.unit_price_fcfa) || 0,
           is_part_replaced: it.item_type === 'part',
         })),
-      });
+      };
+      if (editingQuoteId !== null) {
+        await userSpaceService.updateQuote(editingQuoteId, payload);
+      } else {
+        await userSpaceService.createQuote(payload);
+      }
       setCreateOpen(false);
+      setEditingQuoteId(null);
       setTitle('');
       setItems([{ designation: '', item_type: 'part', quantity: 1, unit_price_fcfa: 0, is_part_replaced: true }]);
       setScope('created');
@@ -364,27 +536,6 @@ export function QuotesScreen({ navigation, route }: Props) {
     }
   };
 
-  const handleStartWorkFromQuote = async (q: Quote) => {
-    try {
-      await userSpaceService.createWork({
-        quote_id: q.id,
-        park_vehicle_id: q.park_vehicle_id ?? null,
-        category: q.work_category || 'mecanique',
-        title: q.title,
-        progress_status: 'in_progress',
-      });
-      appAlert(
-        t.common.success,
-        lang === 'fr'
-          ? 'Travail démarré dans la liste des travaux.'
-          : 'Work order started in Works.',
-      );
-      navigation.navigate('Works');
-    } catch (err) {
-      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
-    }
-  };
-
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
@@ -395,7 +546,7 @@ export function QuotesScreen({ navigation, route }: Props) {
             <TouchableOpacity style={styles.iconBtn} onPress={openHeaderModal}>
               <Building2 size={17} color={colors.text} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.addBtn} onPress={() => setCreateOpen(true)}>
+            <TouchableOpacity style={styles.addBtn} onPress={openNewQuoteModal}>
               <Plus size={18} color={colors.white} />
             </TouchableOpacity>
           </View>
@@ -510,6 +661,13 @@ export function QuotesScreen({ navigation, route }: Props) {
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <TouchableOpacity
                       style={styles.previewBtn}
+                      onPress={() => handleDownloadPdf(item)}
+                    >
+                      <Download size={14} color={colors.orange} />
+                      <Text style={[styles.previewBtnText, { color: colors.orange }]}>PDF</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.previewBtn}
                       onPress={() => setPreviewQuote(item)}
                     >
                       <Eye size={14} color={colors.purple} />
@@ -546,6 +704,14 @@ export function QuotesScreen({ navigation, route }: Props) {
                         onPress={() => setPaymentQuote(item)}
                       >
                         <Text style={styles.validateText}>{t.quotes.addPayment}</Text>
+                      </TouchableOpacity>
+                    )}
+                    {scope === 'created' && (item.status === 'draft' || item.status === 'pending_validation') && (
+                      <TouchableOpacity
+                        style={styles.previewBtn}
+                        onPress={() => openEditQuote(item)}
+                      >
+                        <Edit3 size={14} color={colors.text} />
                       </TouchableOpacity>
                     )}
                     {scope === 'created' && (
@@ -612,8 +778,17 @@ export function QuotesScreen({ navigation, route }: Props) {
       {/* Create Quote Modal */}
       <FormModal
         visible={createOpen}
-        title={t.quotes.newQuote}
-        onClose={() => setCreateOpen(false)}
+        title={
+          editingQuoteId !== null
+            ? lang === 'fr'
+              ? 'Modifier le devis'
+              : 'Edit quote'
+            : t.quotes.newQuote
+        }
+        onClose={() => {
+          setCreateOpen(false);
+          setEditingQuoteId(null);
+        }}
       >
               <View style={styles.tabs}>
                 <TouchableOpacity
@@ -699,6 +874,39 @@ export function QuotesScreen({ navigation, route }: Props) {
                   />
                 </View>
               )}
+
+              {/* Voice IA -> Devis écrit (bouton mis en évidence) */}
+              <View style={styles.voiceBox}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Sparkles size={16} color={colors.orange} />
+                  <Text style={styles.voiceTitle}>
+                    {lang === 'fr' ? 'Devis rapide par note vocale (IA)' : 'Quick AI Voice Quote'}
+                  </Text>
+                </View>
+                <Text style={styles.meta}>
+                  {lang === 'fr'
+                    ? 'Dictez les pannes, pièces et prix : l’IA remplit automatiquement tout le devis.'
+                    : 'Dictate parts & prices: AI automatically fills out the quote.'}
+                </Text>
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  style={styles.voicePrimaryBtn}
+                  onPress={handleStartVoiceModal}
+                  disabled={voiceGenerating}
+                >
+                  <Mic size={19} color={colors.white} />
+                  <Text style={styles.voicePrimaryBtnText}>
+                    {lang === 'fr'
+                      ? 'Enregistrer un vocal (IA)'
+                      : 'Record Voice Note (AI)'}
+                  </Text>
+                </TouchableOpacity>
+                {!!voiceTranscript && (
+                  <Text style={styles.voiceTranscript} numberOfLines={3}>
+                    « {voiceTranscript} »
+                  </Text>
+                )}
+              </View>
 
               <TextInput
                 value={title}
@@ -835,7 +1043,9 @@ export function QuotesScreen({ navigation, route }: Props) {
                 {saving ? (
                   <ActivityIndicator color={colors.white} />
                 ) : (
-                  <Text style={styles.saveBtnText}>{t.quotes.createQuote}</Text>
+                  <Text style={styles.saveBtnText}>
+                    {editingQuoteId !== null ? t.common.save : t.quotes.createQuote}
+                  </Text>
                 )}
               </TouchableOpacity>
       </FormModal>
@@ -1089,28 +1299,8 @@ export function QuotesScreen({ navigation, route }: Props) {
                 0,
                 previewQuote.total_fcfa - (previewQuote.advance_paid_fcfa || 0),
               );
-              const handleStartWorkFromQuote = async (q: Quote) => {
-    try {
-      await userSpaceService.createWork({
-        quote_id: q.id,
-        park_vehicle_id: q.park_vehicle_id ?? null,
-        category: q.work_category || 'mecanique',
-        title: q.title,
-        progress_status: 'in_progress',
-      });
-      appAlert(
-        t.common.success,
-        lang === 'fr'
-          ? 'Travail démarré dans la liste des travaux.'
-          : 'Work order started in Works.',
-      );
-      navigation.navigate('Works');
-    } catch (err) {
-      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
-    }
-  };
 
-  return (
+              return (
                 <>
                   <View style={styles.previewHeaderBox}>
                     {hdr?.logo_path ? (
@@ -1180,7 +1370,7 @@ export function QuotesScreen({ navigation, route }: Props) {
 
                   <View style={styles.previewTotalsBox}>
                     <View style={styles.rowBetween}>
-                      <Text style={styles.meta}>Total</Text>
+                      <Text style={[styles.total, { fontSize: 15 }]}>Total</Text>
                       <Text style={styles.total}>{formatFcfa(previewQuote.total_fcfa)}</Text>
                     </View>
                     {previewQuote.advance_paid_fcfa > 0 && (
@@ -1209,6 +1399,13 @@ export function QuotesScreen({ navigation, route }: Props) {
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6 }]}
+                      onPress={() => handleDownloadPdf(previewQuote)}
+                    >
+                      <Download size={16} color={colors.white} />
+                      <Text style={styles.validateText}>PDF</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6, backgroundColor: colors.purple }]}
                       onPress={() => handleShareQuoteNative(previewQuote)}
                     >
                       <Share2 size={16} color={colors.white} />
@@ -1223,6 +1420,84 @@ export function QuotesScreen({ navigation, route }: Props) {
           </View>
         )}
       </FormModal>
+
+      {/* Dedicated Voice Recording Popup */}
+      <Modal
+        visible={voiceModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={handleCancelVoiceModal}
+      >
+        <View style={styles.voiceOverlay}>
+          <View style={styles.voiceModalCard}>
+            <Text style={styles.voiceModalHeading}>
+              {voiceGenerating
+                ? lang === 'fr'
+                  ? 'Génération du devis...'
+                  : 'Generating quote...'
+                : lang === 'fr'
+                  ? 'Enregistrement en cours'
+                  : 'Recording in progress'}
+            </Text>
+
+            <Animated.View
+              style={[
+                styles.voicePulseRing,
+                { transform: [{ scale: voiceGenerating ? 1 : pulseAnim }] },
+              ]}
+            >
+              <View
+                style={[
+                  styles.voiceMicCircle,
+                  voiceGenerating && { backgroundColor: colors.orange },
+                ]}
+              >
+                {voiceGenerating ? (
+                  <ActivityIndicator size="large" color={colors.white} />
+                ) : (
+                  <Mic size={34} color={colors.white} />
+                )}
+              </View>
+            </Animated.View>
+
+            <Text style={styles.voiceTimer}>
+              {formatVoiceDuration(voiceSeconds)}
+            </Text>
+
+            <Text style={styles.voiceModalHint}>
+              {voiceGenerating
+                ? lang === 'fr'
+                  ? 'L’IA Gemini transcrit votre constat et structure les lignes du devis...'
+                  : 'Gemini AI is transcribing and structuring your quote...'
+                : lang === 'fr'
+                  ? 'Parlez clairement : indiquez les pièces, quantités, prix et main-d’œuvre.'
+                  : 'Speak clearly: mention parts, quantities, prices and labor.'}
+            </Text>
+
+            {!voiceGenerating && (
+              <View style={styles.voiceModalActions}>
+                <TouchableOpacity
+                  style={styles.voiceCancelBtn}
+                  onPress={handleCancelVoiceModal}
+                >
+                  <Text style={styles.voiceCancelText}>
+                    {t.common.cancel}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.voiceDoneBtn}
+                  onPress={handleStopAndGenerateVoice}
+                >
+                  <Square size={15} color={colors.white} />
+                  <Text style={styles.voiceDoneText}>
+                    {lang === 'fr' ? 'Terminer & Générer' : 'Finish & Generate'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1370,6 +1645,142 @@ const createStyles = (COLORS: ThemePalette) => ({
     borderRadius: 10,
     padding: 10,
     gap: 4,
+  },
+  voiceBox: {
+    backgroundColor: COLORS.orangeSoft,
+    borderWidth: 1.5,
+    borderColor: COLORS.orange,
+    borderRadius: 14,
+    padding: 12,
+    gap: 8,
+  },
+  voiceTitle: {
+    color: COLORS.heading,
+    fontSize: 14,
+    fontWeight: '800' as const,
+  },
+  voicePrimaryBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    backgroundColor: COLORS.orange,
+    paddingVertical: 13,
+    borderRadius: 12,
+    marginTop: 2,
+  },
+  voicePrimaryBtnText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '800' as const,
+  },
+  voiceBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 6,
+    backgroundColor: COLORS.orange,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  voiceBtnText: {
+    color: COLORS.white,
+    fontSize: 12,
+    fontWeight: '700' as const,
+  },
+  voiceTranscript: {
+    color: COLORS.text,
+    fontSize: 12,
+    fontStyle: 'italic' as const,
+  },
+  voiceOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.72)',
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
+    padding: 24,
+  },
+  voiceModalCard: {
+    width: '100%' as const,
+    maxWidth: 340,
+    backgroundColor: COLORS.surface,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 24,
+    alignItems: 'center' as const,
+    gap: 14,
+  },
+  voiceModalHeading: {
+    fontSize: 17,
+    fontWeight: '800' as const,
+    color: COLORS.heading,
+    textAlign: 'center' as const,
+  },
+  voicePulseRing: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: 'rgba(239, 68, 68, 0.18)',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    marginVertical: 6,
+  },
+  voiceMicCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: COLORS.red,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  voiceTimer: {
+    fontSize: 28,
+    fontWeight: '900' as const,
+    color: COLORS.heading,
+    letterSpacing: 1,
+  },
+  voiceModalHint: {
+    fontSize: 13,
+    color: COLORS.muted,
+    textAlign: 'center' as const,
+    lineHeight: 18,
+  },
+  voiceModalActions: {
+    flexDirection: 'row' as const,
+    gap: 10,
+    width: '100%' as const,
+    marginTop: 6,
+  },
+  voiceCancelBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.inputBg,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  voiceCancelText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+    fontWeight: '700' as const,
+  },
+  voiceDoneBtn: {
+    flex: 1.4,
+    flexDirection: 'row' as const,
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: COLORS.orange,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  voiceDoneText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '800' as const,
   },
   whatsappBtn: {
     backgroundColor: '#16A34A',

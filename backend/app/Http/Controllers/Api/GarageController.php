@@ -55,6 +55,40 @@ class GarageController extends Controller
         return response()->json(['garages' => $garages]);
     }
 
+    public function show(User $user): JsonResponse
+    {
+        if (! $user->is_garage) {
+            return response()->json(['message' => 'Garage introuvable'], 404);
+        }
+
+        $garage = [
+            'id' => $user->id,
+            'name' => $user->name,
+            'company_name' => $user->company_name,
+            'city' => $user->city,
+            'phone' => $user->phone,
+            'whatsapp_number' => $user->whatsapp_number,
+            'is_verified' => (bool) $user->is_verified,
+            'is_garage' => (bool) $user->is_garage,
+            'garage_specialties' => $user->garage_specialties ?? [],
+            'garage_address' => $user->garage_address,
+            'garage_description' => $user->garage_description,
+            'garage_photo_path' => $user->garage_photo_path,
+            'created_at' => $user->created_at?->toISOString(),
+        ];
+
+        $vehiclesCount = \App\Models\Vehicle::where('user_id', $user->id)->where('status', 'active')->count();
+        $partsCount = \App\Models\SparePart::where('user_id', $user->id)->where('status', 'active')->count();
+
+        return response()->json([
+            'garage' => $garage,
+            'stats' => [
+                'vehicles_count' => $vehiclesCount,
+                'spare_parts_count' => $partsCount,
+            ],
+        ]);
+    }
+
     public function appointments(Request $request): JsonResponse
     {
         $userId = $request->user()->id;

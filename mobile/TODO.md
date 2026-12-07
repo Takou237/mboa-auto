@@ -104,3 +104,25 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 - [x] **Seeding Engins lourds & Images uniques** : Seeder des engins lourds (camions, Caterpillar, pelles, bulldozers, etc.) dans la catégorie `heavy_machinery` et remplacer les images dupliquées par des images variées et uniques.
 - [x] **Seeding Pièces détachées** : Seeder des pièces détachées (moteurs, pièces voiture, pièces moto, pièces engins lourds) avec ~5 images distinctes par catégorie.
 - [x] **Audit complet de la logique métier mobile** : Parcourir tous les écrans, services, formulaires et flux (Auto, Pièces, Vendre/Louer, Recherche, Favoris, Parc, Devis, Travaux, Factures, Messages, Alertes) et vérifier `tsc` + Jest.
+
+---
+
+## 14. Profil Vendeur & Page Détails Garage
+- [x] **Profil Vendeur (`SellerProfileScreen.tsx` & `GET /v1/sellers/{user}`)** : Rendre la carte Vendeur cliquable sur `VehicleDetailScreen.tsx` et `SparePartDetailScreen.tsx` pour afficher le profil du vendeur (infos, contact WhatsApp/Téléphone) et toutes ses annonces actives (véhicules & pièces détachées).
+- [x] **Détails Garage (`GarageDetailScreen.tsx` & `GET /v1/garages/{user}`)** : Rendre chaque garage cliquable dans `GaragesScreen.tsx` pour ouvrir sa page détails (infos complètes, services offerts, localisation + Google Maps, contact & annonces du garage).
+
+---
+
+## 15. Retours Jordan — Navigation, Pubs, Recherche globale, Devis PDF/Voice IA & QR Code
+- [x] **Réorganisation des 5 menus (`AppNavigator.tsx`, `translations.ts`)** : Ordre **Auto** → **Pièces** → **Recherche** → **Louer/Vendre** → **Mon Parc**.
+- [x] **Menu Auto (`HomeScreen.tsx`) & Menu Pièces (`SparePartsHomeScreen.tsx`)** :
+  - [x] Retirer la carte raccourci « Pièces détachées » et toutes les pièces détachées du fil d'actualité dans `HomeScreen.tsx`.
+  - [x] Remplacer la bannière fixe `MboaAuto.` dans `HomeScreen.tsx` par un carrousel publicitaire défilant automatiquement, et l'ajouter aussi en haut de `SparePartsHomeScreen.tsx`.
+- [x] **Menu Recherche globale (`DetailedSearchScreen.tsx`, `SearchResultsScreen.tsx`)** : Permettre de tout rechercher (Autos et Pièces détachées) depuis le 3e onglet.
+- [x] **Menu Louer/Vendre (`SellChoiceScreen.tsx`, `SellVehicleScreen.tsx`, `SparePartSellScreen.tsx`)** : Écran de choix **Auto / Pièce** et **Vendre / Louer** avant d'ouvrir le formulaire adapté.
+- [x] **Devis PDF, Prix unitaire & Total en gras (`QuotesScreen.tsx`)** :
+  - [x] Téléchargement / impression / partage d'un devis au format **PDF**.
+  - [x] Affichage systématique du **prix unitaire** à côté de la quantité (ex. `x2`) dans l'aperçu, le PDF et le partage texte.
+  - [x] Montant **Total en gras**.
+- [x] **Devis par note vocale IA (`QuotesScreen.tsx` + Backend Gemini)** : Enregistrement vocal du constat par le garagiste et génération automatique du devis écrit via `GEMINI_API_KEY`.
+- [x] **QR Code Parc Auto (`ParkScreen.tsx`, `ParkVehicleDetailScreen.tsx`)** : Lecteur/scanner QR intégré + deep linking `/parc-auto/:vehicleCode` ouvrant `ParkVehiclePublicScreen`, et bouton **Imprimer** (fiche QR imprimable/PDF comme sur le Web).

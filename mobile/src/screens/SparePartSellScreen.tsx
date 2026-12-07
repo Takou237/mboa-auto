@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Camera, ChevronDown, X } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -45,12 +45,16 @@ const FALLBACK_PART_TYPES = [
 
 export function SparePartSellScreen() {
   const navigation = useNavigation<NavProp>();
+  const route = useRoute<RouteProp<RootStackParamList, 'SparePartSell'>>();
   const { user } = useAuth();
   const { lang } = useLanguage();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
   const [meta, setMeta] = useState<SparePartMeta | null>(null);
+  const [listingType, setListingType] = useState<'sale' | 'rent'>(
+    route.params?.initialListingType ?? 'sale',
+  );
   const [title, setTitle] = useState('');
   const [partType, setPartType] = useState('moteur');
   const [vehicleCategory, setVehicleCategory] = useState<'car' | 'moto' | 'utility' | 'heavy_machinery'>('car');
@@ -122,7 +126,12 @@ export function SparePartSellScreen() {
     setSubmitting(true);
     try {
       const formData = new FormData();
-      formData.append('title', title.trim());
+      const finalTitle =
+        listingType === 'rent' && !title.trim().toLowerCase().startsWith('[location]')
+          ? `[Location] ${title.trim()}`
+          : title.trim();
+      formData.append('title', finalTitle);
+      formData.append('listing_type', listingType);
       formData.append('part_type', partType);
       formData.append('vehicle_category', vehicleCategory);
       formData.append('manufacturer', manufacturer.trim());
@@ -165,7 +174,15 @@ export function SparePartSellScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
-        title={lang === 'fr' ? 'Vendre une pièce détachée' : 'Sell a spare part'}
+        title={
+          listingType === 'rent'
+            ? lang === 'fr'
+              ? 'Louer une pièce détachée'
+              : 'Rent a spare part'
+            : lang === 'fr'
+              ? 'Vendre une pièce détachée'
+              : 'Sell a spare part'
+        }
         onBack={() => navigation.goBack()}
       />
       <KeyboardAvoidingView
@@ -173,6 +190,46 @@ export function SparePartSellScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.card}>
+            <Text style={styles.label}>
+              {lang === 'fr' ? 'Type d’annonce' : 'Listing type'}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {(
+                [
+                  { key: 'sale' as const, label: lang === 'fr' ? 'Vendre' : 'Sell' },
+                  { key: 'rent' as const, label: lang === 'fr' ? 'Louer' : 'Rent' },
+                ]
+              ).map((opt) => {
+                const active = listingType === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 10,
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: active ? colors.orange : colors.border,
+                      backgroundColor: active ? colors.orangeSoft : colors.inputBg,
+                      alignItems: 'center',
+                    }}
+                    onPress={() => setListingType(opt.key)}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        fontWeight: '700',
+                        color: active ? colors.orange : colors.textSecondary,
+                      }}
+                    >
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
           {!user && (
             <TouchableOpacity
               style={styles.authBanner}

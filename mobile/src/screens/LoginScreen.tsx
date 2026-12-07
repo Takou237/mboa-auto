@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ChevronDown, Lock, Mail, MapPin, Phone, User as UserIcon, Building2 } from 'lucide-react-native';
+import { Building2, ChevronDown, Eye, EyeOff, Lock, Mail, MapPin, Phone, User as UserIcon } from 'lucide-react-native';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal } from '../components/SelectModal';
 import { useAuth } from '../providers/AuthProvider';
@@ -39,6 +39,8 @@ export function LoginScreen({ navigation, route }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
   const [phone, setPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [city, setCity] = useState('Douala');
@@ -104,11 +106,14 @@ export function LoginScreen({ navigation, route }: Props) {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
       >
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, { paddingBottom: 140 }]}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          showsVerticalScrollIndicator={false}
         >
           <View style={styles.tabs}>
             <TouchableOpacity
@@ -233,9 +238,19 @@ export function LoginScreen({ navigation, route }: Props) {
                 onChangeText={setPassword}
                 placeholder="••••••••"
                 placeholderTextColor={colors.muted}
-                secureTextEntry
+                secureTextEntry={!showPassword}
                 style={styles.input}
               />
+              <TouchableOpacity
+                onPress={() => setShowPassword((prev) => !prev)}
+                hitSlop={10}
+              >
+                {showPassword ? (
+                  <EyeOff size={18} color={colors.muted} />
+                ) : (
+                  <Eye size={18} color={colors.muted} />
+                )}
+              </TouchableOpacity>
             </View>
 
             {mode === 'register' && (
@@ -248,9 +263,19 @@ export function LoginScreen({ navigation, route }: Props) {
                     onChangeText={setPasswordConfirmation}
                     placeholder="••••••••"
                     placeholderTextColor={colors.muted}
-                    secureTextEntry
+                    secureTextEntry={!showPasswordConfirm}
                     style={styles.input}
                   />
+                  <TouchableOpacity
+                    onPress={() => setShowPasswordConfirm((prev) => !prev)}
+                    hitSlop={10}
+                  >
+                    {showPasswordConfirm ? (
+                      <EyeOff size={18} color={colors.muted} />
+                    ) : (
+                      <Eye size={18} color={colors.muted} />
+                    )}
+                  </TouchableOpacity>
                 </View>
 
                 <Text style={styles.label}>{t.auth.phone}</Text>
