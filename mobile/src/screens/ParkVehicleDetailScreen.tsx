@@ -27,6 +27,7 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react-native';
+import { DatePickerField } from '../components/DatePickerField';
 import { QrCodeSvg } from '../components/QrCodeSvg';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { FormModal } from '../components/FormModal';
@@ -730,26 +731,23 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
               placeholderTextColor={colors.muted}
               style={styles.input}
             />
-            <TextInput
+            <DatePickerField
               value={insInput}
-              onChangeText={setInsInput}
-              placeholder={lang === 'fr' ? 'Expiration assurance (YYYY-MM-DD)' : 'Insurance expiry (YYYY-MM-DD)'}
-              placeholderTextColor={colors.muted}
-              style={styles.input}
+              onChange={setInsInput}
+              placeholder={lang === 'fr' ? 'Expiration assurance' : 'Insurance expiry'}
+              modalTitle={lang === 'fr' ? 'Expiration assurance' : 'Insurance expiry'}
             />
-            <TextInput
+            <DatePickerField
               value={tvInput}
-              onChangeText={setTvInput}
-              placeholder={lang === 'fr' ? 'Expiration visite technique (YYYY-MM-DD)' : 'Inspection expiry (YYYY-MM-DD)'}
-              placeholderTextColor={colors.muted}
-              style={styles.input}
+              onChange={setTvInput}
+              placeholder={lang === 'fr' ? 'Expiration visite technique' : 'Inspection expiry'}
+              modalTitle={lang === 'fr' ? 'Expiration visite technique' : 'Inspection expiry'}
             />
-            <TextInput
+            <DatePickerField
               value={vigInput}
-              onChangeText={setVigInput}
-              placeholder={lang === 'fr' ? 'Expiration vignette (YYYY-MM-DD)' : 'Road tax expiry (YYYY-MM-DD)'}
-              placeholderTextColor={colors.muted}
-              style={styles.input}
+              onChange={setVigInput}
+              placeholder={lang === 'fr' ? 'Expiration vignette' : 'Road tax expiry'}
+              modalTitle={lang === 'fr' ? 'Expiration vignette' : 'Road tax expiry'}
             />
             <TextInput
               value={notesInput}

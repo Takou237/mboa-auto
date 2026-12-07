@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Wrench,
 } from 'lucide-react-native';
+import { DatePickerField } from '../components/DatePickerField';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { FormModal } from '../components/FormModal';
 import { SafeImage } from '../components/SafeImage';
@@ -422,13 +423,12 @@ export function GaragesScreen({ navigation }: Props) {
               </>
             )}
 
-            <Text style={styles.fieldLabel}>Date souhaitée (AAAA-MM-JJ)</Text>
-            <TextInput
+            <Text style={styles.fieldLabel}>Date souhaitée</Text>
+            <DatePickerField
               value={preferredDate}
-              onChangeText={setPreferredDate}
-              style={styles.input}
+              onChange={setPreferredDate}
               placeholder="2026-12-10"
-              placeholderTextColor={colors.muted}
+              modalTitle="Date souhaitée"
             />
 
             <Text style={styles.fieldLabel}>Message / Détails</Text>

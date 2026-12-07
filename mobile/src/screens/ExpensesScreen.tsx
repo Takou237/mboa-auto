@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ChevronDown, Plus, Trash2, Wallet } from 'lucide-react-native';
+import { DatePickerField } from '../components/DatePickerField';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { FormModal } from '../components/FormModal';
@@ -282,12 +283,12 @@ export function ExpensesScreen({ navigation }: Props) {
                 placeholderTextColor={colors.muted}
                 style={[styles.input, { flex: 1 }]}
               />
-              <TextInput
+              <DatePickerField
                 value={expenseDate}
-                onChangeText={setExpenseDate}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor={colors.muted}
-                style={[styles.input, { flex: 1 }]}
+                onChange={setExpenseDate}
+                placeholder={lang === 'fr' ? 'Date dépense' : 'Expense date'}
+                modalTitle={lang === 'fr' ? 'Date de la dépense' : 'Expense date'}
+                style={{ flex: 1 }}
               />
             </View>
             <TextInput

@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Calendar, ChevronDown, MapPin, ShieldCheck, Zap } from 'lucide-react-native';
+import { DatePickerField } from '../components/DatePickerField';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { formatDate, formatFcfa } from '../lib/format';
@@ -313,13 +314,12 @@ export function DirectSaleScreen({ navigation }: Props) {
               </View>
             </TouchableOpacity>
 
-            <Text style={styles.label}>Date souhaitée (AAAA-MM-JJ)</Text>
-            <TextInput
+            <Text style={styles.label}>Date souhaitée</Text>
+            <DatePickerField
               value={preferredDate}
-              onChangeText={setPreferredDate}
-              style={styles.input}
+              onChange={setPreferredDate}
               placeholder="2026-12-10"
-              placeholderTextColor={colors.muted}
+              modalTitle="Date souhaitée"
             />
 
             <Text style={styles.label}>Créneau horaire</Text>

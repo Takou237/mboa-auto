@@ -27,6 +27,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react-native';
+import { DatePickerField } from '../components/DatePickerField';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { FormModal } from '../components/FormModal';
 import { SelectModal } from '../components/SelectModal';
@@ -454,26 +455,23 @@ export function ParkScreen() {
                   <Text style={styles.selectText}>{getTransmissionLabel(transmission, lang)}</Text>
                 </TouchableOpacity>
               </View>
-              <TextInput
+              <DatePickerField
                 value={insuranceExp}
-                onChangeText={setInsuranceExp}
-                placeholder={lang === 'fr' ? 'Fin assurance (YYYY-MM-DD)' : 'Insurance expiry (YYYY-MM-DD)'}
-                placeholderTextColor={colors.muted}
-                style={styles.input}
+                onChange={setInsuranceExp}
+                placeholder={lang === 'fr' ? 'Fin assurance' : 'Insurance expiry'}
+                modalTitle={lang === 'fr' ? 'Fin assurance' : 'Insurance expiry'}
               />
-              <TextInput
+              <DatePickerField
                 value={techVisitExp}
-                onChangeText={setTechVisitExp}
-                placeholder={lang === 'fr' ? 'Fin visite technique (YYYY-MM-DD)' : 'Inspection expiry (YYYY-MM-DD)'}
-                placeholderTextColor={colors.muted}
-                style={styles.input}
+                onChange={setTechVisitExp}
+                placeholder={lang === 'fr' ? 'Fin visite technique' : 'Inspection expiry'}
+                modalTitle={lang === 'fr' ? 'Fin visite technique' : 'Inspection expiry'}
               />
-              <TextInput
+              <DatePickerField
                 value={vignetteExp}
-                onChangeText={setVignetteExp}
-                placeholder={lang === 'fr' ? 'Fin vignette (YYYY-MM-DD)' : 'Road tax expiry (YYYY-MM-DD)'}
-                placeholderTextColor={colors.muted}
-                style={styles.input}
+                onChange={setVignetteExp}
+                placeholder={lang === 'fr' ? 'Fin vignette' : 'Road tax expiry'}
+                modalTitle={lang === 'fr' ? 'Fin vignette' : 'Road tax expiry'}
               />
               <TextInput
                 value={notes}
