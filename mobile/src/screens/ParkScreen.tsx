@@ -20,6 +20,7 @@ import {
   ChevronDown,
   FileText,
   Plus,
+  QrCode,
   Share2,
   Trash2,
   Wallet,
@@ -32,6 +33,11 @@ import { SelectModal } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
 import { formatKm, getFuelLabel, getTransmissionLabel } from '../lib/format';
 import { appendPhotoToFormData, pickPhotos, type PickedPhoto } from '../lib/mediaPicker';
+import {
+  extractVehicleCodeFromQr,
+  isQrScannerSupported,
+  scanQrCode,
+} from '../lib/qrScanner';
 import { getExpiryBadge } from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
@@ -57,6 +63,8 @@ export function ParkScreen() {
   const [vehicles, setVehicles] = useState<ParkVehicle[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [qrManualOpen, setQrManualOpen] = useState(false);
+  const [qrManualInput, setQrManualInput] = useState('');
   const [brandName, setBrandName] = useState('');
   const [modelName, setModelName] = useState('');
   const [plateNumber, setPlateNumber] = useState('');
@@ -191,6 +199,46 @@ export function ParkScreen() {
     }).catch(() => {});
   };
 
+  const handleScanQr = async () => {
+    if (isQrScannerSupported()) {
+      try {
+        const raw = await scanQrCode();
+        const code = extractVehicleCodeFromQr(raw);
+        if (code) {
+          navigation.navigate('ParkVehiclePublic', { vehicleCode: code });
+        } else {
+          appAlert(
+            t.common.error,
+            lang === 'fr'
+              ? 'QR Code non reconnu comme un carnet véhicule MboaAuto.'
+              : 'QR Code not recognized as a MboaAuto vehicle log.',
+          );
+        }
+        return;
+      } catch (err: unknown) {
+        const errCode = (err as { code?: string })?.code;
+        if (errCode === 'QR_CANCELLED') return;
+      }
+    }
+    setQrManualInput('');
+    setQrManualOpen(true);
+  };
+
+  const handleOpenManualQr = () => {
+    const code = extractVehicleCodeFromQr(qrManualInput);
+    if (!code) {
+      appAlert(
+        t.common.error,
+        lang === 'fr'
+          ? 'Veuillez saisir un code véhicule ou un lien /parc-auto/...'
+          : 'Please enter a vehicle code or /parc-auto/... link.',
+      );
+      return;
+    }
+    setQrManualOpen(false);
+    navigation.navigate('ParkVehiclePublic', { vehicleCode: code });
+  };
+
   if (!token) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -220,9 +268,17 @@ export function ParkScreen() {
         title={t.userSpace.parkTitle}
         subtitle={user?.client_code ? `${t.account.clientCode}: ${user.client_code}` : undefined}
         rightElement={
-          <TouchableOpacity style={styles.addBtn} onPress={() => setModalOpen(true)}>
-            <Plus size={18} color={colors.white} />
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <TouchableOpacity
+              style={[styles.addBtn, { backgroundColor: colors.purple }]}
+              onPress={handleScanQr}
+            >
+              <QrCode size={18} color={colors.white} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.addBtn} onPress={() => setModalOpen(true)}>
+              <Plus size={18} color={colors.white} />
+            </TouchableOpacity>
+          </View>
         }
       />
 
@@ -525,6 +581,33 @@ export function ParkScreen() {
         onSelect={setTransmission}
         onClose={() => setPicker(null)}
       />
+
+      <FormModal
+        visible={qrManualOpen}
+        title={lang === 'fr' ? 'Consulter un carnet QR' : 'Open QR Vehicle Log'}
+        onClose={() => setQrManualOpen(false)}
+      >
+        <View style={{ gap: 10 }}>
+          <Text style={styles.cardSub}>
+            {lang === 'fr'
+              ? 'Saisissez le code véhicule (ex: MA-XXXX) ou collez le lien du QR Code :'
+              : 'Enter the vehicle code (e.g. MA-XXXX) or paste the QR Code link:'}
+          </Text>
+          <TextInput
+            value={qrManualInput}
+            onChangeText={setQrManualInput}
+            placeholder="MA-XXXX"
+            placeholderTextColor={colors.muted}
+            autoCapitalize="characters"
+            style={styles.input}
+          />
+          <TouchableOpacity style={styles.saveBtn} onPress={handleOpenManualQr}>
+            <Text style={styles.saveBtnText}>
+              {lang === 'fr' ? 'Voir l’historique' : 'View history'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </FormModal>
     </SafeAreaView>
   );
 }

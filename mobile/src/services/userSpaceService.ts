@@ -74,6 +74,8 @@ export const userSpaceService = {
     httpRequest<PublicParkHistoryPayload>(
       `/park/public/${encodeURIComponent(vehicleCode)}`,
     ),
+  getParkQrPrintUrl: (parkVehicleId: number) =>
+    httpRequest<{ url: string }>(`/park/vehicles/${parkVehicleId}/qr-print-url`),
   searchParkClients: (q?: string) =>
     httpRequest<{ clients: ParkClientOption[] }>(
       `/park/clients${buildOptionalQuery({ q })}`,

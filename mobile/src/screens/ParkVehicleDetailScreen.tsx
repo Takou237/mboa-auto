@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Linking,
   ScrollView,
   Share,
   Text,
@@ -19,6 +20,7 @@ import {
   FileText,
   Mic,
   Plus,
+  Printer,
   QrCode,
   Share2,
   Trash2,
@@ -233,6 +235,23 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
     }).catch(() => {});
   };
 
+  const handlePrintQr = async () => {
+    if (!vehicle) return;
+    try {
+      const { url } = await userSpaceService.getParkQrPrintUrl(vehicle.id);
+      await Linking.openURL(url);
+    } catch (err) {
+      appAlert(
+        t.common.error,
+        err instanceof Error
+          ? err.message
+          : lang === 'fr'
+            ? 'Impossible d’ouvrir la fiche d’impression.'
+            : 'Unable to open print sheet.',
+      );
+    }
+  };
+
   if (loading || !vehicle) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -392,6 +411,12 @@ export function ParkVehicleDetailScreen({ navigation, route }: Props) {
                   <ExternalLink size={13} color={colors.white} />
                   <Text style={styles.smallBtnText}>
                     {lang === 'fr' ? 'Historique public' : 'Public history'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.qrShareBtn} onPress={handlePrintQr}>
+                  <Printer size={13} color={colors.purple} />
+                  <Text style={styles.qrShareText}>
+                    {lang === 'fr' ? 'Imprimer' : 'Print'}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.qrShareBtn} onPress={handleShareCode}>

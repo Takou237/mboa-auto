@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, type LinkingOptions, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Car, Home, PlusCircle, Search, Wrench } from 'lucide-react-native';
@@ -130,8 +130,20 @@ export function AppNavigator() {
     [isDark, colors],
   );
 
+  const linking = useMemo<LinkingOptions<RootStackParamList>>(
+    () => ({
+      prefixes: ['mboaauto://', 'https://mboaauto.cm', 'http://mboaauto.cm'],
+      config: {
+        screens: {
+          ParkVehiclePublic: 'parc-auto/:vehicleCode',
+        },
+      },
+    }),
+    [],
+  );
+
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer theme={navTheme} linking={linking}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="MainTabs" component={MainTabs} />
         <Stack.Screen name="Account" component={AccountScreen} />

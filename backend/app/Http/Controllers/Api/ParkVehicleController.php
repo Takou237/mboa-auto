@@ -9,7 +9,9 @@ use App\Models\QuoteItem;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 class ParkVehicleController extends Controller
 {
@@ -388,5 +390,68 @@ class ParkVehicleController extends Controller
                 'constats_count' => $constats->count(),
             ],
         ]);
+    }
+
+    public function qrPrintUrl(Request $request, ParkVehicle $parkVehicle): JsonResponse
+    {
+        if ($parkVehicle->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
+        }
+
+        $url = URL::temporarySignedRoute(
+            'park.qr-print',
+            now()->addMinutes(15),
+            ['parkVehicle' => $parkVehicle->id]
+        );
+
+        return response()->json(['url' => $url]);
+    }
+
+    public function qrPrint(Request $request, ParkVehicle $parkVehicle): Response
+    {
+        if (! $request->hasValidSignature()) {
+            abort(403, 'Lien expiré ou invalide.');
+        }
+
+        $publicUrl = rtrim(config('app.frontend_url', 'https://mboaauto.cm'), '/')
+            . '/parc-auto/' . rawurlencode($parkVehicle->vehicle_code);
+        $qrImgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' . rawurlencode($publicUrl);
+        $title = e(trim($parkVehicle->brand_name . ' ' . $parkVehicle->model_name . ' ' . ($parkVehicle->year ?? '')));
+        $code = e($parkVehicle->vehicle_code);
+        $plate = $parkVehicle->plate_number ? ' • ' . e($parkVehicle->plate_number) : '';
+
+        $html = <<<HTML
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QR Code {$code} — MboaAuto</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 32px 16px; background: #f8fafc; color: #0f172a; text-align: center; }
+    .card { max-width: 380px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 28px 20px; box-shadow: 0 8px 24px rgba(15,23,42,0.06); }
+    .brand { font-size: 13px; font-weight: 800; color: #f97316; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px; }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    .meta { color: #475569; font-size: 13px; margin: 0 0 18px; }
+    .qr { width: 240px; height: 240px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px; background: #fff; }
+    .hint { margin-top: 14px; font-size: 12px; color: #64748b; }
+    .btn { margin-top: 18px; background: #f97316; color: #fff; border: none; border-radius: 10px; padding: 11px 20px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    @media print { body { background: #fff; padding: 0; } .card { box-shadow: none; border: none; } .btn { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">MboaAuto.cm • Carnet QR</div>
+    <h1>{$title}</h1>
+    <p class="meta">Code : <strong>{$code}</strong>{$plate}</p>
+    <img class="qr" src="{$qrImgUrl}" alt="QR {$code}" onload="setTimeout(function(){ window.print(); }, 250);" />
+    <p class="hint">Scannez ce QR Code pour consulter la fiche et tout l'historique d'entretien du véhicule.</p>
+    <button class="btn" onclick="window.print()">Imprimer / Enregistrer PDF</button>
+  </div>
+</body>
+</html>
+HTML;
+
+        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 }

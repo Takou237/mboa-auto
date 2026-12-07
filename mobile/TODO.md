@@ -125,4 +125,4 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
   - [x] Affichage systématique du **prix unitaire** à côté de la quantité (ex. `x2`) dans l'aperçu, le PDF et le partage texte.
   - [x] Montant **Total en gras**.
 - [x] **Devis par note vocale IA (`QuotesScreen.tsx` + Backend Gemini)** : Enregistrement vocal du constat par le garagiste et génération automatique du devis écrit via `GEMINI_API_KEY`.
-- [ ] **QR Code Parc Auto (`ParkScreen.tsx`, `ParkVehicleDetailScreen.tsx`)** : Lecteur/scanner QR intégré + deep linking `/parc-auto/:vehicleCode` ouvrant `ParkVehiclePublicScreen`, et bouton **Imprimer** (fiche QR imprimable/PDF comme sur le Web).
+- [x] **QR Code Parc Auto (`ParkScreen.tsx`, `ParkVehicleDetailScreen.tsx`)** : Lecteur/scanner QR intégré + deep linking `/parc-auto/:vehicleCode` ouvrant `ParkVehiclePublicScreen`, et bouton **Imprimer** (fiche QR imprimable/PDF comme sur le Web).

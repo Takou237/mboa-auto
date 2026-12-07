@@ -36,6 +36,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/garages/{user}', [GarageController::class, 'show']);
     Route::get('/sellers/{user}', [SellerController::class, 'show']);
     Route::get('/park/public/{vehicleCode}', [ParkVehicleController::class, 'publicHistory']);
+    Route::get('/park/vehicles/{parkVehicle}/qr-print', [ParkVehicleController::class, 'qrPrint'])->name('park.qr-print');
     Route::get('/quotes/{quote}/pdf', [QuoteController::class, 'pdf'])->name('quotes.pdf');
 
     // Pièces détachées (public)
@@ -84,6 +85,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/park/vehicles', [ParkVehicleController::class, 'index']);
         Route::post('/park/vehicles', [ParkVehicleController::class, 'store']);
         Route::get('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'show']);
+        Route::get('/park/vehicles/{parkVehicle}/qr-print-url', [ParkVehicleController::class, 'qrPrintUrl']);
         Route::put('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'update']);
         Route::patch('/park/vehicles/{parkVehicle}/mileage', [ParkVehicleController::class, 'updateMileage']);
         Route::delete('/park/vehicles/{parkVehicle}', [ParkVehicleController::class, 'destroy']);

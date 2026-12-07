@@ -7,7 +7,10 @@ import com.facebook.react.uimanager.ViewManager
 
 class VoiceRecorderPackage : ReactPackage {
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> =
-        listOf(VoiceRecorderModule(reactContext))
+        listOf(
+            VoiceRecorderModule(reactContext),
+            QrScannerModule(reactContext),
+        )
 
     override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
         emptyList()
