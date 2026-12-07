@@ -22,7 +22,6 @@ import {
   Wrench,
   X,
 } from 'lucide-react-native';
-import { AdCarousel } from '../components/AdCarousel';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { SafeImage } from '../components/SafeImage';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -217,30 +216,6 @@ export function SparePartsHomeScreen() {
         }
         ListHeaderComponent={
           <View style={styles.headerBlock}>
-            <AdCarousel horizontalPadding={0} outerPadding={16} />
-
-            {/* Search Box */}
-            <View style={styles.searchBox}>
-              <Search size={18} color={colors.muted} />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder={
-                  lang === 'fr'
-                    ? 'Pièce, réf. OEM, modèle, fabricant...'
-                    : 'Part name, OEM ref, model, brand...'
-                }
-                placeholderTextColor={colors.muted}
-                style={styles.searchInput}
-                returnKeyType="search"
-              />
-              {query.length > 0 && (
-                <TouchableOpacity onPress={() => setQuery('')}>
-                  <X size={16} color={colors.muted} />
-                </TouchableOpacity>
-              )}
-            </View>
-
             {/* Vehicle Categories */}
             {!!meta?.vehicle_categories?.length && (
               <ScrollView

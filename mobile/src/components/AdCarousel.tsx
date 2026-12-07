@@ -102,30 +102,47 @@ export function AdCarousel({
   const styles = useThemedStyles(createStyles);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const indexRef = useRef(0);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cardWidth = useMemo(
     () => Math.max(260, Dimensions.get('window').width - (horizontalPadding + outerPadding) * 2),
     [horizontalPadding, outerPadding],
   );
 
+  const loopedSlides = useMemo(
+    () => (slides.length > 1 ? [...slides, slides[0]] : slides),
+    [slides],
+  );
+
   useEffect(() => {
     if (slides.length <= 1) return;
     const timer = setInterval(() => {
-      setActiveIndex((prev) => {
-        const next = (prev + 1) % slides.length;
-        scrollRef.current?.scrollTo({ x: next * cardWidth, animated: true });
-        return next;
-      });
+      const next = indexRef.current + 1;
+      indexRef.current = next;
+      scrollRef.current?.scrollTo({ x: next * cardWidth, animated: true });
+      if (next >= slides.length) {
+        if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = setTimeout(() => {
+          indexRef.current = 0;
+          scrollRef.current?.scrollTo({ x: 0, animated: false });
+        }, 480);
+      }
     }, 4200);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
   }, [slides.length, cardWidth]);
 
   const handleMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const x = e.nativeEvent.contentOffset.x;
     const idx = Math.round(x / cardWidth);
-    if (idx >= 0 && idx < slides.length) {
-      setActiveIndex(idx);
+    if (slides.length > 1 && idx >= slides.length) {
+      indexRef.current = 0;
+      scrollRef.current?.scrollTo({ x: 0, animated: false });
+    } else if (idx >= 0 && idx < slides.length) {
+      indexRef.current = idx;
     }
   };
 
@@ -155,9 +172,9 @@ export function AdCarousel({
           decelerationRate="fast"
           snapToInterval={cardWidth}
         >
-          {slides.map((slide) => (
+          {loopedSlides.map((slide, idx) => (
             <TouchableOpacity
-              key={slide.id}
+              key={`${slide.id}-${idx}`}
               activeOpacity={0.92}
               style={[styles.slide, { width: cardWidth }]}
               onPress={() => handlePressSlide(slide)}
@@ -181,23 +198,6 @@ export function AdCarousel({
             </TouchableOpacity>
           ))}
         </ScrollView>
-
-        {slides.length > 1 && (
-          <View style={styles.dotsRow}>
-            {slides.map((s, idx) => (
-              <View
-                key={s.id}
-                style={[
-                  styles.dot,
-                  idx === activeIndex && {
-                    backgroundColor: colors.orange,
-                    width: 18,
-                  },
-                ]}
-              />
-            ))}
-          </View>
-        )}
       </View>
     </View>
   );
