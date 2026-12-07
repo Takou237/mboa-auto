@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
   Dimensions,
   NativeScrollEvent,
@@ -12,7 +12,6 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../providers/LanguageProvider';
-import { useTheme } from '../providers/ThemeProvider';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { SafeImage } from './SafeImage';
@@ -98,7 +97,6 @@ export function AdCarousel({
   outerPadding = 0,
 }: AdCarouselProps) {
   const { lang } = useLanguage();
-  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -273,21 +271,5 @@ const createStyles = (COLORS: ThemePalette) => ({
     fontSize: 12.5,
     fontWeight: '500' as const,
     lineHeight: 17,
-  },
-  dotsRow: {
-    position: 'absolute' as const,
-    bottom: 8,
-    left: 0,
-    right: 0,
-    flexDirection: 'row' as const,
-    justifyContent: 'center' as const,
-    alignItems: 'center' as const,
-    gap: 5,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.45)',
   },
 });

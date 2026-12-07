@@ -5,7 +5,6 @@ import {
   RefreshControl,
   ScrollView,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -16,11 +15,9 @@ import {
   MapPin,
   Package,
   Plus,
-  Search,
   ShieldCheck,
   Tag,
   Wrench,
-  X,
 } from 'lucide-react-native';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { SafeImage } from '../components/SafeImage';

@@ -298,26 +298,6 @@ export function QuotesScreen({ navigation, route }: Props) {
         return `• ${it.designation} (x${qty} × ${formatFcfa(unit)}) : ${formatFcfa(qty * unit)}`;
       })
       .join('\n');
-    const handleStartWorkFromQuote = async (q: Quote) => {
-    try {
-      await userSpaceService.createWork({
-        quote_id: q.id,
-        park_vehicle_id: q.park_vehicle_id ?? null,
-        category: q.work_category || 'mecanique',
-        title: q.title,
-        progress_status: 'in_progress',
-      });
-      appAlert(
-        t.common.success,
-        lang === 'fr'
-          ? 'Travail démarré dans la liste des travaux.'
-          : 'Work order started in Works.',
-      );
-      navigation.navigate('Works');
-    } catch (err) {
-      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
-    }
-  };
 
   return (
       `${sender}\n` +
@@ -553,27 +533,6 @@ export function QuotesScreen({ navigation, route }: Props) {
       appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleStartWorkFromQuote = async (q: Quote) => {
-    try {
-      await userSpaceService.createWork({
-        quote_id: q.id,
-        park_vehicle_id: q.park_vehicle_id ?? null,
-        category: q.work_category || 'mecanique',
-        title: q.title,
-        progress_status: 'in_progress',
-      });
-      appAlert(
-        t.common.success,
-        lang === 'fr'
-          ? 'Travail démarré dans la liste des travaux.'
-          : 'Work order started in Works.',
-      );
-      navigation.navigate('Works');
-    } catch (err) {
-      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
     }
   };
 
@@ -1340,28 +1299,8 @@ export function QuotesScreen({ navigation, route }: Props) {
                 0,
                 previewQuote.total_fcfa - (previewQuote.advance_paid_fcfa || 0),
               );
-              const handleStartWorkFromQuote = async (q: Quote) => {
-    try {
-      await userSpaceService.createWork({
-        quote_id: q.id,
-        park_vehicle_id: q.park_vehicle_id ?? null,
-        category: q.work_category || 'mecanique',
-        title: q.title,
-        progress_status: 'in_progress',
-      });
-      appAlert(
-        t.common.success,
-        lang === 'fr'
-          ? 'Travail démarré dans la liste des travaux.'
-          : 'Work order started in Works.',
-      );
-      navigation.navigate('Works');
-    } catch (err) {
-      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
-    }
-  };
 
-  return (
+              return (
                 <>
                   <View style={styles.previewHeaderBox}>
                     {hdr?.logo_path ? (
