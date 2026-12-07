@@ -118,8 +118,8 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 - [x] **Menu Auto (`HomeScreen.tsx`) & Menu Pièces (`SparePartsHomeScreen.tsx`)** :
   - [x] Retirer la carte raccourci « Pièces détachées » et toutes les pièces détachées du fil d'actualité dans `HomeScreen.tsx`.
   - [x] Remplacer la bannière fixe `MboaAuto.` dans `HomeScreen.tsx` par un carrousel publicitaire défilant automatiquement, et l'ajouter aussi en haut de `SparePartsHomeScreen.tsx`.
-- [ ] **Menu Recherche globale (`DetailedSearchScreen.tsx`, `SearchResultsScreen.tsx`)** : Permettre de tout rechercher (Autos et Pièces détachées) depuis le 3e onglet.
-- [ ] **Menu Louer/Vendre (`SellChoiceScreen.tsx`, `SellVehicleScreen.tsx`, `SparePartSellScreen.tsx`)** : Écran de choix **Auto / Pièce** et **Vendre / Louer** avant d'ouvrir le formulaire adapté.
+- [x] **Menu Recherche globale (`DetailedSearchScreen.tsx`, `SearchResultsScreen.tsx`)** : Permettre de tout rechercher (Autos et Pièces détachées) depuis le 3e onglet.
+- [x] **Menu Louer/Vendre (`SellChoiceScreen.tsx`, `SellVehicleScreen.tsx`, `SparePartSellScreen.tsx`)** : Écran de choix **Auto / Pièce** et **Vendre / Louer** avant d'ouvrir le formulaire adapté.
 - [ ] **Devis PDF, Prix unitaire & Total en gras (`QuotesScreen.tsx`)** :
   - [ ] Téléchargement / impression / partage d'un devis au format **PDF**.
   - [ ] Affichage systématique du **prix unitaire** à côté de la quantité (ex. `x2`) dans l'aperçu, le PDF et le partage texte.

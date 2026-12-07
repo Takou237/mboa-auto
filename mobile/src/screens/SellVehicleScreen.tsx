@@ -74,7 +74,9 @@ const STEP_MAX_SUBSTEPS: Record<StepId, number> = {
 
 export function SellVehicleScreen() {
   const navigation = useNavigation<NavProp>();
-  const route = useRoute<RouteProp<MainTabParamList, 'SellTab'>>();
+  const route = useRoute<
+    RouteProp<MainTabParamList, 'SellTab'> | RouteProp<RootStackParamList, 'SellVehicle'>
+  >();
   const { user, token } = useAuth();
   const { lang, t } = useLanguage();
   const { meta } = useMeta();
@@ -163,6 +165,15 @@ export function SellVehicleScreen() {
   const editVehicleId = route.params?.editVehicleId;
   const parkVehicle = route.params?.parkVehicle;
   const paramNonce = route.params?.nonce;
+  const initialListingType = route.params?.initialListingType;
+
+  useEffect(() => {
+    if (!initialListingType || editVehicleId) return;
+    setDraft((prev) => ({
+      ...prev,
+      listingType: initialListingType,
+    }));
+  }, [initialListingType, paramNonce, editVehicleId]);
 
   // Hydrate existing listing when editing
   useEffect(() => {

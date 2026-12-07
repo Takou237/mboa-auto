@@ -13,6 +13,7 @@ export interface SellTabParams {
     transmission?: string | null;
   };
   nonce?: number;
+  initialListingType?: 'sale' | 'rent';
 }
 
 export type MainTabParamList = {
@@ -55,8 +56,9 @@ export type RootStackParamList = {
     initialSeller?: Partial<SellerProfileResponse['seller']>;
   };
   DirectSale: undefined;
+  SellVehicle: SellTabParams | undefined;
   Services: undefined;
   SparePartsHome: undefined;
   SparePartDetail: { sparePartId: number };
-  SparePartSell: undefined;
+  SparePartSell: { initialListingType?: 'sale' | 'rent' } | undefined;
 };

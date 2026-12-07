@@ -25,6 +25,7 @@ import { ParkVehicleDetailScreen } from '../screens/ParkVehicleDetailScreen';
 import { ParkVehiclePublicScreen } from '../screens/ParkVehiclePublicScreen';
 import { QuotesScreen } from '../screens/QuotesScreen';
 import { SearchResultsScreen } from '../screens/SearchResultsScreen';
+import { SellChoiceScreen } from '../screens/SellChoiceScreen';
 import { SellerProfileScreen } from '../screens/SellerProfileScreen';
 import { SellVehicleScreen } from '../screens/SellVehicleScreen';
 import { ServicesScreen } from '../screens/ServicesScreen';
@@ -92,7 +93,7 @@ function MainTabs() {
       />
       <Tab.Screen
         name="SellTab"
-        component={SellVehicleScreen}
+        component={SellChoiceScreen}
         options={{
           tabBarLabel: t.tabs.sell,
           tabBarIcon: ({ color, size }) => <PlusCircle size={size} color={color} />,
@@ -152,6 +153,7 @@ export function AppNavigator() {
         <Stack.Screen name="Garages" component={GaragesScreen} />
         <Stack.Screen name="GarageDetail" component={GarageDetailScreen} />
         <Stack.Screen name="SellerProfile" component={SellerProfileScreen} />
+        <Stack.Screen name="SellVehicle" component={SellVehicleScreen} />
         <Stack.Screen name="DirectSale" component={DirectSaleScreen} />
         <Stack.Screen name="Services" component={ServicesScreen} />
         <Stack.Screen name="SparePartsHome" component={SparePartsHomeScreen} />
