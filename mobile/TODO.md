@@ -110,3 +110,19 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
 ## 14. Profil Vendeur & Page Détails Garage
 - [x] **Profil Vendeur (`SellerProfileScreen.tsx` & `GET /v1/sellers/{user}`)** : Rendre la carte Vendeur cliquable sur `VehicleDetailScreen.tsx` et `SparePartDetailScreen.tsx` pour afficher le profil du vendeur (infos, contact WhatsApp/Téléphone) et toutes ses annonces actives (véhicules & pièces détachées).
 - [x] **Détails Garage (`GarageDetailScreen.tsx` & `GET /v1/garages/{user}`)** : Rendre chaque garage cliquable dans `GaragesScreen.tsx` pour ouvrir sa page détails (infos complètes, services offerts, localisation + Google Maps, contact & annonces du garage).
+
+---
+
+## 15. Retours Jordan — Navigation, Pubs, Recherche globale, Devis PDF/Voice IA & QR Code
+- [ ] **Réorganisation des 5 menus (`AppNavigator.tsx`, `translations.ts`)** : Ordre **Auto** → **Pièces** → **Recherche** → **Louer/Vendre** → **Mon Parc**.
+- [ ] **Menu Auto (`HomeScreen.tsx`) & Menu Pièces (`SparePartsHomeScreen.tsx`)** :
+  - [ ] Retirer la carte raccourci « Pièces détachées » et toutes les pièces détachées du fil d'actualité dans `HomeScreen.tsx`.
+  - [ ] Remplacer la bannière fixe `MboaAuto.` dans `HomeScreen.tsx` par un carrousel publicitaire défilant automatiquement, et l'ajouter aussi en haut de `SparePartsHomeScreen.tsx`.
+- [ ] **Menu Recherche globale (`DetailedSearchScreen.tsx`, `SearchResultsScreen.tsx`)** : Permettre de tout rechercher (Autos et Pièces détachées) depuis le 3e onglet.
+- [ ] **Menu Louer/Vendre (`SellChoiceScreen.tsx`, `SellVehicleScreen.tsx`, `SparePartSellScreen.tsx`)** : Écran de choix **Auto / Pièce** et **Vendre / Louer** avant d'ouvrir le formulaire adapté.
+- [ ] **Devis PDF, Prix unitaire & Total en gras (`QuotesScreen.tsx`)** :
+  - [ ] Téléchargement / impression / partage d'un devis au format **PDF**.
+  - [ ] Affichage systématique du **prix unitaire** à côté de la quantité (ex. `x2`) dans l'aperçu, le PDF et le partage texte.
+  - [ ] Montant **Total en gras**.
+- [ ] **Devis par note vocale IA (`QuotesScreen.tsx` + Backend Gemini)** : Enregistrement vocal du constat par le garagiste et génération automatique du devis écrit via `GEMINI_API_KEY`.
+- [ ] **QR Code Parc Auto (`ParkScreen.tsx`, `ParkVehicleDetailScreen.tsx`)** : Lecteur/scanner QR intégré + deep linking `/parc-auto/:vehicleCode` ouvrant `ParkVehiclePublicScreen`, et bouton **Imprimer** (fiche QR imprimable/PDF comme sur le Web).
