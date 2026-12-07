@@ -99,12 +99,12 @@ Route::prefix('v1')->group(function () {
         Route::get('/quotes', [QuoteController::class, 'index']);
         Route::post('/quotes', [QuoteController::class, 'store']);
         Route::post('/quotes/voice-draft', [QuoteController::class, 'voiceDraft']);
-        Route::get('/quotes/{quote}', [QuoteController::class, 'show']);
-        Route::get('/quotes/{quote}/pdf-url', [QuoteController::class, 'pdfUrl']);
-        Route::put('/quotes/{quote}', [QuoteController::class, 'update']);
-        Route::post('/quotes/{quote}/validate', [QuoteController::class, 'validateQuote']);
-        Route::post('/quotes/{quote}/payment', [QuoteController::class, 'addPayment']);
-        Route::delete('/quotes/{quote}', [QuoteController::class, 'destroy']);
+        Route::get('/quotes/{quote}', [QuoteController::class, 'show'])->whereNumber('quote');
+        Route::get('/quotes/{quote}/pdf-url', [QuoteController::class, 'pdfUrl'])->whereNumber('quote');
+        Route::put('/quotes/{quote}', [QuoteController::class, 'update'])->whereNumber('quote');
+        Route::post('/quotes/{quote}/validate', [QuoteController::class, 'validateQuote'])->whereNumber('quote');
+        Route::post('/quotes/{quote}/payment', [QuoteController::class, 'addPayment'])->whereNumber('quote');
+        Route::delete('/quotes/{quote}', [QuoteController::class, 'destroy'])->whereNumber('quote');
 
         // Travaux, Dépenses, Alertes & Notifications, Conseils
         Route::get('/works', [WorkOrderController::class, 'index']);

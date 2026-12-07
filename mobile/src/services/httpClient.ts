@@ -41,8 +41,7 @@ async function fetchWithTimeout(
   }
 }
 
-async function probeOrigins(): Promise<string> {
-  const origins = getApiOrigins();
+async function probeOriginGroup(origins: string[], timeoutMs = PROBE_TIMEOUT_MS): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     let remaining = origins.length;
     let settled = false;
@@ -64,7 +63,7 @@ async function probeOrigins(): Promise<string> {
           headers: { Accept: 'application/json' },
           signal: probeAbort.signal,
         },
-        PROBE_TIMEOUT_MS,
+        timeoutMs,
       )
         .then((res) => {
           if (!settled && res.ok) {
@@ -90,6 +89,23 @@ async function probeOrigins(): Promise<string> {
         });
     });
   });
+}
+
+async function probeOrigins(): Promise<string> {
+  const origins = getApiOrigins();
+  if (!IS_DEV) {
+    return probeOriginGroup(origins, PROBE_TIMEOUT_MS);
+  }
+  const localOrigins = origins.filter((o) => !o.startsWith('https://'));
+  const remoteOrigins = origins.filter((o) => o.startsWith('https://'));
+  if (localOrigins.length > 0) {
+    try {
+      return await probeOriginGroup(localOrigins, 2500);
+    } catch (localErr) {
+      if (remoteOrigins.length === 0) throw localErr;
+    }
+  }
+  return probeOriginGroup(remoteOrigins, PROBE_TIMEOUT_MS);
 }
 
 async function resolveReachableOrigin(): Promise<string> {
@@ -179,6 +195,11 @@ export async function httpRequest<T>(
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        'Session expirée ou non connecté. Veuillez vous reconnecter.',
+      );
+    }
     const firstError = data?.errors
       ? (Object.values(data.errors).flat()[0] as string)
       : data?.message;
