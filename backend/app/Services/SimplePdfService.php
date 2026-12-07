@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Services;
+
+/**
+ * Minimal dependency-free PDF 1.4 generator (A4, Helvetica / Helvetica-Bold, WinAnsiEncoding).
+ */
+class SimplePdfService
+{
+    private array $commands = [];
+    private float $y = 790.0;
+    private float $pageHeight = 841.89;
+    private float $pageWidth = 595.28;
+    private float $margin = 42.0;
+
+    public function __construct()
+    {
+        $this->y = $this->pageHeight - $this->margin;
+    }
+
+    public function getY(): float
+    {
+        return $this->y;
+    }
+
+    public function setY(float $y): void
+    {
+        $this->y = $y;
+    }
+
+    public function moveDown(float $dy): void
+    {
+        $this->y -= $dy;
+    }
+
+    public function addText(
+        float $x,
+        float $y,
+        string $text,
+        int $size = 10,
+        bool $bold = false,
+        array $rgb = [0.1, 0.1, 0.1]
+    ): void {
+        $font = $bold ? 'F2' : 'F1';
+        $encoded = $this->encodePdfText($text);
+        $r = number_format($rgb[0], 3, '.', '');
+        $g = number_format($rgb[1], 3, '.', '');
+        $b = number_format($rgb[2], 3, '.', '');
+        $this->commands[] = sprintf(
+            "BT /%s %d Tf %s %s %s rg 1 0 0 1 %.2f %.2f Tm (%s) Tj ET",
+            $font,
+            $size,
+            $r,
+            $g,
+            $b,
+            $x,
+            $y,
+            $encoded
+        );
+    }
+
+    public function addRightText(
+        float $rightX,
+        float $y,
+        string $text,
+        int $size = 10,
+        bool $bold = false,
+        array $rgb = [0.1, 0.1, 0.1]
+    ): void {
+        $approxWidth = $this->estimateWidth($text, $size, $bold);
+        $this->addText(max($this->margin, $rightX - $approxWidth), $y, $text, $size, $bold, $rgb);
+    }
+
+    public function addLine(
+        float $x1,
+        float $y1,
+        float $x2,
+        float $y2,
+        float $width = 0.6,
+        array $rgb = [0.85, 0.85, 0.85]
+    ): void {
+        $r = number_format($rgb[0], 3, '.', '');
+        $g = number_format($rgb[1], 3, '.', '');
+        $b = number_format($rgb[2], 3, '.', '');
+        $this->commands[] = sprintf(
+            "%.2f w %s %s %s RG %.2f %.2f m %.2f %.2f l S",
+            $width,
+            $r,
+            $g,
+            $b,
+            $x1,
+            $y1,
+            $x2,
+            $y2
+        );
+    }
+
+    public function addRect(
+        float $x,
+        float $y,
+        float $w,
+        float $h,
+        array $fillRgb = [0.96, 0.96, 0.97]
+    ): void {
+        $r = number_format($fillRgb[0], 3, '.', '');
+        $g = number_format($fillRgb[1], 3, '.', '');
+        $b = number_format($fillRgb[2], 3, '.', '');
+        $this->commands[] = sprintf(
+            "%s %s %s rg %.2f %.2f %.2f %.2f re f",
+            $r,
+            $g,
+            $b,
+            $x,
+            $y,
+            $w,
+            $h
+        );
+    }
+
+    public function wrapText(string $text, int $maxChars = 52): array
+    {
+        $text = trim(preg_replace('/\s+/', ' ', $text) ?? '');
+        if ($text === '') {
+            return ['-'];
+        }
+        return explode("\n", wordwrap($text, $maxChars, "\n", true));
+    }
+
+    public function output(): string
+    {
+        $stream = implode("\n", $this->commands);
+        $objects = [];
+
+        $objects[] = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
+        $objects[] = "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n";
+        $objects[] = sprintf(
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n",
+            $this->pageWidth,
+            $this->pageHeight
+        );
+        $objects[] = "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n";
+        $objects[] = "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n";
+        $objects[] = "6 0 obj\n<< /Length " . strlen($stream) . " >>\nstream\n" . $stream . "\nendstream\nendobj\n";
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [0];
+        foreach ($objects as $obj) {
+            $offsets[] = strlen($pdf);
+            $pdf .= $obj;
+        }
+        $xrefPos = strlen($pdf);
+        $pdf .= "xref\n0 " . (count($objects) + 1) . "\n";
+        $pdf .= "0000000000 65535 f \n";
+        for ($i = 1; $i <= count($objects); $i++) {
+            $pdf .= sprintf("%010d 00000 n \n", $offsets[$i]);
+        }
+        $pdf .= "trailer\n<< /Size " . (count($objects) + 1) . " /Root 1 0 R >>\n";
+        $pdf .= "startxref\n" . $xrefPos . "\n%%EOF";
+
+        return $pdf;
+    }
+
+    private function encodePdfText(string $text): string
+    {
+        $converted = @iconv('UTF-8', 'WINDOWS-1252//TRANSLIT//IGNORE', $text);
+        if ($converted === false) {
+            $converted = preg_replace('/[^\x20-\x7E]/', '?', $text) ?? '';
+        }
+        return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $converted);
+    }
+
+    private function estimateWidth(string $text, int $size, bool $bold): float
+    {
+        $len = function_exists('mb_strlen') ? mb_strlen($text, 'UTF-8') : strlen($text);
+        $factor = $bold ? 0.54 : 0.50;
+        return $len * $size * $factor;
+    }
+}

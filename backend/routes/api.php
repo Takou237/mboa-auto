@@ -36,6 +36,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/garages/{user}', [GarageController::class, 'show']);
     Route::get('/sellers/{user}', [SellerController::class, 'show']);
     Route::get('/park/public/{vehicleCode}', [ParkVehicleController::class, 'publicHistory']);
+    Route::get('/quotes/{quote}/pdf', [QuoteController::class, 'pdf'])->name('quotes.pdf');
 
     // Pièces détachées (public)
     Route::get('/spare-parts', [SparePartController::class, 'index']);
@@ -96,6 +97,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/quotes', [QuoteController::class, 'index']);
         Route::post('/quotes', [QuoteController::class, 'store']);
         Route::get('/quotes/{quote}', [QuoteController::class, 'show']);
+        Route::get('/quotes/{quote}/pdf-url', [QuoteController::class, 'pdfUrl']);
         Route::put('/quotes/{quote}', [QuoteController::class, 'update']);
         Route::post('/quotes/{quote}/validate', [QuoteController::class, 'validateQuote']);
         Route::post('/quotes/{quote}/payment', [QuoteController::class, 'addPayment']);

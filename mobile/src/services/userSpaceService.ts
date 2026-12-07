@@ -121,6 +121,8 @@ export const userSpaceService = {
     }),
   deleteQuote: (quoteId: number) =>
     httpRequest(`/quotes/${quoteId}`, { method: 'DELETE' }),
+  getQuotePdfUrl: (quoteId: number) =>
+    httpRequest<{ url: string }>(`/quotes/${quoteId}/pdf-url`),
 
   // Travaux
   getWorks: (filters?: { category?: string; park_vehicle_id?: string | number }) =>

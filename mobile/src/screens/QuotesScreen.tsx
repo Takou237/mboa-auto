@@ -17,6 +17,7 @@ import {
   Camera,
   Car,
   CheckCircle2,
+  Download,
   Eye,
   FileText,
   MessageCircle,
@@ -241,10 +242,11 @@ export function QuotesScreen({ navigation, route }: Props) {
           : '-';
     const remaining = Math.max(0, q.total_fcfa - (q.advance_paid_fcfa || 0));
     const lines = (q.items ?? [])
-      .map(
-        (it) =>
-          `• ${it.designation} (x${it.quantity}) : ${formatFcfa((Number(it.quantity) || 0) * (Number(it.unit_price_fcfa) || 0))}`,
-      )
+      .map((it) => {
+        const qty = Number(it.quantity) || 0;
+        const unit = Number(it.unit_price_fcfa) || 0;
+        return `• ${it.designation} (x${qty} × ${formatFcfa(unit)}) : ${formatFcfa(qty * unit)}`;
+      })
       .join('\n');
     const handleStartWorkFromQuote = async (q: Quote) => {
     try {
@@ -273,7 +275,7 @@ export function QuotesScreen({ navigation, route }: Props) {
       `${lang === 'fr' ? 'Client' : 'Client'}: ${clientName}\n` +
       `${lang === 'fr' ? 'Véhicule' : 'Vehicle'}: ${vehicle}\n` +
       `---\n${lines}\n---\n` +
-      `Total: ${formatFcfa(q.total_fcfa)}` +
+      `*Total: ${formatFcfa(q.total_fcfa)}*` +
       (q.advance_paid_fcfa > 0
         ? `\n${t.quotes.advance}: ${formatFcfa(q.advance_paid_fcfa)} | ${t.quotes.remaining}: ${formatFcfa(remaining)}`
         : '')
@@ -287,6 +289,22 @@ export function QuotesScreen({ navigation, route }: Props) {
   const handleShareQuoteWhatsApp = (q: Quote) => {
     const text = formatQuoteShareText(q);
     Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`).catch(() => {});
+  };
+
+  const handleDownloadPdf = async (q: Quote) => {
+    try {
+      const { url } = await userSpaceService.getQuotePdfUrl(q.id);
+      await Linking.openURL(url);
+    } catch (err) {
+      appAlert(
+        t.common.error,
+        err instanceof Error
+          ? err.message
+          : lang === 'fr'
+            ? 'Impossible de télécharger le PDF.'
+            : 'Unable to download PDF.',
+      );
+    }
   };
 
   const draftTotal = items.reduce(
@@ -508,6 +526,13 @@ export function QuotesScreen({ navigation, route }: Props) {
                 <View style={styles.rowBetween}>
                   <Text style={styles.total}>{formatFcfa(item.total_fcfa)}</Text>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      style={styles.previewBtn}
+                      onPress={() => handleDownloadPdf(item)}
+                    >
+                      <Download size={14} color={colors.orange} />
+                      <Text style={[styles.previewBtnText, { color: colors.orange }]}>PDF</Text>
+                    </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.previewBtn}
                       onPress={() => setPreviewQuote(item)}
@@ -1180,7 +1205,7 @@ export function QuotesScreen({ navigation, route }: Props) {
 
                   <View style={styles.previewTotalsBox}>
                     <View style={styles.rowBetween}>
-                      <Text style={styles.meta}>Total</Text>
+                      <Text style={[styles.total, { fontSize: 15 }]}>Total</Text>
                       <Text style={styles.total}>{formatFcfa(previewQuote.total_fcfa)}</Text>
                     </View>
                     {previewQuote.advance_paid_fcfa > 0 && (
@@ -1209,6 +1234,13 @@ export function QuotesScreen({ navigation, route }: Props) {
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6 }]}
+                      onPress={() => handleDownloadPdf(previewQuote)}
+                    >
+                      <Download size={16} color={colors.white} />
+                      <Text style={styles.validateText}>PDF</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.saveBtn, { flex: 1, marginTop: 0, flexDirection: 'row', gap: 6, backgroundColor: colors.purple }]}
                       onPress={() => handleShareQuoteNative(previewQuote)}
                     >
                       <Share2 size={16} color={colors.white} />
