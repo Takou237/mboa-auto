@@ -113,4 +113,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(UserNotification::class);
     }
+
+    public function garages(): HasMany
+    {
+        return $this->hasMany(Garage::class);
+    }
 }

@@ -28,6 +28,7 @@ import { ExpensesSection } from '../components/user-space/ExpensesSection';
 import { InquiriesSection } from '../components/user-space/InquiriesSection';
 import { ListingsSection } from '../components/user-space/ListingsSection';
 import { MessagesSection } from '../components/user-space/MessagesSection';
+import { MyGaragesSection } from '../components/user-space/MyGaragesSection';
 import { NotificationsSection } from '../components/user-space/NotificationsSection';
 import { OverviewSection } from '../components/user-space/OverviewSection';
 import { ParkSection } from '../components/user-space/ParkSection';
@@ -39,7 +40,7 @@ import { SettingsSection } from '../components/user-space/SettingsSection';
 import { WorksSection } from '../components/user-space/WorksSection';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
-import type { Inquiry, ParkVehicle, SavedSearch, Vehicle } from '../types';
+import type { Garage, Inquiry, ParkVehicle, SavedSearch, Vehicle } from '../types';
 
 export function AccountPage() {
   const { user, setUser, token, meta, lang, unreadNotificationsCount, unreadMessagesCount, logout } = useApp();
@@ -53,6 +54,13 @@ export function AccountPage() {
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
   const [appointments, setAppointments] = useState<DirectSaleAppointment[]>([]);
+  const [myGarages, setMyGarages] = useState<Garage[]>([]);
+
+  const loadMyGarages = () => {
+    apiRequest<{ garages: Garage[] }>('/my-garages')
+      .then((r) => setMyGarages(r.garages || []))
+      .catch(() => {});
+  };
 
   useEffect(() => {
     if (!token) return;
@@ -62,6 +70,7 @@ export function AccountPage() {
     apiRequest<{ inquiries: Inquiry[] }>('/my-inquiries').then((r) => setInquiries(r.inquiries)).catch(() => {});
     apiRequest<{ vehicles: ParkVehicle[] }>('/park/vehicles').then((r) => setParkVehicles(r.vehicles || [])).catch(() => {});
     apiRequest<{ appointments: DirectSaleAppointment[] }>('/appointments').then((r) => setAppointments(r.appointments || [])).catch(() => {});
+    loadMyGarages();
   }, [token]);
 
   if (!token || !user) {
@@ -149,6 +158,9 @@ export function AccountPage() {
       title: 'Mon Profil',
       items: [
         { id: 'park', label: 'Mes véhicules', icon: CarFront },
+        ...(myGarages.length > 0 || activeTab === 'my-garages'
+          ? [{ id: 'my-garages', label: 'Mes garages', icon: Wrench, badge: myGarages.length || undefined }]
+          : []),
         { id: 'profile', label: 'Paramètres', icon: Settings },
         { id: 'notifications', label: 'Communication', icon: Megaphone, badge: unreadNotificationsCount },
       ],
@@ -354,6 +366,13 @@ export function AccountPage() {
             />
           )}
           {activeTab === 'park' && <ParkSection clientCode={user.client_code} />}
+          {activeTab === 'my-garages' && (
+            <MyGaragesSection
+              garages={myGarages}
+              onRefresh={loadMyGarages}
+              onOpenQuotes={() => setSearchParams({ tab: 'quotes' })}
+            />
+          )}
           {activeTab === 'quotes' && <QuotesSection />}
           {activeTab === 'works' && <WorksSection />}
           {activeTab === 'expenses' && <ExpensesSection />}

@@ -3,90 +3,324 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Garage;
 use App\Models\GarageAppointment;
+use App\Models\ParkVehicle;
+use App\Models\Quote;
+use App\Models\QuoteItem;
+use App\Models\SparePart;
 use App\Models\User;
 use App\Models\UserNotification;
+use App\Models\Vehicle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class GarageController extends Controller
 {
+    private function formatGarage(Garage $garage): array
+    {
+        return [
+            'id' => $garage->id,
+            'user_id' => $garage->user_id,
+            'name' => $garage->name,
+            'company_name' => $garage->name,
+            'city' => $garage->city,
+            'address' => $garage->address,
+            'garage_address' => $garage->address,
+            'phone' => $garage->phone,
+            'whatsapp_number' => $garage->whatsapp_number,
+            'description' => $garage->description,
+            'garage_description' => $garage->description,
+            'specialties' => $garage->specialties ?? [],
+            'garage_specialties' => $garage->specialties ?? [],
+            'photo_path' => $garage->photo_path,
+            'garage_photo_path' => $garage->photo_path,
+            'opening_hours' => $garage->opening_hours,
+            'is_verified' => (bool) ($garage->is_verified || $garage->user?->is_verified),
+            'is_garage' => true,
+            'owner' => $garage->user ? [
+                'id' => $garage->user->id,
+                'name' => $garage->user->name,
+                'client_code' => $garage->user->client_code,
+            ] : null,
+            'created_at' => $garage->created_at?->toISOString(),
+        ];
+    }
+
     public function index(Request $request): JsonResponse
     {
-        $query = User::query()
-            ->where('is_garage', true)
-            ->select([
-                'id',
-                'name',
-                'company_name',
-                'city',
-                'phone',
-                'whatsapp_number',
-                'is_verified',
-                'is_garage',
-                'garage_specialties',
-                'garage_address',
-                'garage_description',
-                'garage_photo_path',
-            ]);
+        $driver = DB::connection()->getDriverName();
+        $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
+
+        $query = Garage::query()->with(['user:id,name,client_code,is_verified']);
 
         if ($request->filled('city')) {
-            $query->where('city', $request->string('city'));
+            $query->where('city', $likeOp, $request->string('city')->toString());
         }
 
         if ($request->filled('q')) {
-            $term = '%' . mb_strtolower($request->string('q')->trim()->toString()) . '%';
-            $query->where(function ($q) use ($term) {
-                $q->whereRaw('LOWER(COALESCE(company_name, name)) LIKE ?', [$term])
-                    ->orWhereRaw('LOWER(COALESCE(garage_address, "")) LIKE ?', [$term])
-                    ->orWhereRaw('LOWER(COALESCE(garage_description, "")) LIKE ?', [$term]);
+            $term = '%' . $request->string('q')->trim()->toString() . '%';
+            $query->where(function ($q) use ($term, $likeOp) {
+                $q->where('name', $likeOp, $term)
+                    ->orWhere('address', $likeOp, $term)
+                    ->orWhere('description', $likeOp, $term)
+                    ->orWhere('city', $likeOp, $term);
             });
         }
 
-        $garages = $query->orderByDesc('is_verified')->orderBy('company_name')->get();
+        $garages = $query->orderByDesc('is_verified')->orderBy('name')->get();
 
         if ($request->filled('specialty')) {
             $spec = $request->string('specialty')->toString();
-            $garages = $garages->filter(function ($g) use ($spec) {
-                return in_array($spec, $g->garage_specialties ?? [], true);
+            $garages = $garages->filter(function (Garage $g) use ($spec) {
+                return in_array($spec, $g->specialties ?? [], true);
             })->values();
         }
 
-        return response()->json(['garages' => $garages]);
+        return response()->json([
+            'garages' => $garages->map(fn (Garage $g) => $this->formatGarage($g))->values(),
+        ]);
     }
 
-    public function show(User $user): JsonResponse
+    public function show(int $id): JsonResponse
     {
-        if (! $user->is_garage) {
+        $garage = Garage::with(['user:id,name,client_code,is_verified'])->find($id);
+
+        if (! $garage) {
+            // Fallback compatibilité si un ancien lien utilisait user_id
+            $garage = Garage::with(['user:id,name,client_code,is_verified'])->where('user_id', $id)->first();
+        }
+
+        if (! $garage) {
             return response()->json(['message' => 'Garage introuvable'], 404);
         }
 
-        $garage = [
-            'id' => $user->id,
-            'name' => $user->name,
-            'company_name' => $user->company_name,
-            'city' => $user->city,
-            'phone' => $user->phone,
-            'whatsapp_number' => $user->whatsapp_number,
-            'is_verified' => (bool) $user->is_verified,
-            'is_garage' => (bool) $user->is_garage,
-            'garage_specialties' => $user->garage_specialties ?? [],
-            'garage_address' => $user->garage_address,
-            'garage_description' => $user->garage_description,
-            'garage_photo_path' => $user->garage_photo_path,
-            'created_at' => $user->created_at?->toISOString(),
-        ];
-
-        $vehiclesCount = \App\Models\Vehicle::where('user_id', $user->id)->where('status', 'active')->count();
-        $partsCount = \App\Models\SparePart::where('user_id', $user->id)->where('status', 'active')->count();
+        $ownerId = $garage->user_id;
+        $vehiclesCount = Vehicle::where('user_id', $ownerId)->where('status', 'active')->count();
+        $partsCount = SparePart::where('user_id', $ownerId)->where('status', 'active')->count();
+        $quotesCount = Quote::where('author_id', $ownerId)->count();
+        $appointmentsCount = GarageAppointment::where('garage_id', $ownerId)->count();
 
         return response()->json([
-            'garage' => $garage,
+            'garage' => $this->formatGarage($garage),
             'stats' => [
                 'vehicles_count' => $vehiclesCount,
                 'spare_parts_count' => $partsCount,
+                'quotes_count' => $quotesCount,
+                'appointments_count' => $appointmentsCount,
             ],
         ]);
+    }
+
+    public function myGarages(Request $request): JsonResponse
+    {
+        $garages = Garage::query()
+            ->where('user_id', $request->user()->id)
+            ->with(['user:id,name,client_code,is_verified'])
+            ->latest()
+            ->get();
+
+        return response()->json([
+            'garages' => $garages->map(fn (Garage $g) => $this->formatGarage($g))->values(),
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $specialtiesInput = $request->input('specialties');
+        if (is_string($specialtiesInput)) {
+            $decoded = json_decode($specialtiesInput, true);
+            $request->merge(['specialties' => is_array($decoded) ? $decoded : []]);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'city' => ['required', 'string', 'max:80'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'whatsapp_number' => ['nullable', 'string', 'max:40'],
+            'description' => ['nullable', 'string', 'max:3000'],
+            'specialties' => ['nullable', 'array'],
+            'specialties.*' => ['string', 'max:60'],
+            'opening_hours' => ['nullable', 'string', 'max:150'],
+            'photo' => ['nullable', 'image', 'max:5120'],
+            'photo_path' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $photoPath = $validated['photo_path'] ?? null;
+        if ($request->hasFile('photo')) {
+            $stored = $request->file('photo')->store('garages', 'public');
+            $photoPath = Storage::url($stored);
+        }
+
+        $user = $request->user();
+
+        $garage = Garage::create([
+            'user_id' => $user->id,
+            'name' => $validated['name'],
+            'city' => $validated['city'],
+            'address' => $validated['address'] ?? null,
+            'phone' => $validated['phone'] ?? $user->phone,
+            'whatsapp_number' => $validated['whatsapp_number'] ?? $user->whatsapp_number,
+            'description' => $validated['description'] ?? null,
+            'specialties' => $validated['specialties'] ?? [],
+            'opening_hours' => $validated['opening_hours'] ?? 'Lun - Sam : 08h00 - 18h00',
+            'photo_path' => $photoPath,
+            'is_verified' => (bool) $user->is_verified,
+        ]);
+
+        if (! $user->is_garage) {
+            $user->update(['is_garage' => true]);
+        }
+
+        $garage->load(['user:id,name,client_code,is_verified']);
+
+        return response()->json(['garage' => $this->formatGarage($garage)], 201);
+    }
+
+    public function update(Request $request, Garage $garage): JsonResponse
+    {
+        if ($garage->user_id !== $request->user()->id && ! $request->user()->is_admin) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
+        }
+
+        $specialtiesInput = $request->input('specialties');
+        if (is_string($specialtiesInput)) {
+            $decoded = json_decode($specialtiesInput, true);
+            $request->merge(['specialties' => is_array($decoded) ? $decoded : []]);
+        }
+
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:150'],
+            'city' => ['sometimes', 'required', 'string', 'max:80'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'whatsapp_number' => ['nullable', 'string', 'max:40'],
+            'description' => ['nullable', 'string', 'max:3000'],
+            'specialties' => ['nullable', 'array'],
+            'specialties.*' => ['string', 'max:60'],
+            'opening_hours' => ['nullable', 'string', 'max:150'],
+            'photo' => ['nullable', 'image', 'max:5120'],
+            'photo_path' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $photoPath = array_key_exists('photo_path', $validated) ? $validated['photo_path'] : $garage->photo_path;
+        if ($request->hasFile('photo')) {
+            $stored = $request->file('photo')->store('garages', 'public');
+            $photoPath = Storage::url($stored);
+        }
+
+        $garage->update([
+            'name' => $validated['name'] ?? $garage->name,
+            'city' => $validated['city'] ?? $garage->city,
+            'address' => array_key_exists('address', $validated) ? $validated['address'] : $garage->address,
+            'phone' => array_key_exists('phone', $validated) ? $validated['phone'] : $garage->phone,
+            'whatsapp_number' => array_key_exists('whatsapp_number', $validated) ? $validated['whatsapp_number'] : $garage->whatsapp_number,
+            'description' => array_key_exists('description', $validated) ? $validated['description'] : $garage->description,
+            'specialties' => array_key_exists('specialties', $validated) ? ($validated['specialties'] ?? []) : $garage->specialties,
+            'opening_hours' => array_key_exists('opening_hours', $validated) ? $validated['opening_hours'] : $garage->opening_hours,
+            'photo_path' => $photoPath,
+        ]);
+
+        $garage->load(['user:id,name,client_code,is_verified']);
+
+        return response()->json(['garage' => $this->formatGarage($garage)]);
+    }
+
+    public function destroy(Request $request, Garage $garage): JsonResponse
+    {
+        if ($garage->user_id !== $request->user()->id && ! $request->user()->is_admin) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
+        }
+
+        $ownerId = $garage->user_id;
+        $garage->delete();
+
+        $remaining = Garage::where('user_id', $ownerId)->count();
+        if ($remaining === 0) {
+            User::where('id', $ownerId)->update(['is_garage' => false]);
+        }
+
+        return response()->json(['message' => 'Garage supprimé.']);
+    }
+
+    public function requestQuote(Request $request, int $garageId): JsonResponse
+    {
+        $garage = Garage::find($garageId);
+        if (! $garage) {
+            return response()->json(['message' => 'Garage introuvable.'], 404);
+        }
+
+        $validated = $request->validate([
+            'park_vehicle_id' => ['nullable', 'exists:park_vehicles,id'],
+            'standalone_vehicle_label' => ['nullable', 'string', 'max:180'],
+            'work_category' => ['required', 'string', 'max:50'],
+            'title' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:3000'],
+        ]);
+
+        $client = $request->user();
+        $parkVehicle = ! empty($validated['park_vehicle_id'])
+            ? ParkVehicle::where('id', $validated['park_vehicle_id'])->where('user_id', $client->id)->first()
+            : null;
+
+        $quote = DB::transaction(function () use ($garage, $client, $parkVehicle, $validated) {
+            $vehicleLabel = $parkVehicle
+                ? trim($parkVehicle->brand_name . ' ' . $parkVehicle->model_name . ($parkVehicle->plate_number ? ' (' . $parkVehicle->plate_number . ')' : ''))
+                : ($validated['standalone_vehicle_label'] ?? 'Véhicule client');
+
+            $notes = trim(
+                "Demande de devis envoyée au garage : {$garage->name} ({$garage->city})\n" .
+                (! empty($validated['description']) ? $validated['description'] : '')
+            );
+
+            $quote = Quote::create([
+                'author_id' => $garage->user_id,
+                'client_id' => $client->id,
+                'park_vehicle_id' => $parkVehicle?->id,
+                'is_standalone' => $parkVehicle === null,
+                'standalone_client_name' => $client->name,
+                'standalone_client_phone' => $client->phone,
+                'standalone_vehicle_label' => $vehicleLabel,
+                'title' => $validated['title'],
+                'work_category' => $validated['work_category'],
+                'status' => 'draft',
+                'total_fcfa' => 0,
+                'notes' => $notes,
+            ]);
+
+            QuoteItem::create([
+                'quote_id' => $quote->id,
+                'designation' => $validated['title'],
+                'item_type' => 'labor',
+                'work_category' => $validated['work_category'],
+                'quantity' => 1,
+                'unit_price_fcfa' => 0,
+                'total_price_fcfa' => 0,
+                'is_part_replaced' => false,
+            ]);
+
+            UserNotification::create([
+                'user_id' => $garage->user_id,
+                'type' => 'quote_requested',
+                'title' => 'Nouvelle demande de devis — ' . $garage->name,
+                'body' => sprintf(
+                    '%s demande un devis (%s) pour %s.',
+                    $client->name,
+                    $validated['title'],
+                    $vehicleLabel
+                ),
+                'data_json' => ['quote_id' => $quote->id, 'garage_id' => $garage->id],
+            ]);
+
+            return $quote;
+        });
+
+        $quote->load(['items', 'author:id,name,company_name,phone,whatsapp_number', 'client:id,name,phone,client_code', 'parkVehicle']);
+
+        return response()->json(['quote' => $quote], 201);
     }
 
     public function appointments(Request $request): JsonResponse
@@ -111,15 +345,22 @@ class GarageController extends Controller
     public function storeAppointment(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'garage_id' => ['required', 'exists:users,id'],
+            'garage_id' => ['required', 'integer'],
             'park_vehicle_id' => ['nullable', 'exists:park_vehicles,id'],
             'specialty' => ['required', 'string', 'max:60'],
             'preferred_date' => ['required', 'date'],
             'message' => ['nullable', 'string', 'max:1500'],
         ]);
 
+        // Résoudre garage_id (soit un Garage.id, soit directement un User.id)
+        $garageRecord = Garage::find($validated['garage_id']);
+        $targetOwnerId = $garageRecord ? $garageRecord->user_id : $validated['garage_id'];
+        if (! User::where('id', $targetOwnerId)->exists()) {
+            return response()->json(['message' => 'Garage introuvable.'], 404);
+        }
+
         $appointment = GarageAppointment::create([
-            'garage_id' => $validated['garage_id'],
+            'garage_id' => $targetOwnerId,
             'client_id' => $request->user()->id,
             'park_vehicle_id' => $validated['park_vehicle_id'] ?? null,
             'specialty' => $validated['specialty'],
@@ -129,7 +370,7 @@ class GarageController extends Controller
         ]);
 
         UserNotification::create([
-            'user_id' => $validated['garage_id'],
+            'user_id' => $targetOwnerId,
             'type' => 'appointment_requested',
             'title' => 'Nouvelle demande de rendez-vous',
             'body' => sprintf(

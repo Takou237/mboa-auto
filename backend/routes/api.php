@@ -33,7 +33,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/vehicles/{vehicle}', [VehicleController::class, 'show']);
     Route::post('/vehicles/{vehicle}/inquiries', [InquiryController::class, 'store']);
     Route::get('/garages', [GarageController::class, 'index']);
-    Route::get('/garages/{user}', [GarageController::class, 'show']);
+    Route::get('/garages/{id}', [GarageController::class, 'show'])->whereNumber('id');
     Route::get('/sellers/{user}', [SellerController::class, 'show']);
     Route::get('/park/public/{vehicleCode}', [ParkVehicleController::class, 'publicHistory']);
     Route::get('/park/vehicles/{parkVehicle}/qr-print', [ParkVehicleController::class, 'qrPrint'])->name('park.qr-print');
@@ -121,6 +121,14 @@ Route::prefix('v1')->group(function () {
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
 
         Route::get('/advice', [AdviceController::class, 'index']);
+
+        // Gestion des garages (multi-garages par utilisateur) & demandes de devis
+        Route::get('/my-garages', [GarageController::class, 'myGarages']);
+        Route::post('/garages', [GarageController::class, 'store']);
+        Route::post('/garages/{garage}', [GarageController::class, 'update'])->whereNumber('garage');
+        Route::put('/garages/{garage}', [GarageController::class, 'update'])->whereNumber('garage');
+        Route::delete('/garages/{garage}', [GarageController::class, 'destroy'])->whereNumber('garage');
+        Route::post('/garages/{garageId}/quote-request', [GarageController::class, 'requestQuote'])->whereNumber('garageId');
 
         // Rendez-vous garages
         Route::get('/appointments', [GarageController::class, 'appointments']);

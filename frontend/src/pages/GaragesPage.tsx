@@ -1,23 +1,31 @@
-import { Calendar, CheckCircle2, ExternalLink, LocateFixed, MapPin, Navigation, Phone, Search, Wrench } from 'lucide-react';
+import { Calendar, CheckCircle2, ExternalLink, FileText, LocateFixed, MapPin, Navigation, Phone, Plus, Search, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AddGarageModal } from '../components/AddGarageModal';
+import { RequestGarageQuoteModal } from '../components/RequestGarageQuoteModal';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
 import { DARK_INPUT_CLS, getWorkCategoryLabel, WORK_CATEGORIES } from '../lib/userSpace';
-import type { ParkVehicle, User } from '../types';
+import type { Garage, ParkVehicle } from '../types';
 
 export function GaragesPage() {
-  const { token, meta, setAuthModalOpen } = useApp();
-  const [garages, setGarages] = useState<User[]>([]);
+  const { token, meta } = useApp();
+  const navigate = useNavigate();
+
+  const [garages, setGarages] = useState<Garage[]>([]);
   const [city, setCity] = useState('');
   const [specialty, setSpecialty] = useState('');
   const [search, setSearch] = useState('');
-  const [selectedGarage, setSelectedGarage] = useState<User | null>(null);
+  const [selectedGarage, setSelectedGarage] = useState<Garage | null>(null);
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
   const [geoStatus, setGeoStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [loading, setLoading] = useState(true);
 
   const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
-  const [bookingGarage, setBookingGarage] = useState<User | null>(null);
+  const [bookingGarage, setBookingGarage] = useState<Garage | null>(null);
+  const [quoteGarage, setQuoteGarage] = useState<Garage | null>(null);
+  const [addGarageOpen, setAddGarageOpen] = useState(false);
+
   const [rdvForm, setRdvForm] = useState({
     park_vehicle_id: '',
     specialty: 'mecanique',
@@ -26,17 +34,21 @@ export function GaragesPage() {
   });
   const [bookingSuccess, setBookingSuccess] = useState(false);
 
-  useEffect(() => {
+  const fetchGarages = () => {
     setLoading(true);
     const params = new URLSearchParams();
     if (city) params.set('city', city);
     if (specialty) params.set('specialty', specialty);
     if (search.trim()) params.set('q', search.trim());
 
-    apiRequest<{ garages: User[] }>(`/garages?${params.toString()}`)
+    apiRequest<{ garages: Garage[] }>(`/garages?${params.toString()}`)
       .then((res) => setGarages(res.garages))
       .catch(() => {})
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchGarages();
   }, [city, specialty, search]);
 
   useEffect(() => {
@@ -46,16 +58,36 @@ export function GaragesPage() {
       .catch(() => {});
   }, [token]);
 
-  const openBooking = (g: User) => {
+  const requireLogin = () => {
+    navigate('/connexion?redirect=%2Fgarages');
+  };
+
+  const openAddGarage = () => {
     if (!token) {
-      setAuthModalOpen(true);
+      requireLogin();
+      return;
+    }
+    setAddGarageOpen(true);
+  };
+
+  const openQuoteModal = (g: Garage) => {
+    if (!token) {
+      requireLogin();
+      return;
+    }
+    setQuoteGarage(g);
+  };
+
+  const openBooking = (g: Garage) => {
+    if (!token) {
+      requireLogin();
       return;
     }
     setBookingGarage(g);
     setBookingSuccess(false);
     setRdvForm({
       park_vehicle_id: parkVehicles[0]?.id ? String(parkVehicles[0].id) : '',
-      specialty: g.garage_specialties?.[0] || 'mecanique',
+      specialty: g.specialties?.[0] || g.garage_specialties?.[0] || 'mecanique',
       preferred_date: '',
       message: '',
     });
@@ -98,7 +130,7 @@ export function GaragesPage() {
     );
   };
 
-  const handleSelectGarageOnMap = (g: User) => {
+  const handleSelectGarageOnMap = (g: Garage) => {
     setSelectedGarage(g);
     if (!userPos && geoStatus !== 'loading') {
       requestUserLocation();
@@ -106,7 +138,7 @@ export function GaragesPage() {
   };
 
   const selectedDestination = selectedGarage
-    ? `${selectedGarage.garage_address || selectedGarage.company_name || selectedGarage.name}, ${selectedGarage.city}, Cameroun`
+    ? `${selectedGarage.address || selectedGarage.garage_address || selectedGarage.name || selectedGarage.company_name}, ${selectedGarage.city}, Cameroun`
     : null;
 
   const mapQuery = selectedDestination || `garage automobile ${city || 'Cameroun'}`;
@@ -123,10 +155,18 @@ export function GaragesPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-white">Annuaire des Garages & Spécialistes</h1>
           <p className="mt-1 text-sm text-[#9CA3AF]">
-            Cliquez sur un garage pour afficher votre position et le trajet sur la carte, ou prenez rendez-vous.
+            Consultez les fiches garages, demandez un devis ou prenez rendez-vous en ligne.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={openAddGarage}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#D93400]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Ajouter mon garage
+          </button>
           <button
             type="button"
             onClick={() => requestUserLocation()}
@@ -150,7 +190,7 @@ export function GaragesPage() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B2D35] bg-[#1C1D22] px-4 py-2 text-xs font-bold text-gray-200 transition hover:border-gray-500 hover:text-white"
           >
             <ExternalLink className="h-3.5 w-3.5 text-gray-400" />
-            Explorer sur Google Maps ({city || 'Cameroun'})
+            Google Maps ({city || 'Cameroun'})
           </a>
         </div>
       </div>
@@ -161,7 +201,7 @@ export function GaragesPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2B2D35] px-4 py-2.5 text-xs">
             <span className="flex items-center gap-1.5 font-bold text-white">
               <MapPin className="h-4 w-4 text-[#FA3C00]" />
-              Trajet vers <span className="text-[#FA3C00]">{selectedGarage.company_name || selectedGarage.name}</span>
+              Trajet vers <span className="text-[#FA3C00]">{selectedGarage.name || selectedGarage.company_name}</span>
               {userPos ? (
                 <span className="text-emerald-400"> (depuis votre position GPS)</span>
               ) : (
@@ -220,7 +260,7 @@ export function GaragesPage() {
       {bookingGarage && (
         <div className="mb-6 rounded-xl border border-[#FA3C00]/50 bg-[#1C1D22] p-5">
           <h2 className="text-base font-extrabold text-white">
-            Prendre rendez-vous chez {bookingGarage.company_name || bookingGarage.name}
+            Prendre rendez-vous chez {bookingGarage.name || bookingGarage.company_name}
           </h2>
           {bookingSuccess ? (
             <div className="mt-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-bold text-emerald-400">
@@ -299,32 +339,41 @@ export function GaragesPage() {
         <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-10 text-center">
           <Wrench className="mx-auto h-10 w-10 text-gray-600" />
           <p className="mt-3 text-sm font-bold text-white">Aucun garage trouvé pour ces critères</p>
-          <p className="mt-1 text-xs text-[#9CA3AF]">
-            Vous êtes garagiste ou mécanicien ? Activez votre profil Garage dans Mon Compte → Mon Profil.
-          </p>
+          <button
+            type="button"
+            onClick={openAddGarage}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Ajouter mon garage
+          </button>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {garages.map((g) => {
+            const displayName = g.name || g.company_name || 'Garage';
+            const displayAddress = g.address || g.garage_address;
+            const displayDescription = g.description || g.garage_description;
+            const displaySpecialties = g.specialties || g.garage_specialties || [];
+            const displayPhoto = g.photo_path || g.garage_photo_path;
             const isSelected = selectedGarage?.id === g.id;
-            const dest = `${g.garage_address || g.company_name || g.name}, ${g.city}, Cameroun`;
+            const dest = `${displayAddress || displayName}, ${g.city}, Cameroun`;
             const dirUrl = userPos
               ? `https://www.google.com/maps/dir/?api=1&origin=${userPos.lat},${userPos.lng}&destination=${encodeURIComponent(dest)}`
               : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
             return (
               <div
                 key={g.id}
-                onClick={() => handleSelectGarageOnMap(g)}
-                className={`flex cursor-pointer flex-col justify-between overflow-hidden rounded-xl border bg-[#1C1D22] transition ${
+                className={`flex flex-col justify-between overflow-hidden rounded-xl border bg-[#1C1D22] transition ${
                   isSelected ? 'border-[#FA3C00] ring-1 ring-[#FA3C00]/40' : 'border-[#2B2D35] hover:border-[#3B3E4A]'
                 }`}
               >
                 <div>
-                  <div className="relative h-40 w-full overflow-hidden bg-[#141519]">
-                    {g.garage_photo_path ? (
+                  <Link to={`/garages/${g.id}`} className="relative block h-40 w-full overflow-hidden bg-[#141519]">
+                    {displayPhoto ? (
                       <img
-                        src={g.garage_photo_path}
-                        alt={g.company_name || g.name}
+                        src={displayPhoto}
+                        alt={displayName}
                         loading="lazy"
                         className="h-full w-full object-cover transition duration-300 hover:scale-105"
                       />
@@ -339,19 +388,23 @@ export function GaragesPage() {
                         <CheckCircle2 className="h-3 w-3" /> Vérifié
                       </span>
                     )}
-                  </div>
+                  </Link>
 
                   <div className="p-5 pb-0">
-                    <h3 className="text-base font-extrabold text-white">{g.company_name || g.name}</h3>
+                    <Link to={`/garages/${g.id}`} className="block text-base font-extrabold text-white hover:text-[#FA3C00]">
+                      {displayName}
+                    </Link>
                     <p className="mt-1 flex items-center gap-1 text-xs text-[#9CA3AF]">
                       <MapPin className="h-3.5 w-3.5 text-gray-400" />
                       {g.city}
-                      {g.garage_address ? ` — ${g.garage_address}` : ''}
+                      {displayAddress ? ` — ${displayAddress}` : ''}
                     </p>
-                    {g.garage_description && <p className="mt-2 text-xs text-gray-300">{g.garage_description}</p>}
-                    {g.garage_specialties && g.garage_specialties.length > 0 && (
+                    {displayDescription && (
+                      <p className="mt-2 line-clamp-2 text-xs text-gray-300">{displayDescription}</p>
+                    )}
+                    {displaySpecialties.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-1.5">
-                        {g.garage_specialties.map((sp) => (
+                        {displaySpecialties.slice(0, 4).map((sp) => (
                           <span key={sp} className="rounded bg-[#25262E] px-2 py-0.5 text-[10px] font-semibold text-gray-300">
                             {getWorkCategoryLabel(sp)}
                           </span>
@@ -361,51 +414,77 @@ export function GaragesPage() {
                   </div>
                 </div>
 
-                <div
-                  className="mx-5 mb-5 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#2B2D35] pt-3"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="flex items-center gap-2">
-                    {g.phone && (
-                      <a href={`tel:${g.phone}`} className="inline-flex items-center gap-1 text-xs font-semibold text-gray-300 hover:text-white">
-                        <Phone className="h-3.5 w-3.5 text-gray-400" />
-                        {g.phone}
+                <div className="mx-5 mb-5 mt-4 space-y-2.5 border-t border-[#2B2D35] pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      {g.phone && (
+                        <a href={`tel:${g.phone}`} className="inline-flex items-center gap-1 text-xs font-semibold text-gray-300 hover:text-white">
+                          <Phone className="h-3.5 w-3.5 text-gray-400" />
+                          {g.phone}
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleSelectGarageOnMap(g)}
+                        className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-gray-200 transition hover:bg-[#2F313B] hover:text-white"
+                      >
+                        <MapPin className="h-3 w-3 text-gray-400" />
+                        Trajet
+                      </button>
+                      <a
+                        href={dirUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-emerald-400 transition hover:bg-[#2F313B]"
+                      >
+                        <Navigation className="h-3 w-3" />
+                        GPS
                       </a>
-                    )}
+                    </div>
+                    <Link
+                      to={`/garages/${g.id}`}
+                      className="text-xs font-bold text-[#FA3C00] hover:underline"
+                    >
+                      Détails →
+                    </Link>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => handleSelectGarageOnMap(g)}
-                      className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-gray-200 transition hover:bg-[#2F313B] hover:text-white"
-                      title="Afficher le trajet sur la carte ci-dessus"
+                      onClick={() => openQuoteModal(g)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FA3C00] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#D93400]"
                     >
-                      <MapPin className="h-3 w-3 text-gray-400" />
-                      Trajet
+                      <FileText className="h-3.5 w-3.5" />
+                      Devis
                     </button>
-                    <a
-                      href={dirUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded bg-[#25262E] px-2 py-1 text-[11px] font-semibold text-emerald-400 transition hover:bg-[#2F313B]"
-                      title="Ouvrir l'itinéraire dans Google Maps"
+                    <button
+                      type="button"
+                      onClick={() => openBooking(g)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#3B3E4A] bg-[#25262E] px-3 py-2 text-xs font-bold text-white transition hover:border-[#FA3C00]"
                     >
-                      <Navigation className="h-3 w-3" />
-                      GPS
-                    </a>
+                      <Calendar className="h-3.5 w-3.5" />
+                      Prendre RDV
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => openBooking(g)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#3B3E4A] bg-[#25262E] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#FA3C00] hover:bg-[#FA3C00] sm:w-auto"
-                  >
-                    <Calendar className="h-3.5 w-3.5" />
-                    Prendre RDV
-                  </button>
                 </div>
               </div>
             );
           })}
         </div>
       )}
+
+      <AddGarageModal
+        open={addGarageOpen}
+        onClose={() => setAddGarageOpen(false)}
+        onSaved={() => fetchGarages()}
+      />
+
+      <RequestGarageQuoteModal
+        garage={quoteGarage}
+        parkVehicles={parkVehicles}
+        onClose={() => setQuoteGarage(null)}
+      />
     </div>
   );
 }

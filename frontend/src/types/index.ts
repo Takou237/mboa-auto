@@ -21,6 +21,32 @@ export interface User {
   created_at?: string;
 }
 
+export interface Garage {
+  id: number;
+  user_id: number;
+  name: string;
+  company_name?: string | null;
+  city: string;
+  address?: string | null;
+  garage_address?: string | null;
+  phone?: string | null;
+  whatsapp_number?: string | null;
+  description?: string | null;
+  garage_description?: string | null;
+  specialties?: string[] | null;
+  garage_specialties?: string[] | null;
+  photo_path?: string | null;
+  garage_photo_path?: string | null;
+  opening_hours?: string | null;
+  is_verified: boolean;
+  owner?: {
+    id: number;
+    name: string;
+    client_code?: string;
+  } | null;
+  created_at?: string;
+}
+
 export interface CarModel {
   id: number;
   brand_id: number;
