@@ -19,7 +19,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CarSilhouetteIcon,
   ExcavatorSilhouetteIcon,
@@ -35,13 +35,12 @@ import type { SparePart, SparePartMeta } from '../types';
 
 export function SparePartsHomePage() {
   const { lang } = useApp();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [meta, setMeta] = useState<SparePartMeta | null>(null);
   const [featured, setFeatured] = useState<SparePart[]>([]);
-  const [parts, setParts] = useState<SparePart[]>([]);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
 
   const [q, setQ] = useState(searchParams.get('q') || '');
   const [vehicleCategory, setVehicleCategory] = useState(searchParams.get('vehicle_category') || '');
@@ -99,16 +98,13 @@ export function SparePartsHomePage() {
     if (minQty) params.set('min_qty', minQty);
     if (verifiedOnly) params.set('verified_only', '1');
     if (sort) params.set('sort', sort);
-    params.set('per_page', '12');
+    params.set('per_page', '1');
 
-    setLoading(true);
-    apiRequest<{ data: SparePart[]; total: number }>(`/spare-parts?${params.toString()}`)
+    apiRequest<{ total: number }>(`/spare-parts?${params.toString()}`)
       .then((res) => {
-        setParts(res.data);
         setTotal(res.total);
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => {});
   }, [
     q,
     vehicleCategory,
@@ -147,7 +143,7 @@ export function SparePartsHomePage() {
       extraFilterCount > 0,
   );
 
-  const applyFiltersToUrl = (overrides: Record<string, string> = {}) => {
+  const buildFilterSearchParams = (overrides: Record<string, string> = {}) => {
     const next = new URLSearchParams();
     const state: Record<string, string> = {
       q: q.trim(),
@@ -169,7 +165,11 @@ export function SparePartsHomePage() {
     Object.entries(state).forEach(([k, v]) => {
       if (v) next.set(k, v);
     });
-    setSearchParams(next);
+    return next;
+  };
+
+  const applyFiltersToUrl = (overrides: Record<string, string> = {}) => {
+    setSearchParams(buildFilterSearchParams(overrides));
   };
 
   const handleReset = () => {
@@ -218,16 +218,16 @@ export function SparePartsHomePage() {
   ];
 
   const selectCategory = (nextPartType: string, nextCond = '') => {
-    setPartType(nextPartType);
-    if (nextCond) setCondition(nextCond);
-    applyFiltersToUrl({ part_type: nextPartType, ...(nextCond ? { condition: nextCond } : {}) });
-    document.getElementById('spare-parts-catalog')?.scrollIntoView({ behavior: 'smooth' });
+    const params = buildFilterSearchParams({
+      part_type: nextPartType,
+      ...(nextCond ? { condition: nextCond } : {}),
+    });
+    navigate(`/pieces-detachees/recherche?${params.toString()}`);
   };
 
   const selectManufacturer = (mfg: string) => {
-    setManufacturer(mfg);
-    applyFiltersToUrl({ manufacturer: mfg });
-    document.getElementById('spare-parts-catalog')?.scrollIntoView({ behavior: 'smooth' });
+    const params = buildFilterSearchParams({ manufacturer: mfg });
+    navigate(`/pieces-detachees/recherche?${params.toString()}`);
   };
 
   const partCategories = [
@@ -390,8 +390,7 @@ export function SparePartsHomePage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              applyFiltersToUrl();
-              document.getElementById('spare-parts-catalog')?.scrollIntoView({ behavior: 'smooth' });
+              navigate(`/pieces-detachees/recherche?${buildFilterSearchParams().toString()}`);
             }}
             className="flex-1 p-5 sm:p-6"
           >
@@ -790,55 +789,6 @@ export function SparePartsHomePage() {
             </div>
           </section>
         )}
-
-        {/* Catalogue filtré / toutes les pièces */}
-        <section id="spare-parts-catalog" className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-bold text-white">
-              {hasActiveFilters
-                ? `${total} ${lang === 'fr' ? 'pièce(s) trouvée(s)' : 'part(s) found'}`
-                : lang === 'fr'
-                  ? 'Toutes les pièces détachées'
-                  : 'All spare parts'}
-            </h2>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleReset}
-                className="text-xs font-semibold text-[#FA3C00] hover:underline"
-              >
-                {lang === 'fr' ? 'Voir toutes les pièces' : 'Show all parts'}
-              </button>
-            )}
-          </div>
-
-          {loading ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[1, 2, 3, 4].map((n) => (
-                <div key={n} className="h-64 animate-pulse rounded-xl bg-[#131418]" />
-              ))}
-            </div>
-          ) : parts.length === 0 ? (
-            <div className="rounded-xl border border-[#2B2D35] bg-[#131418] p-10 text-center">
-              <p className="text-sm font-bold text-white">
-                {lang === 'fr' ? 'Aucune pièce ne correspond à votre recherche.' : 'No spare parts match your search.'}
-              </p>
-              <button
-                type="button"
-                onClick={handleReset}
-                className="mt-3 rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white"
-              >
-                {lang === 'fr' ? 'Réinitialiser les filtres' : 'Reset filters'}
-              </button>
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {parts.map((part) => (
-                <SparePartCard key={part.id} part={part} lang={lang} />
-              ))}
-            </div>
-          )}
-        </section>
 
         {/* Fabricants de pièces avec compteur */}
         {meta && (
