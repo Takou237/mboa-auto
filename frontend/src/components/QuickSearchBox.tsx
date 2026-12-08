@@ -144,7 +144,8 @@ export function QuickSearchBox() {
     const params = buildParams();
     if (vehicleType === 'spare_parts') {
       params.delete('vehicle_type');
-      navigate(`/pieces-detachees?${params.toString()}`);
+      const qs = params.toString();
+      navigate(qs ? `/pieces-detachees/recherche?${qs}` : '/pieces-detachees/recherche');
       return;
     }
     navigate(`/recherche?${params.toString()}`);
