@@ -635,7 +635,7 @@ export function HomePage() {
                         {part.manufacturer || part.part_type} · {part.city}
                       </p>
                     </div>
-                    <p className="mt-2.5 text-base font-black text-[#FA3C00]">
+                    <p className="mt-2.5 text-base font-black text-white">
                       {formatFcfa(part.price_fcfa)}
                     </p>
                   </div>

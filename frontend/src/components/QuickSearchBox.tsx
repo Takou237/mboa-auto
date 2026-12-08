@@ -83,7 +83,7 @@ export function QuickSearchBox() {
     params.set('vehicle_type', vehicleType);
     if (vehicleType === 'spare_parts') {
       if (partQuery.trim()) params.set('q', partQuery.trim());
-      if (partCategory) params.set('category', partCategory);
+      if (partCategory) params.set('part_type', partCategory);
       if (partVehicleCat) params.set('vehicle_category', partVehicleCat);
       if (partBrand) params.set('compatible_brand', partBrand);
       if (partCondition) params.set('condition', partCondition);
@@ -444,14 +444,18 @@ export function QuickSearchBox() {
                 </label>
                 <select value={partCategory} onChange={(e) => setPartCategory(e.target.value)} className={selectClass}>
                   <option value="">{lang === 'fr' ? 'Toutes' : 'All'}</option>
-                  <option value="Moteur & Transmission">{lang === 'fr' ? 'Moteur & Transmission' : 'Engine & Transmission'}</option>
-                  <option value="Freinage">Freinage</option>
-                  <option value="Suspension & Direction">Suspension & Direction</option>
-                  <option value="Carrosserie & Vitrage">Carrosserie & Vitrage</option>
-                  <option value="Électrique & Éclairage">Électrique & Éclairage</option>
-                  <option value="Filtration & Vidange">Filtration & Vidange</option>
-                  <option value="Pneus & Jantes">Pneus & Jantes</option>
-                  <option value="Intérieur & Accessoires">Intérieur & Accessoires</option>
+                  <option value="moteur">{lang === 'fr' ? 'Moteur & Allumage' : 'Engine & Ignition'}</option>
+                  <option value="freinage">{lang === 'fr' ? 'Freinage' : 'Braking'}</option>
+                  <option value="suspension">{lang === 'fr' ? 'Suspension & Direction' : 'Suspension & Steering'}</option>
+                  <option value="carrosserie">{lang === 'fr' ? 'Carrosserie' : 'Bodywork'}</option>
+                  <option value="electricite">{lang === 'fr' ? 'Électricité & Batterie' : 'Electrical & Battery'}</option>
+                  <option value="filtration">{lang === 'fr' ? 'Filtration & Entretien' : 'Filtration & Service'}</option>
+                  <option value="pneumatiques">{lang === 'fr' ? 'Pneumatiques & Jantes' : 'Tires & Rims'}</option>
+                  <option value="transmission">{lang === 'fr' ? 'Transmission & Embrayage' : 'Transmission & Clutch'}</option>
+                  <option value="refroidissement">{lang === 'fr' ? 'Refroidissement & Clim' : 'Cooling & A/C'}</option>
+                  <option value="echappement">{lang === 'fr' ? 'Échappement' : 'Exhaust'}</option>
+                  <option value="eclairage">{lang === 'fr' ? 'Éclairage & Optiques' : 'Lighting'}</option>
+                  <option value="interieur">{lang === 'fr' ? 'Habitacle & Intérieur' : 'Interior'}</option>
                 </select>
               </div>
               <div>
