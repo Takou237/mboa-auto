@@ -10,6 +10,7 @@ import {
   Megaphone,
   Menu,
   MessageSquare,
+  PlusCircle,
   Search,
   Settings,
   SlidersHorizontal,
@@ -95,26 +96,42 @@ export function Header() {
               {siteName}<span className="text-[#FA3C00]">{siteSuffix}</span>
             </span>
           </Link>
-          <span className="hidden whitespace-pre-line text-xs leading-tight text-gray-300 sm:inline-block">
+          <span className="hidden whitespace-pre-line text-xs leading-tight text-gray-300 xl:inline-block">
             {tagline}
           </span>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <Link
+            to="/pieces-detachees"
+            className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-[#2B2D35] hover:text-white lg:flex"
+          >
+            <Cog className="h-4 w-4 text-[#FA3C00]" />
+            <span>{lang === 'fr' ? 'Pièces détachées' : 'Spare parts'}</span>
+          </Link>
+
           <Link
             to="/garages"
-            className="hidden items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-[#2B2D35] hover:text-white md:flex"
+            className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-[#2B2D35] hover:text-white lg:flex"
           >
             <Wrench className="h-4 w-4 text-[#FA3C00]" />
             <span>Garages</span>
           </Link>
 
           <Link
-            to="/pieces-detachees"
-            className="hidden items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-[#2B2D35] hover:text-white md:flex"
+            to="/compte?tab=park"
+            className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-[#2B2D35] hover:text-white lg:flex"
           >
-            <Cog className="h-4 w-4 text-[#FA3C00]" />
-            <span>{lang === 'fr' ? 'Pièces détachées' : 'Spare parts'}</span>
+            <CarFront className="h-4 w-4 text-[#FA3C00]" />
+            <span>{lang === 'fr' ? 'Mon Park' : 'My Park'}</span>
+          </Link>
+
+          <Link
+            to="/vendre"
+            className="hidden items-center gap-1.5 rounded-lg bg-[#FA3C00] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#D93400] lg:flex"
+          >
+            <PlusCircle className="h-3.5 w-3.5" />
+            <span>{lang === 'fr' ? 'Déposer une annonce' : 'Post listing'}</span>
           </Link>
 
           <Link
@@ -219,7 +236,7 @@ export function Header() {
             type="button"
             onClick={() => setMobileMenuOpen((o) => !o)}
             aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-            className="rounded-md p-2 text-gray-200 transition hover:bg-[#2B2D35] hover:text-white md:hidden"
+            className="rounded-md p-2 text-gray-200 transition hover:bg-[#2B2D35] hover:text-white lg:hidden"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -228,8 +245,40 @@ export function Header() {
 
       {/* Menu mobile déroulant */}
       {mobileMenuOpen && (
-        <nav className="border-t border-[#2B2D35] bg-[#141519] px-4 py-3 md:hidden">
+        <nav className="border-t border-[#2B2D35] bg-[#141519] px-4 py-3 lg:hidden">
           <div className="grid gap-1.5">
+            <Link
+              to="/pieces-detachees"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-200 hover:bg-[#1C1D22] hover:text-white"
+            >
+              <Cog className="h-4 w-4 text-[#FA3C00]" />
+              <span>{lang === 'fr' ? 'Pièces détachées' : 'Spare parts'}</span>
+            </Link>
+            <Link
+              to="/garages"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-200 hover:bg-[#1C1D22] hover:text-white"
+            >
+              <Wrench className="h-4 w-4 text-[#FA3C00]" />
+              <span>Garages</span>
+            </Link>
+            <Link
+              to="/compte?tab=park"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-200 hover:bg-[#1C1D22] hover:text-white"
+            >
+              <CarFront className="h-4 w-4 text-[#FA3C00]" />
+              <span>{lang === 'fr' ? 'Mon Park' : 'My Park'}</span>
+            </Link>
+            <Link
+              to="/vendre"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 rounded-lg bg-[#FA3C00] px-3 py-2.5 text-sm font-bold text-white hover:bg-[#D93400]"
+            >
+              <PlusCircle className="h-4 w-4" />
+              <span>{lang === 'fr' ? 'Déposer une annonce' : 'Post listing'}</span>
+            </Link>
             <Link
               to="/recherche"
               onClick={() => setMobileMenuOpen(false)}
@@ -245,22 +294,6 @@ export function Header() {
             >
               <SlidersHorizontal className="h-4 w-4 text-[#FA3C00]" />
               <span>{lang === 'fr' ? 'Recherche détaillée' : 'Detailed search'}</span>
-            </Link>
-            <Link
-              to="/garages"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-200 hover:bg-[#1C1D22] hover:text-white"
-            >
-              <Wrench className="h-4 w-4 text-[#FA3C00]" />
-              <span>Garages</span>
-            </Link>
-            <Link
-              to="/pieces-detachees"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-200 hover:bg-[#1C1D22] hover:text-white"
-            >
-              <Cog className="h-4 w-4 text-[#FA3C00]" />
-              <span>{lang === 'fr' ? 'Pièces détachées' : 'Spare parts'}</span>
             </Link>
             <Link
               to={user ? '/compte?tab=overview' : '/connexion'}

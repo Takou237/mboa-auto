@@ -147,13 +147,10 @@ export function AdminSiteBuilderSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="flex items-center gap-2 text-xl font-extrabold text-white">
-          <Sparkles className="h-5 w-5 text-[#FA3C00]" />
-          Constructeur Dynamique du Site (CMS)
+        <h2 className="flex items-center gap-2 text-lg font-extrabold text-white sm:text-xl">
+          <Sparkles className="h-5 w-5 shrink-0 text-[#FA3C00]" />
+          <span>Constructeur Dynamique du Site (CMS)</span>
         </h2>
-        <p className="text-xs text-gray-400">
-          Modifiez en direct les textes, l’image Hero, les sections visibles, le footer et les cartes de la page d’accueil sans toucher au code.
-        </p>
       </div>
 
       {feedback && (
@@ -168,7 +165,7 @@ export function AdminSiteBuilderSection() {
           const rows = settings.filter((s) => s.group === grp.key);
           if (rows.length === 0) return null;
           return (
-            <div key={grp.key} className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
+            <div key={grp.key} className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 sm:p-5">
               <h3 className="mb-4 text-sm font-bold text-white">{grp.title}</h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 {rows.map((row) => (
@@ -193,17 +190,17 @@ export function AdminSiteBuilderSection() {
                       />
                     ) : row.type === 'image' ? (
                       <div className="space-y-2">
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                           <input
                             type="text"
                             value={String(values[row.key] ?? '')}
                             onChange={(e) => setValues((v) => ({ ...v, [row.key]: e.target.value }))}
                             placeholder="https://..."
-                            className="min-w-[220px] flex-1 rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none"
+                            className="w-full rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none sm:min-w-[220px] sm:flex-1"
                           />
-                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs font-semibold text-gray-200 hover:border-[#FA3C00]">
-                            <Upload className="h-3.5 w-3.5 text-[#FA3C00]" />
-                            <span>{heroFile ? heroFile.name : 'Importer image'}</span>
+                          <label className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs font-semibold text-gray-200 hover:border-[#FA3C00] sm:w-auto">
+                            <Upload className="h-3.5 w-3.5 shrink-0 text-[#FA3C00]" />
+                            <span className="max-w-[200px] truncate">{heroFile ? heroFile.name : 'Importer image'}</span>
                             <input
                               type="file"
                               accept="image/*"
@@ -239,7 +236,7 @@ export function AdminSiteBuilderSection() {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#FA3C00] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#e03600] disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#FA3C00] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#e03600] disabled:opacity-50 sm:w-auto"
           >
             <Save className="h-4 w-4" />
             {saving ? 'Enregistrement...' : 'Publier les modifications du site'}
@@ -248,13 +245,13 @@ export function AdminSiteBuilderSection() {
       </form>
 
       {/* Gestion des cartes d'accueil */}
-      <div className="space-y-4 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
+      <div className="space-y-4 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 sm:p-5">
         <div className="flex items-center gap-2">
-          <LayoutTemplate className="h-4 w-4 text-[#FA3C00]" />
+          <LayoutTemplate className="h-4 w-4 shrink-0 text-[#FA3C00]" />
           <h3 className="text-sm font-bold text-white">Cartes & Carrousels de la Page d’Accueil ({cards.length})</h3>
         </div>
 
-        <form onSubmit={addHomeCard} className="grid gap-3 rounded-lg border border-[#2B2D35] bg-[#121316] p-4 sm:grid-cols-3">
+        <form onSubmit={addHomeCard} className="grid grid-cols-1 gap-3 rounded-lg border border-[#2B2D35] bg-[#121316] p-3.5 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
           <select
             value={newCard.section}
             onChange={(e) => setNewCard((c) => ({ ...c, section: e.target.value as HomeCard['section'] }))}
@@ -302,8 +299,8 @@ export function AdminSiteBuilderSection() {
             placeholder="URL image (optionnel)"
             className="rounded-lg border border-[#2B2D35] bg-[#1C1D22] px-3 py-2 text-xs text-white"
           />
-          <div className="sm:col-span-3">
-            <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#6D28D9] px-4 py-2 text-xs font-bold text-white">
+          <div className="sm:col-span-2 lg:col-span-3">
+            <button type="submit" className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#6D28D9] px-4 py-2 text-xs font-bold text-white sm:w-auto">
               <Plus className="h-3.5 w-3.5" /> Ajouter cette carte à l’accueil
             </button>
           </div>

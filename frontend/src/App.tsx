@@ -18,6 +18,8 @@ const SparePartsHomePage = lazy(() => import('./pages/SparePartsHomePage').then(
 const SparePartSellPage = lazy(() => import('./pages/SparePartSellPage').then((m) => ({ default: m.SparePartSellPage })));
 const SparePartDetailPage = lazy(() => import('./pages/SparePartDetailPage').then((m) => ({ default: m.SparePartDetailPage })));
 const ParkVehiclePublicPage = lazy(() => import('./pages/ParkVehiclePublicPage').then((m) => ({ default: m.ParkVehiclePublicPage })));
+const BrandsPage = lazy(() => import('./pages/BrandsPage').then((m) => ({ default: m.BrandsPage })));
+const BrandOffersPage = lazy(() => import('./pages/BrandOffersPage').then((m) => ({ default: m.BrandOffersPage })));
 
 function ClientLayout() {
   return (
@@ -35,6 +37,8 @@ function ClientLayout() {
             <Route path="/pieces-detachees/publier" element={<SparePartSellPage />} />
             <Route path="/pieces-detachees/:id" element={<SparePartDetailPage />} />
             <Route path="/garages" element={<GaragesPage />} />
+            <Route path="/marques" element={<BrandsPage />} />
+            <Route path="/marques/:slug" element={<BrandOffersPage />} />
             <Route path="/parc-auto/:vehicleCode" element={<ParkVehiclePublicPage />} />
             <Route path="/compte" element={<AccountPage />} />
             <Route path="/connexion" element={<LoginPage />} />

@@ -2,34 +2,60 @@ import {
   ArrowRight,
   BatteryCharging,
   Bike,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Cog,
+  FileText,
+  MapPin,
   Package,
   Plug,
+  ShieldCheck,
   Star,
   Truck,
   Umbrella,
+  UserPlus,
   Wallet,
+  Wrench,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HeroAiSearchBar, QuickSearchBox } from '../components/QuickSearchBox';
 import { VehicleCard } from '../components/VehicleCard';
 import { BrandLogo } from '../components/BrandLogo';
-import { StudioBodyVehicle } from '../components/MobileDeIcons';
 import { useApp } from '../context/AppContext';
 import { useHorizontalScroller } from '../hooks/useHorizontalScroller';
 import { apiRequest } from '../lib/api';
-import type { Vehicle } from '../types';
+import { formatFcfa } from '../lib/format';
+import type { SparePart, User, Vehicle } from '../types';
 
 export function HomePage() {
-  const { lang, meta, siteConfig } = useApp();
+  const { lang, meta, siteConfig, user } = useApp();
   const [featured, setFeatured] = useState<Vehicle[]>([]);
+  const [featuredParts, setFeaturedParts] = useState<SparePart[]>([]);
+  const [popularGarages, setPopularGarages] = useState<User[]>([]);
   const [popPage, setPopPage] = useState(0);
+  const [heroSlide, setHeroSlide] = useState(0);
 
   useEffect(() => {
     apiRequest<{ data: Vehicle[] }>('/vehicles?featured=1&per_page=24')
       .then((res) => setFeatured(res.data))
+      .catch(() => {});
+
+    apiRequest<{ data: SparePart[] }>('/spare-parts?featured=1&per_page=16')
+      .then((res) => {
+        if (res.data.length > 0) {
+          setFeaturedParts(res.data);
+        } else {
+          apiRequest<{ data: SparePart[] }>('/spare-parts?per_page=12')
+            .then((fallback) => setFeaturedParts(fallback.data))
+            .catch(() => {});
+        }
+      })
+      .catch(() => {});
+
+    apiRequest<{ garages: User[] }>('/garages')
+      .then((res) => setPopularGarages((res.garages || []).slice(0, 10)))
       .catch(() => {});
   }, []);
 
@@ -42,9 +68,52 @@ export function HomePage() {
     : String(s.hero_subtitle_en || 'Find what suits you best — on Cameroon’s largest car marketplace');
   const heroImageUrl = String(s.hero_image_url || 'https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1600&q=80');
 
+  const heroSlides = [
+    {
+      title: heroTitle,
+      subtitle: heroSubtitle,
+      image: heroImageUrl,
+      ctaLabel: lang === 'fr' ? 'Explorer les véhicules' : 'Explore vehicles',
+      ctaTo: '/recherche',
+    },
+    {
+      title: lang === 'fr' ? 'Pièces détachées d’origine & OEM' : 'Genuine & OEM Spare Parts',
+      subtitle: lang === 'fr'
+        ? 'Moteurs, freinage, carrosserie et accessoires — trouvez vos pièces partout au Cameroun'
+        : 'Engines, brakes, body parts and accessories — find your parts across Cameroon',
+      image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1600&q=80',
+      ctaLabel: lang === 'fr' ? 'Voir les pièces détachées' : 'Browse spare parts',
+      ctaTo: '/pieces-detachees',
+    },
+    {
+      title: lang === 'fr' ? 'Voitures, 4x4, Utilitaires & Engins' : 'Cars, 4x4, Utility & Machinery',
+      subtitle: lang === 'fr'
+        ? 'Achat, location et importation vérifiée à Douala, Yaoundé, Bafoussam et Garoua'
+        : 'Buy, rent and verified imports in Douala, Yaoundé, Bafoussam and Garoua',
+      image: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1600&q=80',
+      ctaLabel: lang === 'fr' ? 'Rechercher maintenant' : 'Search now',
+      ctaTo: '/recherche-detaillee',
+    },
+    {
+      title: lang === 'fr' ? 'Moteurs & Entretien Automobile' : 'Engines & Auto Maintenance',
+      subtitle: lang === 'fr'
+        ? 'Pièces certifiées et garages partenaires qualifiés près de chez vous'
+        : 'Certified spare parts and qualified partner garages near you',
+      image: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=1600&q=80',
+      ctaLabel: lang === 'fr' ? 'Trouver un garage' : 'Find a garage',
+      ctaTo: '/garages',
+    },
+  ];
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroSlide((prev) => (prev + 1) % heroSlides.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [heroSlides.length]);
+
   const showSelected = s.show_selected_categories !== false;
   const showPopular = s.show_popular_categories !== false;
-  const showBodyTypes = s.show_body_types !== false;
   const showFeatured = s.show_featured_section !== false;
   const showBrands = s.show_brands_section !== false;
 
@@ -57,6 +126,8 @@ export function HomePage() {
     Bike,
     Package,
     Umbrella,
+    Cog,
+    Wrench,
   };
 
   const defaultSelectedCategories = [
@@ -132,6 +203,14 @@ export function HomePage() {
       tint: 'bg-[#1D2B53]',
       icon: Truck,
     },
+    {
+      title: lang === 'fr' ? 'Pièces détachées' : 'Spare parts',
+      subtitle: lang === 'fr' ? 'Moteurs, freins & OEM' : 'Engines, brakes & OEM',
+      query: '/pieces-detachees',
+      image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=500&q=75',
+      tint: 'bg-[#131418]',
+      icon: Cog,
+    },
   ];
 
   const defaultPopularCategories = [
@@ -173,19 +252,8 @@ export function HomePage() {
     },
   ];
 
-  const defaultBodyTypes = [
-    { key: 'berline', title: 'Berline', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=berline' },
-    { key: 'pickup', title: 'Pick-up 4x4', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=pickup' },
-    { key: 'break', title: 'Break', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=break' },
-    { key: 'cabriolet', title: 'Cabriolet/Roadster', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=cabriolet' },
-    { key: 'suv', title: 'SUV/Off-road', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=suv' },
-    { key: 'coupe', title: lang === 'fr' ? 'Voiture de sport/Coupé' : 'Sports/Coupe', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=coupe' },
-    { key: 'monospace', title: 'Monospace/Ludospace', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=monospace' },
-    { key: 'citadine', title: 'Citadine', subtitle: lang === 'fr' ? 'Voir les offres' : 'View offers', query: '/recherche?body_type=citadine' },
-  ];
-
   const dynamicSelected = siteConfig?.home_cards?.selected_category;
-  const selectedCategories = dynamicSelected && dynamicSelected.length > 0
+  const baseSelectedCategories = dynamicSelected && dynamicSelected.length > 0
     ? dynamicSelected.map((c) => ({
         title: lang === 'fr' ? c.title_fr : c.title_en,
         subtitle: (lang === 'fr' ? c.subtitle_fr : c.subtitle_en) || '',
@@ -195,6 +263,21 @@ export function HomePage() {
         icon: iconMap[c.icon_name || 'Star'] || Star,
       }))
     : defaultSelectedCategories;
+
+  const hasSparePartsCard = baseSelectedCategories.some((c) => c.query.includes('/pieces-detachees'));
+  const selectedCategories = hasSparePartsCard
+    ? baseSelectedCategories
+    : [
+        ...baseSelectedCategories,
+        {
+          title: lang === 'fr' ? 'Pièces détachées' : 'Spare parts',
+          subtitle: lang === 'fr' ? 'Moteurs, freins & OEM' : 'Engines, brakes & OEM',
+          query: '/pieces-detachees',
+          image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=500&q=75',
+          tint: 'bg-[#131418]',
+          icon: Cog,
+        },
+      ];
 
   const dynamicPopular = siteConfig?.home_cards?.popular_category;
   const popularCategories = dynamicPopular && dynamicPopular.length > 0
@@ -206,41 +289,80 @@ export function HomePage() {
       }))
     : defaultPopularCategories;
 
-  const dynamicBodyTypes = siteConfig?.home_cards?.body_type;
-  const bodyTypes = dynamicBodyTypes && dynamicBodyTypes.length > 0
-    ? dynamicBodyTypes.map((c) => ({
-        key: c.key_slug || 'berline',
-        title: lang === 'fr' ? c.title_fr : c.title_en,
-        subtitle: (lang === 'fr' ? c.subtitle_fr : c.subtitle_en) || (lang === 'fr' ? 'Voir les offres' : 'View offers'),
-        query: c.query_url,
-      }))
-    : defaultBodyTypes;
-
   const popularTotalPages = Math.max(1, Math.ceil(popularCategories.length / 3));
   const catScroller = useHorizontalScroller(selectedCategories.length);
-  const bodyScroller = useHorizontalScroller(bodyTypes.length);
   const featuredScroller = useHorizontalScroller(featured.length);
+  const featuredPartsScroller = useHorizontalScroller(featuredParts.length);
+  const garagesScroller = useHorizontalScroller(popularGarages.length);
 
   const popularBrands = meta?.brands.filter((b) => b.is_popular) ?? [];
-  const otherBrands = meta?.brands.filter((b) => !b.is_popular) ?? [];
 
   return (
     <div className="pb-10">
-      {/* Hero Lifestyle façon mobile.de */}
+      {/* Hero Carrousel défilant (Auto + Pièces détachées) */}
       <section className="relative">
-        <div
-          className="relative h-[340px] w-full bg-cover bg-center sm:h-[400px]"
-          style={{
-            backgroundImage: `linear-gradient(90deg, rgba(18,19,22,0.72) 0%, rgba(18,19,22,0.25) 55%, rgba(18,19,22,0.35) 100%), url('${heroImageUrl}')`,
-          }}
-        >
-          <div className="mx-auto flex h-full max-w-[1200px] flex-col justify-center px-4 pb-14 sm:px-6">
-            <h2 className="text-3xl font-black tracking-tight text-white sm:text-5xl">
-              {heroTitle}
-            </h2>
-            <p className="mt-2 max-w-xl text-sm font-medium text-gray-100 sm:text-lg">
-              {heroSubtitle}
-            </p>
+        <div className="relative h-[340px] w-full overflow-hidden sm:h-[420px]">
+          {heroSlides.map((slide, idx) => (
+            <div
+              key={slide.title}
+              className={`absolute inset-0 bg-cover bg-center transition-opacity duration-700 ${
+                idx === heroSlide ? 'opacity-100' : 'pointer-events-none opacity-0'
+              }`}
+              style={{
+                backgroundImage: `linear-gradient(90deg, rgba(18,19,22,0.82) 0%, rgba(18,19,22,0.38) 55%, rgba(18,19,22,0.45) 100%), url('${slide.image}')`,
+              }}
+            >
+              <div className="mx-auto flex h-full max-w-[1200px] flex-col justify-center px-4 pb-16 sm:px-6">
+                <h2 className="max-w-2xl text-3xl font-black tracking-tight text-white sm:text-5xl">
+                  {slide.title}
+                </h2>
+                <p className="mt-2 max-w-xl text-sm font-medium text-gray-100 sm:text-lg">
+                  {slide.subtitle}
+                </p>
+                <div className="mt-4">
+                  <Link
+                    to={slide.ctaTo}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white shadow transition hover:bg-[#e03600] sm:text-sm"
+                  >
+                    <span>{slide.ctaLabel}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {/* Contrôles Carrousel Hero */}
+          <button
+            type="button"
+            onClick={() => setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+            aria-label="Slide précédent"
+            className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-sm transition hover:border-[#FA3C00] hover:bg-black/60 sm:left-5 sm:h-10 sm:w-10"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
+            aria-label="Slide suivant"
+            className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-sm transition hover:border-[#FA3C00] hover:bg-black/60 sm:right-5 sm:h-10 sm:w-10"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+
+          {/* Indicateurs */}
+          <div className="absolute bottom-16 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
+            {heroSlides.map((slide, idx) => (
+              <button
+                key={slide.title}
+                type="button"
+                onClick={() => setHeroSlide(idx)}
+                aria-label={`Aller à la diapositive ${idx + 1}`}
+                className={`h-2 rounded-full transition-all ${
+                  idx === heroSlide ? 'w-7 bg-[#FA3C00]' : 'w-2 bg-white/50 hover:bg-white/80'
+                }`}
+              />
+            ))}
           </div>
         </div>
 
@@ -404,69 +526,12 @@ export function HomePage() {
         </section>
         )}
 
-        {/* Types de véhicules (1 seule ligne défilable) */}
-        {showBodyTypes && bodyTypes.length > 0 && (
-        <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
-          <h2 className="mb-4 text-xl font-bold text-white">
-            {lang === 'fr' ? 'Types de véhicules' : 'Vehicle types'}
-          </h2>
-
-          <div className="relative">
-            {bodyScroller.canLeft && (
-              <button
-                type="button"
-                onClick={() => bodyScroller.scrollByDir(-1)}
-                aria-label="Précédent"
-                className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-            )}
-
-            <div
-              ref={bodyScroller.ref}
-              onMouseDown={bodyScroller.onMouseDown}
-              onClickCapture={bodyScroller.onClickCapture}
-              className="flex cursor-grab select-none flex-nowrap gap-4 overflow-x-auto overscroll-x-contain active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {bodyTypes.map((bt) => (
-                <Link
-                  key={bt.title}
-                  to={bt.query}
-                  draggable={false}
-                  className="group w-[190px] shrink-0 rounded-xl bg-[#111215] px-2.5 py-4 text-center transition hover:bg-[#17181D] sm:w-[240px] sm:px-4 sm:py-6"
-                >
-                  <div className="transition duration-300 group-hover:scale-105">
-                    <StudioBodyVehicle type={bt.key} />
-                  </div>
-                  <h3 className="mt-3 text-sm font-bold text-white group-hover:text-[#FA3C00]">
-                    {bt.title}
-                  </h3>
-                  <p className="mt-1 text-xs text-gray-400">{bt.subtitle}</p>
-                </Link>
-              ))}
-            </div>
-
-            {bodyScroller.canRight && (
-              <button
-                type="button"
-                onClick={() => bodyScroller.scrollByDir(1)}
-                aria-label="Suivant"
-                className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            )}
-          </div>
-        </section>
-        )}
-
-        {/* Annonces à la une (1 ligne défilable fluide) */}
+        {/* Annonces à la une : Auto */}
         {showFeatured && (
         <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-xl font-bold text-white">
-              {lang === 'fr' ? 'Annonces à la une au Cameroun' : 'Featured listings in Cameroon'}
+              {lang === 'fr' ? 'Annonces à la une : Auto' : 'Featured listings: Auto'}
             </h2>
             <Link to="/recherche" className="flex items-center gap-1 text-xs font-bold text-[#FA3C00] hover:underline">
               <span>{lang === 'fr' ? 'Tout voir' : 'See all'}</span>
@@ -512,17 +577,278 @@ export function HomePage() {
         </section>
         )}
 
-        {/* Marques populaires */}
+        {/* Annonces à la une : Pièces détachées */}
+        {featuredParts.length > 0 && (
+        <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-bold text-white">
+              {lang === 'fr' ? 'Annonces à la une : Pièces détachées' : 'Featured listings: Spare parts'}
+            </h2>
+            <Link to="/pieces-detachees" className="flex items-center gap-1 text-xs font-bold text-[#FA3C00] hover:underline">
+              <span>{lang === 'fr' ? 'Tout voir' : 'See all'}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="relative">
+            {featuredPartsScroller.canLeft && (
+              <button
+                type="button"
+                onClick={() => featuredPartsScroller.scrollByDir(-1)}
+                aria-label="Précédent"
+                className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+
+            <div
+              ref={featuredPartsScroller.ref}
+              onMouseDown={featuredPartsScroller.onMouseDown}
+              onClickCapture={featuredPartsScroller.onClickCapture}
+              className="flex cursor-grab select-none flex-nowrap gap-4 overflow-x-auto overscroll-x-contain active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {featuredParts.map((part) => (
+                <Link
+                  key={part.id}
+                  to={`/pieces-detachees/${part.id}`}
+                  draggable={false}
+                  className="group flex w-[250px] shrink-0 flex-col overflow-hidden rounded-xl border border-[#2B2D35] bg-[#131418] transition hover:border-[#FA3C00] sm:w-[265px]"
+                >
+                  <div className="relative h-40 overflow-hidden bg-[#18191E]">
+                    {part.image_url ? (
+                      <img
+                        src={part.image_url}
+                        alt={part.title}
+                        draggable={false}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-gray-500">
+                        <Cog className="h-10 w-10" />
+                      </div>
+                    )}
+                    <span className="absolute left-2.5 top-2.5 rounded bg-black/70 px-2 py-0.5 text-[10px] font-bold uppercase text-white backdrop-blur-sm">
+                      {part.condition === 'neuf' ? (lang === 'fr' ? 'Neuf' : 'New') : part.condition === 'reconditionne' ? (lang === 'fr' ? 'Reconditionné' : 'Refurbished') : (lang === 'fr' ? 'Occasion' : 'Used')}
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col justify-between p-3.5">
+                    <div>
+                      <h3 className="line-clamp-2 text-sm font-bold text-white group-hover:text-[#FA3C00]">
+                        {part.title}
+                      </h3>
+                      <p className="mt-1 text-[11px] text-gray-400">
+                        {part.manufacturer || part.part_type} · {part.city}
+                      </p>
+                    </div>
+                    <p className="mt-2.5 text-base font-black text-[#FA3C00]">
+                      {formatFcfa(part.price_fcfa)}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            {featuredPartsScroller.canRight && (
+              <button
+                type="button"
+                onClick={() => featuredPartsScroller.scrollByDir(1)}
+                aria-label="Suivant"
+                className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+        </section>
+        )}
+
+        {/* Garages populaires */}
+        {popularGarages.length > 0 && (
+        <section className="relative rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-bold text-white">
+              {lang === 'fr' ? 'Garages populaires' : 'Popular garages'}
+            </h2>
+            <Link to="/garages" className="flex items-center gap-1 text-xs font-bold text-[#FA3C00] hover:underline">
+              <span>{lang === 'fr' ? 'Voir tous les garages' : 'View all garages'}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="relative">
+            {garagesScroller.canLeft && (
+              <button
+                type="button"
+                onClick={() => garagesScroller.scrollByDir(-1)}
+                aria-label="Précédent"
+                className="absolute left-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-left-3 sm:h-10 sm:w-10"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+
+            <div
+              ref={garagesScroller.ref}
+              onMouseDown={garagesScroller.onMouseDown}
+              onClickCapture={garagesScroller.onClickCapture}
+              className="flex cursor-grab select-none flex-nowrap gap-4 overflow-x-auto overscroll-x-contain active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {popularGarages.map((g) => (
+                <Link
+                  key={g.id}
+                  to={`/garages?city=${encodeURIComponent(g.city || '')}`}
+                  draggable={false}
+                  className="group flex w-[260px] shrink-0 flex-col justify-between rounded-xl border border-[#2B2D35] bg-[#131418] p-4 transition hover:border-[#FA3C00] sm:w-[275px]"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FA3C00]/15 text-[#FA3C00]">
+                        <Wrench className="h-5 w-5" />
+                      </span>
+                      {g.is_verified && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                          <ShieldCheck className="h-3 w-3" />
+                          {lang === 'fr' ? 'Vérifié' : 'Verified'}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="mt-3 truncate text-sm font-bold text-white group-hover:text-[#FA3C00]">
+                      {g.company_name || g.name}
+                    </h3>
+                    <p className="mt-1 flex items-center gap-1 text-xs text-gray-400">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FA3C00]" />
+                      <span className="truncate">{g.garage_address ? `${g.garage_address}, ` : ''}{g.city}</span>
+                    </p>
+                    {g.garage_specialties && (
+                      <p className="mt-2 line-clamp-2 text-[11px] text-gray-300">
+                        {g.garage_specialties}
+                      </p>
+                    )}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-[#2B2D35] pt-2.5 text-[11px] font-bold text-[#FA3C00]">
+                    <span>{lang === 'fr' ? 'Prendre rendez-vous' : 'Book appointment'}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            {garagesScroller.canRight && (
+              <button
+                type="button"
+                onClick={() => garagesScroller.scrollByDir(1)}
+                aria-label="Suivant"
+                className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white shadow-lg transition hover:border-[#FA3C00] sm:-right-3 sm:h-10 sm:w-10"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+        </section>
+        )}
+
+        {/* Bloc Partenaire Garage (3 étapes) */}
+        <section className="rounded-2xl border border-[#FA3C00]/30 bg-gradient-to-br from-[#1C1D22] via-[#18191E] to-[#231917] p-5 sm:p-7">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-xl">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FA3C00]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FA3C00]">
+                <Wrench className="h-3.5 w-3.5" />
+                {lang === 'fr' ? 'Espace Professionnels' : 'For Professionals'}
+              </span>
+              <h2 className="mt-2.5 text-xl font-extrabold text-white sm:text-2xl">
+                {lang === 'fr'
+                  ? 'Vous avez un garage ? Faites-vous enregistrer chez nous'
+                  : 'Own a garage? Register with us'}
+              </h2>
+              <p className="mt-1.5 text-xs text-gray-300 sm:text-sm">
+                {lang === 'fr'
+                  ? 'Rejoignez le réseau MboaAuto.cm pour recevoir des clients, gérer vos rendez-vous et envoyer vos devis en ligne.'
+                  : 'Join the MboaAuto.cm network to receive clients, manage appointments and send quotes online.'}
+              </p>
+            </div>
+            <Link
+              to={user ? '/compte?tab=profile' : '/connexion'}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FA3C00] px-5 py-3 text-xs font-bold text-white shadow-lg transition hover:bg-[#e03600] sm:text-sm"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{lang === 'fr' ? 'Enregistrer mon garage' : 'Register my garage'}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-3 sm:gap-4">
+            <div className="rounded-xl border border-[#2B2D35] bg-[#131418]/90 p-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FA3C00] text-xs font-black text-white">
+                  1
+                </span>
+                <UserPlus className="h-4 w-4 text-[#FA3C00]" />
+                <h3 className="text-sm font-bold text-white">
+                  {lang === 'fr' ? 'Création de compte' : 'Create account'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs text-gray-400">
+                {lang === 'fr'
+                  ? 'Inscrivez-vous gratuitement et accédez à votre tableau de bord professionnel.'
+                  : 'Sign up for free and access your professional dashboard.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#2B2D35] bg-[#131418]/90 p-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FA3C00] text-xs font-black text-white">
+                  2
+                </span>
+                <Wrench className="h-4 w-4 text-[#FA3C00]" />
+                <h3 className="text-sm font-bold text-white">
+                  {lang === 'fr' ? 'Enregistrer son garage' : 'Register your garage'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs text-gray-400">
+                {lang === 'fr'
+                  ? 'Ajoutez votre nom, ville, adresse, téléphone et spécialités mécaniques.'
+                  : 'Add your garage name, city, address, phone and specialties.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#2B2D35] bg-[#131418]/90 p-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FA3C00] text-xs font-black text-white">
+                  3
+                </span>
+                <FileText className="h-4 w-4 text-[#FA3C00]" />
+                <h3 className="text-sm font-bold text-white">
+                  {lang === 'fr' ? 'Création de devis' : 'Create quotes'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs text-gray-400">
+                {lang === 'fr'
+                  ? 'Établissez et partagez des devis clairs avec les automobilistes et propriétaires.'
+                  : 'Create and share clear repair quotes with car owners.'}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Marques populaires (avec flèche vers toutes les marques A-Z) */}
         {showBrands && (
         <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
-          <h2 className="mb-4 text-xl font-bold text-white">
-            {lang === 'fr' ? 'Marques populaires' : 'Popular brands'}
-          </h2>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-xl font-bold text-white">
+              {lang === 'fr' ? 'Marques populaires' : 'Popular brands'}
+            </h2>
+            <Link
+              to="/marques"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FA3C00] hover:underline"
+            >
+              <span>{lang === 'fr' ? 'Toutes les marques (A-Z)' : 'All brands (A-Z)'}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
           <div className="grid grid-cols-2 divide-x divide-y divide-[#2B2D35] border border-[#2B2D35] sm:grid-cols-4">
             {popularBrands.map((brand) => (
               <Link
                 key={brand.id}
-                to={`/recherche?brand_id=${brand.id}`}
+                to={`/marques/${brand.slug}`}
                 className="group flex flex-col items-center justify-center gap-2 bg-[#18191E] p-5 text-center text-gray-200 transition hover:bg-[#23252C] hover:text-white"
               >
                 <BrandLogo slug={brand.slug} name={brand.name} size="md" />
@@ -535,57 +861,8 @@ export function HomePage() {
               </Link>
             ))}
           </div>
-
-          {otherBrands.length > 0 && (
-            <>
-              <h3 className="mb-3 mt-6 text-base font-bold text-white">
-                {lang === 'fr' ? 'Autres marques populaires' : 'Other popular brands'}
-              </h3>
-              <div className="grid grid-cols-2 divide-x divide-y divide-[#2B2D35] border border-[#2B2D35] sm:grid-cols-3 md:grid-cols-6">
-                {otherBrands.map((brand) => (
-                  <Link
-                    key={brand.id}
-                    to={`/recherche?brand_id=${brand.id}`}
-                    className="group flex flex-col items-center justify-center gap-2 bg-[#18191E] p-4 text-xs font-semibold text-gray-200 transition hover:bg-[#23252C] hover:text-white"
-                  >
-                    <BrandLogo slug={brand.slug} name={brand.name} size="sm" />
-                    <span className="group-hover:text-[#FA3C00]">{brand.name}</span>
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
         </section>
         )}
-
-        {/* Répertoire marques & modèles */}
-        <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
-          <h2 className="mb-4 text-xl font-bold text-white">
-            {lang === 'fr'
-              ? 'Marques de voitures populaires et plus sur notre marché automobile'
-              : 'Popular car brands and more on our marketplace'}
-          </h2>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {popularBrands.slice(0, 4).map((brand) => (
-              <div key={brand.id}>
-                <h3 className="mb-2 text-xs font-bold text-white">{brand.name}</h3>
-                <ul className="space-y-1.5 text-xs text-gray-300">
-                  {brand.car_models?.slice(0, 5).map((m) => (
-                    <li key={m.id}>
-                      <Link
-                        to={`/recherche?brand_id=${brand.id}&car_model_id=${m.id}`}
-                        className="flex items-center gap-1 hover:text-[#FA3C00]"
-                      >
-                        <ChevronRight className="h-3 w-3 text-gray-500" />
-                        <span>{brand.name} {m.name}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
 
         {/* Bloc éditorial final façon mobile.de */}
         <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-6 sm:p-8">

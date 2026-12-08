@@ -1,6 +1,7 @@
 import {
   Car,
   ChevronRight,
+  Cog,
   Info,
   MinusCircle,
   PlusCircle,
@@ -151,16 +152,43 @@ export function DetailedSearchPage() {
     setSearchParams({}, { replace: true });
   };
 
+  const activeCategory = getParam('vehicle_type') || 'car';
+  const isSpareParts = activeCategory === 'spare_parts';
+
+  const CATEGORY_OPTIONS = [
+    { id: 'car', fr: 'Voitures', en: 'Cars' },
+    { id: 'moto', fr: 'Motos', en: 'Motorbikes' },
+    { id: 'pickup', fr: '4x4 / Pick-up', en: '4x4 / Pick-up' },
+    { id: 'utility', fr: 'Utilitaires', en: 'Utility' },
+    { id: 'heavy_machinery', fr: 'Engins lourds', en: 'Heavy machinery' },
+    { id: 'spare_parts', fr: 'Pièces détachées', en: 'Spare parts' },
+  ];
+
+  const activeCategoryObj = CATEGORY_OPTIONS.find((c) => c.id === activeCategory) || CATEGORY_OPTIONS[0];
+
   useEffect(() => {
     const params = new URLSearchParams(searchParams);
     params.set('per_page', '1');
+    if (isSpareParts) {
+      params.delete('vehicle_type');
+      apiRequest<{ total: number }>(`/spare-parts?${params.toString()}`)
+        .then((res) => setTotal(res.total))
+        .catch(() => {});
+      return;
+    }
     apiRequest<{ total: number }>(`/vehicles?${params.toString()}`)
       .then((res) => setTotal(res.total))
       .catch(() => {});
-  }, [searchParams]);
+  }, [searchParams, isSpareParts]);
 
   const handleSearch = () => {
-    navigate(`/recherche?${searchParams.toString()}`);
+    const params = new URLSearchParams(searchParams);
+    if (isSpareParts) {
+      params.delete('vehicle_type');
+      navigate(`/pieces-detachees?${params.toString()}`);
+      return;
+    }
+    navigate(`/recherche?${params.toString()}`);
   };
 
   const handleSaveSearch = async () => {
@@ -256,7 +284,9 @@ export function DetailedSearchPage() {
       {/* Main Title + Action Bar */}
       <div className="mx-auto flex max-w-[1060px] flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
         <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
-          {lang === 'fr' ? 'Recherche détaillée : voitures' : 'Detailed search: cars'}
+          {lang === 'fr'
+            ? `Recherche détaillée : ${activeCategoryObj.fr}`
+            : `Detailed search: ${activeCategoryObj.en}`}
         </h1>
         <div className="flex flex-wrap items-center gap-4">
           <button
@@ -280,7 +310,32 @@ export function DetailedSearchPage() {
         </div>
       </div>
 
+      {/* Category Switcher Bar */}
+      <div className="mx-auto mb-3 max-w-[1060px] px-4 sm:px-6">
+        <div className="flex flex-wrap gap-2">
+          {CATEGORY_OPTIONS.map((cat) => {
+            const active = activeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => updateParam('vehicle_type', cat.id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                  active
+                    ? 'border-[#FA3C00] bg-[#FA3C00] text-white'
+                    : 'border-[#2B2D35] bg-[#1C1D22] text-gray-300 hover:border-gray-500 hover:text-white'
+                }`}
+              >
+                {cat.id === 'spare_parts' ? <Cog className="h-3.5 w-3.5" /> : <Car className="h-3.5 w-3.5" />}
+                <span>{lang === 'fr' ? cat.fr : cat.en}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Sticky Section Anchor Bar */}
+      {!isSpareParts && (
       <div className="sticky top-0 z-30 border-y border-[#2B2D35] bg-[#16171C]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1060px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
@@ -325,9 +380,147 @@ export function DetailedSearchPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Form Cards Container */}
       <div className="mx-auto mt-6 max-w-[1060px] space-y-6 px-4 sm:px-6">
+        {isSpareParts ? (
+          <section className="space-y-6 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6">
+            <h2 className="text-lg font-extrabold text-white">
+              {lang === 'fr' ? 'Critères détaillés — Pièces détachées' : 'Detailed criteria — Spare parts'}
+            </h2>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Mot-clé / Référence OEM' : 'Keyword / OEM reference'}
+                </label>
+                <input
+                  type="text"
+                  value={getParam('q')}
+                  onChange={(e) => updateParam('q', e.target.value)}
+                  placeholder={lang === 'fr' ? 'Moteur, plaquettes, OEM...' : 'Engine, brake pads, OEM...'}
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Catégorie de pièce' : 'Part category'}
+                </label>
+                <select
+                  value={getParam('category')}
+                  onChange={(e) => updateParam('category', e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="">{lang === 'fr' ? 'Toutes' : 'All'}</option>
+                  <option value="Moteur & Transmission">{lang === 'fr' ? 'Moteur & Transmission' : 'Engine & Transmission'}</option>
+                  <option value="Freinage">Freinage</option>
+                  <option value="Suspension & Direction">Suspension & Direction</option>
+                  <option value="Carrosserie & Vitrage">Carrosserie & Vitrage</option>
+                  <option value="Électrique & Éclairage">Électrique & Éclairage</option>
+                  <option value="Filtration & Vidange">Filtration & Vidange</option>
+                  <option value="Pneus & Jantes">Pneus & Jantes</option>
+                  <option value="Intérieur & Accessoires">Intérieur & Accessoires</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Type de véhicule compatible' : 'Compatible vehicle type'}
+                </label>
+                <select
+                  value={getParam('vehicle_category')}
+                  onChange={(e) => updateParam('vehicle_category', e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                  <option value="car">{lang === 'fr' ? 'Voiture' : 'Car'}</option>
+                  <option value="moto">Moto</option>
+                  <option value="utility">{lang === 'fr' ? 'Utilitaire' : 'Utility'}</option>
+                  <option value="heavy_machinery">{lang === 'fr' ? 'Engin lourd' : 'Heavy machinery'}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Marque compatible' : 'Compatible make'}
+                </label>
+                <SearchableSelect
+                  value={getParam('compatible_brand')}
+                  onChange={(val) => updateParam('compatible_brand', val)}
+                  options={(meta?.brands ?? []).map((b) => ({ value: b.name, label: b.name }))}
+                  placeholder={lang === 'fr' ? 'Toutes' : 'All'}
+                  searchPlaceholder={lang === 'fr' ? 'Rechercher une marque...' : 'Search make...'}
+                  emptyLabel={lang === 'fr' ? 'Toutes' : 'All'}
+                  noResultsLabel={lang === 'fr' ? 'Aucun résultat' : 'No results'}
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'État de la pièce' : 'Part condition'}
+                </label>
+                <select
+                  value={getParam('condition')}
+                  onChange={(e) => updateParam('condition', e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                  <option value="neuf">{lang === 'fr' ? 'Neuf' : 'New'}</option>
+                  <option value="occasion">{lang === 'fr' ? 'Occasion' : 'Used'}</option>
+                  <option value="reconditionne">{lang === 'fr' ? 'Reconditionné' : 'Refurbished'}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Ville' : 'City'}
+                </label>
+                <select
+                  value={getParam('city')}
+                  onChange={(e) => updateParam('city', e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="">{lang === 'fr' ? 'Toutes' : 'All'}</option>
+                  {meta?.cities.map((c) => (
+                    <option key={c.name} value={c.name}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Prix minimum (FCFA)' : 'Min price (FCFA)'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={getParam('price_min')}
+                  onChange={(e) => updateParam('price_min', e.target.value)}
+                  placeholder="0"
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Prix maximum (FCFA)' : 'Max price (FCFA)'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={getParam('price_max')}
+                  onChange={(e) => updateParam('price_max', e.target.value)}
+                  placeholder="500000"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          </section>
+        ) : (
+        <>
         {/* SECTION 1: DONNÉES PRINCIPALES */}
         <section
           id="donnees-principales"
@@ -1225,6 +1418,8 @@ export function DetailedSearchPage() {
             />
           </div>
         </section>
+        </>
+        )}
       </div>
 
       {/* Floating Bottom Bar (Active chips + Reset + CTA) */}

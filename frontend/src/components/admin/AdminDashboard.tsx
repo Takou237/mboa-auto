@@ -53,28 +53,31 @@ export function AdminDashboard() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <div>
-        <h2 className="text-xl font-extrabold text-white">Tableau de bord Administrateur</h2>
+        <h2 className="text-lg font-extrabold text-white sm:text-xl">Tableau de bord Administrateur</h2>
         <p className="text-xs text-gray-400">Vue globale en temps réel de la plateforme MboaAuto.cm</p>
       </div>
 
       {/* KPIs */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4">
         {cards.map((c) => {
           const Icon = c.icon;
           return (
-            <div key={c.label} className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-xs font-semibold text-gray-400">{c.label}</p>
-                  <p className="mt-1 text-xl font-black text-white">{c.value}</p>
+            <div
+              key={c.label}
+              className="flex min-w-0 flex-col justify-between rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-3 sm:p-4"
+            >
+              <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-[11px] font-semibold text-gray-400 sm:text-xs">{c.label}</p>
+                  <p className="mt-1 break-words text-base font-black leading-tight text-white sm:text-xl">{c.value}</p>
                 </div>
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${c.color}`}>
-                  <Icon className="h-4 w-4" />
+                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 ${c.color}`}>
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </span>
               </div>
-              <p className="mt-2 text-[11px] text-gray-400">{c.sub}</p>
+              <p className="mt-2 line-clamp-2 text-[10px] leading-snug text-gray-400 sm:text-[11px]">{c.sub}</p>
             </div>
           );
         })}
@@ -82,7 +85,7 @@ export function AdminDashboard() {
 
       {/* Graphiques de répartition */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
+        <div className="min-w-0 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 sm:p-5">
           <div className="mb-4 flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-[#FA3C00]" />
             <h3 className="text-sm font-bold text-white">Annonces par ville</h3>
@@ -105,7 +108,7 @@ export function AdminDashboard() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
+        <div className="min-w-0 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 sm:p-5">
           <div className="mb-4 flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             <h3 className="text-sm font-bold text-white">Répartition par motorisation</h3>
@@ -131,16 +134,16 @@ export function AdminDashboard() {
 
       {/* Activité récente */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
+        <div className="min-w-0 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 sm:p-5">
           <h3 className="mb-3 text-sm font-bold text-white">Derniers utilisateurs inscrits</h3>
           <div className="divide-y divide-[#2B2D35]">
             {recent.users.map((u) => (
-              <div key={u.id} className="flex items-center justify-between py-2.5 text-xs">
-                <div className="min-w-0">
+              <div key={u.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-white">{u.name}</p>
                   <p className="truncate text-gray-400">{u.email} · {u.city}</p>
                 </div>
-                <span className="ml-2 shrink-0 rounded bg-[#2B2D35] px-2 py-0.5 text-[10px] font-bold uppercase text-gray-200">
+                <span className="shrink-0 rounded bg-[#2B2D35] px-2 py-0.5 text-[10px] font-bold uppercase text-gray-200">
                   {u.is_admin ? 'Admin' : u.is_garage ? 'Garage' : u.account_type}
                 </span>
               </div>
@@ -148,16 +151,16 @@ export function AdminDashboard() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-5">
+        <div className="min-w-0 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 sm:p-5">
           <h3 className="mb-3 text-sm font-bold text-white">Dernières annonces publiées</h3>
           <div className="divide-y divide-[#2B2D35]">
             {recent.vehicles.map((v) => (
-              <div key={v.id} className="flex items-center justify-between py-2.5 text-xs">
-                <div className="min-w-0">
+              <div key={v.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-white">{v.title}</p>
                   <p className="truncate text-gray-400">{v.city} · {formatFcfa(v.price_fcfa)}</p>
                 </div>
-                <span className={`ml-2 shrink-0 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                <span className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                   v.status === 'active' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-gray-500/20 text-gray-300'
                 }`}>
                   {v.status}

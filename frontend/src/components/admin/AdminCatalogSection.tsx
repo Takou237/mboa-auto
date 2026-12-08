@@ -106,30 +106,30 @@ export function AdminCatalogSection() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-extrabold text-white">Catalogue Marques, Modèles & Conseils</h2>
+        <h2 className="text-lg font-extrabold text-white sm:text-xl">Catalogue Marques, Modèles & Conseils</h2>
         <p className="text-xs text-gray-400">Gérez dynamiquement les marques, modèles et articles du Code de la route.</p>
       </div>
 
       {error && <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-300">{error}</div>}
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setSubTab('brands')}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold ${
+          className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold sm:flex-initial ${
             subTab === 'brands' ? 'bg-[#FA3C00] text-white' : 'border border-[#2B2D35] bg-[#1C1D22] text-gray-300'
           }`}
         >
-          <Tags className="h-4 w-4" /> Marques & Modèles ({brands.length})
+          <Tags className="h-4 w-4 shrink-0" /> <span>Marques & Modèles ({brands.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setSubTab('advice')}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold ${
+          className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold sm:flex-initial ${
             subTab === 'advice' ? 'bg-[#FA3C00] text-white' : 'border border-[#2B2D35] bg-[#1C1D22] text-gray-300'
           }`}
         >
-          <BookOpen className="h-4 w-4" /> Conseils & Code de la route ({articles.length})
+          <BookOpen className="h-4 w-4 shrink-0" /> <span>Conseils & Code ({articles.length})</span>
         </button>
       </div>
 
@@ -150,7 +150,7 @@ export function AdminCatalogSection() {
                 <input type="checkbox" checked={brandPopular} onChange={(e) => setBrandPopular(e.target.checked)} />
                 Marque populaire (affichée sur l'accueil)
               </label>
-              <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white">
+              <button type="submit" className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white sm:w-auto">
                 <Plus className="h-3.5 w-3.5" /> Créer la marque
               </button>
             </form>
@@ -190,7 +190,7 @@ export function AdminCatalogSection() {
                 placeholder="Nom du modèle"
                 className="w-full rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white"
               />
-              <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#6D28D9] px-4 py-2 text-xs font-bold text-white">
+              <button type="submit" className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#6D28D9] px-4 py-2 text-xs font-bold text-white sm:w-auto">
                 <Plus className="h-3.5 w-3.5" /> Ajouter le modèle
               </button>
             </form>
@@ -198,14 +198,14 @@ export function AdminCatalogSection() {
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {brands.map((b) => (
-              <div key={b.id} className="flex items-center justify-between rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-3.5 text-xs">
-                <div>
-                  <p className="font-bold text-white">{b.name}</p>
+              <div key={b.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-3.5 text-xs">
+                <div className="min-w-0">
+                  <p className="truncate font-bold text-white">{b.name}</p>
                   <p className="text-[11px] text-gray-400">
                     {b.car_models?.length ?? 0} modèles · {b.vehicles_count ?? 0} annonces
                   </p>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => togglePopularBrand(b)}
@@ -267,7 +267,7 @@ export function AdminCatalogSection() {
               placeholder="Contenu détaillé..."
               className="w-full rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white"
             />
-            <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white">
+            <button type="submit" className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white sm:w-auto">
               <Plus className="h-3.5 w-3.5" /> Publier l'article
             </button>
           </form>
@@ -275,7 +275,7 @@ export function AdminCatalogSection() {
           <div className="space-y-2.5">
             {articles.map((a) => (
               <div key={a.id} className="flex items-start justify-between gap-3 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 text-xs">
-                <div>
+                <div className="min-w-0 flex-1">
                   <span className="rounded bg-[#2B2D35] px-2 py-0.5 text-[10px] font-bold uppercase text-[#FA3C00]">{a.category}</span>
                   <h4 className="mt-1.5 text-sm font-bold text-white">{a.title}</h4>
                   <p className="mt-0.5 text-gray-400">{a.summary}</p>
@@ -283,7 +283,7 @@ export function AdminCatalogSection() {
                 <button
                   type="button"
                   onClick={() => deleteAdvice(a.id)}
-                  className="rounded p-1.5 text-gray-400 hover:bg-red-500/15 hover:text-red-400"
+                  className="shrink-0 rounded p-1.5 text-gray-400 hover:bg-red-500/15 hover:text-red-400"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>

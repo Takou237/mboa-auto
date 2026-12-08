@@ -1,4 +1,5 @@
 import {
+  Cog,
   Plug,
   RotateCcw,
   Search,
@@ -52,7 +53,7 @@ export function QuickSearchBox() {
   const { lang, meta } = useApp();
   const navigate = useNavigate();
 
-  const [vehicleType, setVehicleType] = useState<'car' | 'moto' | 'pickup' | 'utility' | 'heavy_machinery'>('car');
+  const [vehicleType, setVehicleType] = useState<'car' | 'moto' | 'pickup' | 'utility' | 'heavy_machinery' | 'spare_parts'>('car');
   const [listingType, setListingType] = useState<'' | 'sale' | 'rent'>('');
   const [bodyType, setBodyType] = useState('');
   const [brandId, setBrandId] = useState('');
@@ -67,12 +68,29 @@ export function QuickSearchBox() {
   const [priceMode, setPriceMode] = useState<'net' | 'brut'>('net');
   const [matchingCount, setMatchingCount] = useState<number | null>(null);
 
+  // Spare parts filters
+  const [partQuery, setPartQuery] = useState('');
+  const [partCategory, setPartCategory] = useState('');
+  const [partVehicleCat, setPartVehicleCat] = useState('');
+  const [partBrand, setPartBrand] = useState('');
+  const [partCondition, setPartCondition] = useState('');
+
   const selectedBrand = meta?.brands.find((b) => String(b.id) === brandId);
   const models = selectedBrand?.car_models ?? [];
 
   const buildParams = () => {
     const params = new URLSearchParams();
     params.set('vehicle_type', vehicleType);
+    if (vehicleType === 'spare_parts') {
+      if (partQuery.trim()) params.set('q', partQuery.trim());
+      if (partCategory) params.set('category', partCategory);
+      if (partVehicleCat) params.set('vehicle_category', partVehicleCat);
+      if (partBrand) params.set('compatible_brand', partBrand);
+      if (partCondition) params.set('condition', partCondition);
+      if (priceMax) params.set('price_max', priceMax);
+      if (city) params.set('city', city);
+      return params;
+    }
     if (listingType) params.set('listing_type', listingType);
     if (bodyType) params.set('body_type', bodyType);
     if (brandId) params.set('brand_id', brandId);
@@ -90,10 +108,18 @@ export function QuickSearchBox() {
     const params = buildParams();
     params.set('per_page', '1');
 
+    if (vehicleType === 'spare_parts') {
+      params.delete('vehicle_type');
+      apiRequest<{ total: number }>(`/spare-parts?${params.toString()}`)
+        .then((res) => setMatchingCount(res.total))
+        .catch(() => {});
+      return;
+    }
+
     apiRequest<{ total: number }>(`/vehicles?${params.toString()}`)
       .then((res) => setMatchingCount(res.total))
       .catch(() => {});
-  }, [vehicleType, listingType, bodyType, brandId, carModelId, yearMin, mileageMax, priceMax, transmission, city, evOnly]);
+  }, [vehicleType, listingType, bodyType, brandId, carModelId, yearMin, mileageMax, priceMax, transmission, city, evOnly, partQuery, partCategory, partVehicleCat, partBrand, partCondition]);
 
   const handleReset = () => {
     setListingType('');
@@ -106,11 +132,22 @@ export function QuickSearchBox() {
     setTransmission('');
     setCity('');
     setEvOnly(false);
+    setPartQuery('');
+    setPartCategory('');
+    setPartVehicleCat('');
+    setPartBrand('');
+    setPartCondition('');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate(`/recherche?${buildParams().toString()}`);
+    const params = buildParams();
+    if (vehicleType === 'spare_parts') {
+      params.delete('vehicle_type');
+      navigate(`/pieces-detachees?${params.toString()}`);
+      return;
+    }
+    navigate(`/recherche?${params.toString()}`);
   };
 
   const selectedUtilityObj = UTILITY_SUBCATEGORIES.find((u) => u.id === utilitySubcat);
@@ -128,6 +165,11 @@ export function QuickSearchBox() {
       id: 'heavy_machinery' as const,
       label: lang === 'fr' ? 'Engins lourds' : 'Heavy equip.',
       icon: ExcavatorSilhouetteIcon,
+    },
+    {
+      id: 'spare_parts' as const,
+      label: lang === 'fr' ? 'Pièces détachées' : 'Spare parts',
+      icon: ({ className }: { className?: string }) => <Cog className={className} />,
     },
   ];
 
@@ -254,12 +296,12 @@ export function QuickSearchBox() {
   );
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border border-[#2B2D35] bg-[#1C1D22] shadow-lg md:flex-row">
-      {/* Segments verticaux à gauche façon mobile.de dark */}
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-[#2B2D35] bg-[#1C1D22] shadow-lg">
+      {/* Segments horizontaux en haut */}
       <div
         role="tablist"
-        aria-label="Catégories de véhicules"
-        className="flex border-b border-[#2B2D35] md:w-[74px] md:flex-col md:border-b-0 md:border-r"
+        aria-label="Catégories de recherche"
+        className="flex overflow-x-auto border-b border-[#2B2D35] bg-[#16171C] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {segments.map((seg) => {
           const Icon = seg.icon;
@@ -278,13 +320,14 @@ export function QuickSearchBox() {
                 }
               }}
               title={seg.label}
-              className={`flex flex-1 items-center justify-center border-b-2 py-3.5 transition md:border-b-0 md:border-l-[3px] md:py-5 ${
+              className={`flex min-w-[100px] flex-1 shrink-0 flex-col items-center justify-center gap-1.5 border-b-[3px] px-3 py-3 text-center transition sm:flex-row sm:gap-2 sm:py-3.5 ${
                 active
                   ? 'border-[#FA3C00] bg-[#25262D] text-[#FA3C00]'
                   : 'border-transparent text-gray-400 hover:bg-[#23242A] hover:text-white'
               }`}
             >
-              <Icon className="h-5 w-8" />
+              <Icon className="h-5 w-7 shrink-0" />
+              <span className="whitespace-nowrap text-[11px] font-bold sm:text-xs">{seg.label}</span>
             </button>
           );
         })}
@@ -381,6 +424,80 @@ export function QuickSearchBox() {
             </div>
           )}
 
+          {vehicleType === 'spare_parts' && (
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'Pièce recherchée' : 'Part keyword'}
+                </label>
+                <input
+                  type="text"
+                  value={partQuery}
+                  onChange={(e) => setPartQuery(e.target.value)}
+                  placeholder={lang === 'fr' ? 'Moteur, plaquettes, phare...' : 'Engine, brake pads...'}
+                  className={selectClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'Catégorie de pièce' : 'Part category'}
+                </label>
+                <select value={partCategory} onChange={(e) => setPartCategory(e.target.value)} className={selectClass}>
+                  <option value="">{lang === 'fr' ? 'Toutes' : 'All'}</option>
+                  <option value="Moteur & Transmission">{lang === 'fr' ? 'Moteur & Transmission' : 'Engine & Transmission'}</option>
+                  <option value="Freinage">Freinage</option>
+                  <option value="Suspension & Direction">Suspension & Direction</option>
+                  <option value="Carrosserie & Vitrage">Carrosserie & Vitrage</option>
+                  <option value="Électrique & Éclairage">Électrique & Éclairage</option>
+                  <option value="Filtration & Vidange">Filtration & Vidange</option>
+                  <option value="Pneus & Jantes">Pneus & Jantes</option>
+                  <option value="Intérieur & Accessoires">Intérieur & Accessoires</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'Type de véhicule' : 'Vehicle category'}
+                </label>
+                <select value={partVehicleCat} onChange={(e) => setPartVehicleCat(e.target.value)} className={selectClass}>
+                  <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                  <option value="car">{lang === 'fr' ? 'Voiture' : 'Car'}</option>
+                  <option value="moto">Moto</option>
+                  <option value="utility">{lang === 'fr' ? 'Utilitaire' : 'Utility'}</option>
+                  <option value="heavy_machinery">{lang === 'fr' ? 'Engin lourd' : 'Heavy machinery'}</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'Marque compatible' : 'Compatible make'}
+                </label>
+                <SearchableSelect
+                  value={partBrand}
+                  onChange={setPartBrand}
+                  options={(meta?.brands ?? []).map((b) => ({ value: b.name, label: b.name }))}
+                  placeholder={lang === 'fr' ? 'Toutes' : 'All'}
+                  searchPlaceholder={lang === 'fr' ? 'Rechercher une marque...' : 'Search make...'}
+                  emptyLabel={lang === 'fr' ? 'Toutes' : 'All'}
+                  noResultsLabel={lang === 'fr' ? 'Aucun résultat' : 'No results'}
+                  className={selectClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'État' : 'Condition'}
+                </label>
+                <select value={partCondition} onChange={(e) => setPartCondition(e.target.value)} className={selectClass}>
+                  <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                  <option value="neuf">{lang === 'fr' ? 'Neuf' : 'New'}</option>
+                  <option value="occasion">{lang === 'fr' ? 'Occasion' : 'Used'}</option>
+                  <option value="reconditionne">{lang === 'fr' ? 'Reconditionné' : 'Refurbished'}</option>
+                </select>
+              </div>
+              {priceSelect}
+              {citySelect}
+              {submitButton}
+            </div>
+          )}
+
           {vehicleType === 'utility' && utilitySubcat && (
             <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
               {makeSelect}
@@ -420,29 +537,105 @@ export function QuickSearchBox() {
             </div>
           )}
 
+          {vehicleType === 'spare_parts' && (
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'Pièce recherchée' : 'Part keyword'}
+                </label>
+                <input
+                  type="text"
+                  value={partQuery}
+                  onChange={(e) => setPartQuery(e.target.value)}
+                  placeholder={lang === 'fr' ? 'Moteur, plaquettes, phare...' : 'Engine, brake pads...'}
+                  className={selectClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'Catégorie de pièce' : 'Part category'}
+                </label>
+                <select value={partCategory} onChange={(e) => setPartCategory(e.target.value)} className={selectClass}>
+                  <option value="">{lang === 'fr' ? 'Toutes' : 'All'}</option>
+                  <option value="Moteur & Transmission">{lang === 'fr' ? 'Moteur & Transmission' : 'Engine & Transmission'}</option>
+                  <option value="Freinage">Freinage</option>
+                  <option value="Suspension & Direction">Suspension & Direction</option>
+                  <option value="Carrosserie & Vitrage">Carrosserie & Vitrage</option>
+                  <option value="Électrique & Éclairage">Électrique & Éclairage</option>
+                  <option value="Filtration & Vidange">Filtration & Vidange</option>
+                  <option value="Pneus & Jantes">Pneus & Jantes</option>
+                  <option value="Intérieur & Accessoires">Intérieur & Accessoires</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'Type de véhicule' : 'Vehicle category'}
+                </label>
+                <select value={partVehicleCat} onChange={(e) => setPartVehicleCat(e.target.value)} className={selectClass}>
+                  <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                  <option value="car">{lang === 'fr' ? 'Voiture' : 'Car'}</option>
+                  <option value="moto">Moto</option>
+                  <option value="utility">{lang === 'fr' ? 'Utilitaire' : 'Utility'}</option>
+                  <option value="heavy_machinery">{lang === 'fr' ? 'Engin lourd' : 'Heavy machinery'}</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'Marque compatible' : 'Compatible make'}
+                </label>
+                <SearchableSelect
+                  value={partBrand}
+                  onChange={setPartBrand}
+                  options={(meta?.brands ?? []).map((b) => ({ value: b.name, label: b.name }))}
+                  placeholder={lang === 'fr' ? 'Toutes' : 'All'}
+                  searchPlaceholder={lang === 'fr' ? 'Rechercher une marque...' : 'Search make...'}
+                  emptyLabel={lang === 'fr' ? 'Toutes' : 'All'}
+                  noResultsLabel={lang === 'fr' ? 'Aucun résultat' : 'No results'}
+                  className={selectClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-300">
+                  {lang === 'fr' ? 'État' : 'Condition'}
+                </label>
+                <select value={partCondition} onChange={(e) => setPartCondition(e.target.value)} className={selectClass}>
+                  <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                  <option value="neuf">{lang === 'fr' ? 'Neuf' : 'New'}</option>
+                  <option value="occasion">{lang === 'fr' ? 'Occasion' : 'Used'}</option>
+                  <option value="reconditionne">{lang === 'fr' ? 'Reconditionné' : 'Refurbished'}</option>
+                </select>
+              </div>
+              {priceSelect}
+              {citySelect}
+              {submitButton}
+            </div>
+          )}
+
           {/* Bottom bar */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-gray-300">
             <div className="flex flex-wrap items-center gap-4">
-              <div className="inline-flex overflow-hidden rounded-md border border-[#353742] bg-[#131418]">
-                {[
-                  { id: '' as const, label: lang === 'fr' ? 'Tous' : 'All' },
-                  { id: 'sale' as const, label: lang === 'fr' ? 'À vendre' : 'Buy' },
-                  { id: 'rent' as const, label: lang === 'fr' ? 'À louer' : 'Rent' },
-                ].map((opt) => (
-                  <button
-                    key={opt.id || 'all'}
-                    type="button"
-                    onClick={() => setListingType(opt.id)}
-                    className={`px-2.5 py-1 text-xs font-semibold transition ${
-                      listingType === opt.id
-                        ? 'bg-[#FA3C00] text-white'
-                        : 'text-gray-300 hover:text-white'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+              {vehicleType !== 'spare_parts' && (
+                <div className="inline-flex overflow-hidden rounded-md border border-[#353742] bg-[#131418]">
+                  {[
+                    { id: '' as const, label: lang === 'fr' ? 'Tous' : 'All' },
+                    { id: 'sale' as const, label: lang === 'fr' ? 'À vendre' : 'Buy' },
+                    { id: 'rent' as const, label: lang === 'fr' ? 'À louer' : 'Rent' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id || 'all'}
+                      type="button"
+                      onClick={() => setListingType(opt.id)}
+                      className={`px-2.5 py-1 text-xs font-semibold transition ${
+                        listingType === opt.id
+                          ? 'bg-[#FA3C00] text-white'
+                          : 'text-gray-300 hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               {vehicleType === 'car' && (
                 <label className="flex cursor-pointer items-center gap-2 text-gray-200">
                   <input

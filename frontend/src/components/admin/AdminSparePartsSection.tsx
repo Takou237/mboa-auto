@@ -48,12 +48,12 @@ export function AdminSparePartsSection() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-extrabold text-white">Modération des Pièces Détachées</h2>
+        <h2 className="text-lg font-extrabold text-white sm:text-xl">Modération des Pièces Détachées</h2>
         <p className="text-xs text-gray-400">Gérez les annonces de pièces détachées, leur statut et leur mise à la une.</p>
       </div>
 
-      <div className="flex flex-wrap gap-3 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4">
-        <div className="relative min-w-[220px] flex-1">
+      <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-3.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:gap-3 lg:p-4">
+        <div className="relative sm:col-span-2 lg:min-w-[220px] lg:flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
           <input
             type="text"
@@ -66,7 +66,7 @@ export function AdminSparePartsSection() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none"
+          className="w-full rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none lg:w-auto"
         >
           <option value="">Tous les statuts</option>
           <option value="active">Actives</option>
@@ -76,7 +76,7 @@ export function AdminSparePartsSection() {
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none"
+          className="w-full rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none lg:w-auto"
         >
           <option value="">Toutes catégories véhicules</option>
           <option value="car">Voiture</option>
@@ -86,7 +86,73 @@ export function AdminSparePartsSection() {
         </select>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[#2B2D35] bg-[#1C1D22]">
+      {/* Vue mobile en cartes */}
+      <div className="space-y-3 md:hidden">
+        {loading ? (
+          <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6 text-center text-xs text-gray-400">Chargement...</div>
+        ) : parts.length === 0 ? (
+          <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6 text-center text-xs text-gray-400">Aucune pièce trouvée.</div>
+        ) : (
+          parts.map((p) => (
+            <div key={p.id} className="space-y-3 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-white">{p.title}</p>
+                  <p className="mt-0.5 text-[11px] text-gray-400">
+                    {p.manufacturer} · {p.vehicle_category || 'car'} · {p.views_count} vues
+                  </p>
+                  <p className="mt-1 font-bold text-[#FA3C00]">
+                    {formatFcfa(p.price_fcfa)}{' '}
+                    <span className="font-normal text-gray-400">· {p.city} · Qté {p.quantity}</span>
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Link
+                    to={`/pieces-detachees/${p.id}`}
+                    target="_blank"
+                    className="rounded-lg border border-[#2B2D35] bg-[#121316] p-2 text-gray-300 hover:text-white"
+                    title="Voir sur le site"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => deletePart(p)}
+                    className="rounded-lg border border-red-500/30 bg-red-500/10 p-2 text-red-400 hover:bg-red-500/20"
+                    title="Supprimer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-[#2B2D35] pt-2.5">
+                <select
+                  value={p.status}
+                  onChange={(e) => updatePart(p, { status: e.target.value as SparePart['status'] })}
+                  className="rounded-lg border border-[#2B2D35] bg-[#121316] px-2.5 py-1.5 text-[11px] font-semibold text-white"
+                >
+                  <option value="active">Active</option>
+                  <option value="sold">Vendue</option>
+                  <option value="draft">Brouillon</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => updatePart(p, { is_featured: !p.is_featured })}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
+                    p.is_featured ? 'bg-[#FA3C00]/20 text-[#FA3C00]' : 'bg-[#25262E] text-gray-400'
+                  }`}
+                >
+                  <Star className="h-3.5 w-3.5" /> {p.is_featured ? 'À la une' : 'Standard'}
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Vue desktop en tableau */}
+      <div className="hidden overflow-x-auto rounded-xl border border-[#2B2D35] bg-[#1C1D22] md:block">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-[#2B2D35] bg-[#141519] text-[11px] uppercase text-gray-400">
             <tr>

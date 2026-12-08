@@ -63,7 +63,7 @@ export function AdminUsersSection({ currentAdminId }: { currentAdminId: number }
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-white">Gestion des Utilisateurs & Garages</h2>
+          <h2 className="text-lg font-extrabold text-white sm:text-xl">Gestion des Utilisateurs & Garages</h2>
           <p className="text-xs text-gray-400">Vérifiez les comptes, activez les profils garages ou attribuez les droits admin.</p>
         </div>
       </div>
@@ -72,8 +72,8 @@ export function AdminUsersSection({ currentAdminId }: { currentAdminId: number }
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">{message}</div>
       )}
 
-      <div className="flex flex-wrap gap-3 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4">
-        <div className="relative min-w-[220px] flex-1">
+      <div className="flex flex-col gap-2.5 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-3.5 sm:flex-row sm:flex-wrap sm:gap-3 sm:p-4">
+        <div className="relative w-full sm:min-w-[220px] sm:flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
           <input
             type="text"
@@ -86,7 +86,7 @@ export function AdminUsersSection({ currentAdminId }: { currentAdminId: number }
         <select
           value={filterType}
           onChange={(e) => setFilterType(e.target.value)}
-          className="rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none"
+          className="w-full rounded-lg border border-[#2B2D35] bg-[#121316] px-3 py-2 text-xs text-white focus:border-[#FA3C00] focus:outline-none sm:w-auto"
         >
           <option value="">Tous les profils</option>
           <option value="particulier">Particuliers</option>
@@ -96,7 +96,75 @@ export function AdminUsersSection({ currentAdminId }: { currentAdminId: number }
         </select>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[#2B2D35] bg-[#1C1D22]">
+      {/* Vue mobile en cartes */}
+      <div className="space-y-3 md:hidden">
+        {loading ? (
+          <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6 text-center text-xs text-gray-400">Chargement...</div>
+        ) : users.length === 0 ? (
+          <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6 text-center text-xs text-gray-400">Aucun utilisateur trouvé.</div>
+        ) : (
+          users.map((u) => (
+            <div key={u.id} className="space-y-3 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold text-white">{u.company_name || u.name}</p>
+                  <p className="truncate text-[11px] text-gray-400">{u.email}</p>
+                  <p className="mt-0.5 text-[11px] text-gray-400">
+                    {u.client_code} · {u.city} · <span className="capitalize">{u.account_type}</span>
+                  </p>
+                </div>
+                {currentAdminId !== u.id && (
+                  <button
+                    type="button"
+                    onClick={() => deleteUser(u)}
+                    title="Supprimer"
+                    className="shrink-0 rounded-lg border border-red-500/20 bg-red-500/10 p-2 text-red-400 transition hover:bg-red-500/20"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[#2B2D35] pt-2.5 text-[11px] text-gray-300">
+                <span>{u.vehicles_count ?? 0} annonces · {u.park_vehicles_count ?? 0} parc</span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleField(u, 'is_verified')}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${
+                    u.is_verified ? 'bg-emerald-500/20 text-emerald-300' : 'bg-[#2B2D35] text-gray-400'
+                  }`}
+                >
+                  <Check className="h-3.5 w-3.5" /> Vérifié
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleField(u, 'is_garage')}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${
+                    u.is_garage ? 'bg-amber-500/20 text-amber-300' : 'bg-[#2B2D35] text-gray-400'
+                  }`}
+                >
+                  <Wrench className="h-3.5 w-3.5" /> Garage
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleField(u, 'is_admin')}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${
+                    u.is_admin ? 'bg-[#FA3C00]/20 text-[#FA3C00]' : 'bg-[#2B2D35] text-gray-400'
+                  }`}
+                >
+                  <Shield className="h-3.5 w-3.5" /> Admin
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Vue desktop en tableau */}
+      <div className="hidden overflow-x-auto rounded-xl border border-[#2B2D35] bg-[#1C1D22] md:block">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-[#2B2D35] bg-[#141519] text-[11px] uppercase text-gray-400">
             <tr>
