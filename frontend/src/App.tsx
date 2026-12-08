@@ -16,6 +16,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default:
 const GaragesPage = lazy(() => import('./pages/GaragesPage').then((m) => ({ default: m.GaragesPage })));
 const GarageDetailPage = lazy(() => import('./pages/GarageDetailPage').then((m) => ({ default: m.GarageDetailPage })));
 const SparePartsHomePage = lazy(() => import('./pages/SparePartsHomePage').then((m) => ({ default: m.SparePartsHomePage })));
+const SparePartsSearchResultsPage = lazy(() => import('./pages/SparePartsSearchResultsPage').then((m) => ({ default: m.SparePartsSearchResultsPage })));
 const SparePartSellPage = lazy(() => import('./pages/SparePartSellPage').then((m) => ({ default: m.SparePartSellPage })));
 const SparePartDetailPage = lazy(() => import('./pages/SparePartDetailPage').then((m) => ({ default: m.SparePartDetailPage })));
 const ParkVehiclePublicPage = lazy(() => import('./pages/ParkVehiclePublicPage').then((m) => ({ default: m.ParkVehiclePublicPage })));
@@ -35,6 +36,7 @@ function ClientLayout() {
             <Route path="/vehicule/:id" element={<VehicleDetailPage />} />
             <Route path="/vendre" element={<SellVehiclePage />} />
             <Route path="/pieces-detachees" element={<SparePartsHomePage />} />
+            <Route path="/pieces-detachees/recherche" element={<SparePartsSearchResultsPage />} />
             <Route path="/pieces-detachees/publier" element={<SparePartSellPage />} />
             <Route path="/pieces-detachees/:id" element={<SparePartDetailPage />} />
             <Route path="/garages" element={<GaragesPage />} />

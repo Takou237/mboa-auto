@@ -158,6 +158,9 @@ Route::prefix('v1')->group(function () {
             Route::patch('/spare-parts/{sparePart}', [AdminController::class, 'updateSparePart']);
             Route::delete('/spare-parts/{sparePart}', [AdminController::class, 'destroySparePart']);
 
+            Route::get('/garages', [AdminController::class, 'garages']);
+            Route::patch('/garages/{garage}', [AdminController::class, 'updateGarage']);
+
             Route::get('/appointments', [AdminController::class, 'appointments']);
             Route::patch('/appointments/{appointment}', [AdminController::class, 'updateAppointment']);
 

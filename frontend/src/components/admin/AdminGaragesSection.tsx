@@ -1,6 +1,18 @@
-import { Calendar, ClipboardCheck } from 'lucide-react';
+import { Calendar, CheckCircle2, ClipboardCheck, ShieldAlert, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { adminRequest } from '../../lib/adminApi';
+import { getGarageVehicleTypeLabel } from '../../lib/userSpace';
+
+interface AdminGarage {
+  id: number;
+  name: string;
+  city: string;
+  address?: string | null;
+  phone?: string | null;
+  vehicle_types?: string[] | null;
+  is_verified: boolean;
+  user?: { id: number; name: string; email?: string; client_code?: string } | null;
+}
 
 interface AdminAppointment {
   id: number;
@@ -23,22 +35,33 @@ interface AdminInspection {
 }
 
 export function AdminGaragesSection() {
+  const [garages, setGarages] = useState<AdminGarage[]>([]);
   const [appointments, setAppointments] = useState<AdminAppointment[]>([]);
   const [inspections, setInspections] = useState<AdminInspection[]>([]);
-  const [tab, setTab] = useState<'appointments' | 'inspections'>('appointments');
+  const [tab, setTab] = useState<'garages' | 'appointments' | 'inspections'>('garages');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
+      adminRequest<{ garages: AdminGarage[] }>('/admin/garages'),
       adminRequest<{ appointments: AdminAppointment[] }>('/admin/appointments'),
       adminRequest<{ inspections: AdminInspection[] }>('/admin/inspections'),
     ])
-      .then(([aRes, iRes]) => {
+      .then(([gRes, aRes, iRes]) => {
+        setGarages(gRes.garages || []);
         setAppointments(aRes.appointments || []);
         setInspections(iRes.inspections || []);
       })
       .finally(() => setLoading(false));
   }, []);
+
+  const toggleGarageVerified = async (g: AdminGarage) => {
+    const res = await adminRequest<{ garage: AdminGarage }>(`/admin/garages/${g.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ is_verified: !g.is_verified }),
+    });
+    setGarages((prev) => prev.map((item) => (item.id === g.id ? res.garage : item)));
+  };
 
   const updateAppointmentStatus = async (id: number, status: AdminAppointment['status']) => {
     const res = await adminRequest<{ appointment: AdminAppointment }>(`/admin/appointments/${id}`, {
@@ -59,11 +82,20 @@ export function AdminGaragesSection() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-extrabold text-white sm:text-xl">Rendez-vous Garages & Inspections</h2>
-        <p className="text-xs text-gray-400">Supervisez les rendez-vous atelier et les inspections pré-achat.</p>
+        <h2 className="text-lg font-extrabold text-white sm:text-xl">Garages, Rendez-vous & Inspections</h2>
+        <p className="text-xs text-gray-400">Validez les nouveaux garages, supervisez les rendez-vous atelier et les inspections pré-achat.</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setTab('garages')}
+          className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold sm:flex-initial ${
+            tab === 'garages' ? 'bg-[#FA3C00] text-white' : 'border border-[#2B2D35] bg-[#1C1D22] text-gray-300'
+          }`}
+        >
+          <Wrench className="h-4 w-4 shrink-0" /> Garages ({garages.length})
+        </button>
         <button
           type="button"
           onClick={() => setTab('appointments')}
@@ -86,6 +118,52 @@ export function AdminGaragesSection() {
 
       {loading ? (
         <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-8 text-center text-xs text-gray-400">Chargement...</div>
+      ) : tab === 'garages' ? (
+        <div className="space-y-3">
+          {garages.length === 0 ? (
+            <div className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6 text-center text-xs text-gray-400">Aucun garage enregistré.</div>
+          ) : (
+            garages.map((g) => (
+              <div key={g.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 text-xs">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-extrabold text-white">{g.name}</p>
+                    {g.is_verified ? (
+                      <span className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                        <CheckCircle2 className="h-3 w-3" /> Vérifié
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                        <ShieldAlert className="h-3 w-3" /> En attente de validation
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-gray-400">
+                    {g.city}{g.address ? ` — ${g.address}` : ''} · Propriétaire : {g.user?.name || '—'} ({g.user?.client_code || ''})
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {(g.vehicle_types?.length ? g.vehicle_types : ['auto']).map((vt) => (
+                      <span key={vt} className="rounded bg-[#25262E] px-2 py-0.5 text-[10px] font-semibold text-gray-300">
+                        {getGarageVehicleTypeLabel(vt)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleGarageVerified(g)}
+                  className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                    g.is_verified
+                      ? 'border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                      : 'bg-emerald-600 text-white hover:bg-emerald-500'
+                  }`}
+                >
+                  {g.is_verified ? 'Retirer le badge Vérifié' : 'Valider ce garage'}
+                </button>
+              </div>
+            ))
+          )}
+        </div>
       ) : tab === 'appointments' ? (
         <>
           {/* Vue mobile en cartes */}

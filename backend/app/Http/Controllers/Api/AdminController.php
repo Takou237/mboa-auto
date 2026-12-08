@@ -7,6 +7,7 @@ use App\Models\AdviceArticle;
 use App\Models\Brand;
 use App\Models\CarModel;
 use App\Models\Expense;
+use App\Models\Garage;
 use App\Models\GarageAppointment;
 use App\Models\HomeCard;
 use App\Models\Inquiry;
@@ -250,7 +251,29 @@ class AdminController extends Controller
         return response()->json(['message' => 'Annonce supprimée.']);
     }
 
-    // --- GARAGES APPOINTMENTS & INSPECTIONS ---
+    // --- GARAGES, APPOINTMENTS & INSPECTIONS ---
+    public function garages(): JsonResponse
+    {
+        $items = Garage::with(['user:id,name,email,client_code'])
+            ->orderBy('is_verified')
+            ->latest()
+            ->limit(100)
+            ->get();
+
+        return response()->json(['garages' => $items]);
+    }
+
+    public function updateGarage(Request $request, Garage $garage): JsonResponse
+    {
+        $validated = $request->validate([
+            'is_verified' => ['required', 'boolean'],
+        ]);
+
+        $garage->update($validated);
+
+        return response()->json(['garage' => $garage->fresh(['user:id,name,email,client_code'])]);
+    }
+
     public function appointments(): JsonResponse
     {
         $items = GarageAppointment::with(['client', 'garage', 'parkVehicle'])

@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   BatteryCharging,
   ChevronLeft,
   ChevronRight,
@@ -51,7 +52,7 @@ export function SparePartsHomePage() {
   const [priceMax, setPriceMax] = useState(searchParams.get('price_max') || '');
 
   // Filtres supplémentaires ("Plus de filtres")
-  const [showMoreFilters, setShowMoreFilters] = useState(
+  const [showMoreFilters] = useState(
     Boolean(
       searchParams.get('compatible_brand') ||
         searchParams.get('oem_reference') ||
@@ -71,7 +72,6 @@ export function SparePartsHomePage() {
   const [sort, setSort] = useState(searchParams.get('sort') || '');
 
   const catScroller = useHorizontalScroller(8);
-  const typeScroller = useHorizontalScroller(meta?.part_types.length ?? 0);
   const featuredScroller = useHorizontalScroller(featured.length);
 
   useEffect(() => {
@@ -351,13 +351,13 @@ export function SparePartsHomePage() {
       </section>
 
       <div className="mx-auto max-w-[1140px] space-y-10 px-4 sm:px-6">
-        {/* Zone de recherche dédiée façon mobile.de avec logos véhicules + Plus de filtres */}
-        <div className="-mt-10 relative z-10 flex flex-col overflow-hidden rounded-2xl border border-[#2B2D35] bg-[#1C1D22] shadow-2xl md:flex-row">
-          {/* Segments verticaux à gauche : Voiture, Moto, Utilitaire, Engin lourd */}
+        {/* Zone de recherche dédiée façon mobile.de avec icônes véhicules en haut */}
+        <div className="-mt-10 relative z-10 flex flex-col overflow-hidden rounded-2xl border border-[#2B2D35] bg-[#1C1D22] shadow-2xl">
+          {/* Segments horizontaux en haut : Voiture, Moto, Utilitaire, Engin lourd */}
           <div
             role="tablist"
             aria-label={lang === 'fr' ? 'Catégories de véhicules pour pièces' : 'Vehicle categories for parts'}
-            className="flex border-b border-[#2B2D35] md:w-[82px] md:flex-col md:border-b-0 md:border-r"
+            className="flex overflow-x-auto border-b border-[#2B2D35] bg-[#16171C] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {vehicleSegments.map((seg) => {
               const Icon = seg.icon;
@@ -374,14 +374,14 @@ export function SparePartsHomePage() {
                     applyFiltersToUrl({ vehicle_category: nextVal });
                   }}
                   title={seg.label}
-                  className={`flex flex-1 flex-col items-center justify-center gap-1 border-b-2 py-3 transition md:border-b-0 md:border-l-[3px] md:py-4 ${
+                  className={`flex min-w-[100px] flex-1 shrink-0 flex-col items-center justify-center gap-1.5 border-b-[3px] px-3 py-3 text-center transition sm:flex-row sm:gap-2 sm:py-3.5 ${
                     active
                       ? 'border-[#FA3C00] bg-[#25262D] text-[#FA3C00]'
                       : 'border-transparent text-gray-400 hover:bg-[#23242A] hover:text-white'
                   }`}
                 >
-                  <Icon className="h-5 w-8" />
-                  <span className="text-[10px] font-semibold leading-none">{seg.shortLabel}</span>
+                  <Icon className="h-5 w-7 shrink-0" />
+                  <span className="whitespace-nowrap text-[11px] font-bold sm:text-xs">{seg.label}</span>
                 </button>
               );
             })}
@@ -620,23 +620,13 @@ export function SparePartsHomePage() {
                   <span>{lang === 'fr' ? 'Réinitialiser' : 'Reset'}</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowMoreFilters((prev) => !prev)}
-                  className={`flex items-center gap-1.5 font-medium transition ${
-                    showMoreFilters || extraFilterCount > 0
-                      ? 'text-[#FA3C00]'
-                      : 'hover:text-white'
-                  }`}
+                <Link
+                  to="/recherche-detaillee?vehicle_type=spare_parts"
+                  className="flex items-center gap-1.5 font-medium transition hover:text-[#FA3C00]"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" />
                   <span>{lang === 'fr' ? 'Plus de filtres' : 'More filters'}</span>
-                  {extraFilterCount > 0 && (
-                    <span className="rounded-full bg-[#FA3C00] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                      {extraFilterCount}
-                    </span>
-                  )}
-                </button>
+                </Link>
               </div>
             </div>
           </form>
@@ -746,61 +736,6 @@ export function SparePartsHomePage() {
           </div>
         </section>
 
-        {/* Types de pièces */}
-        {meta && (
-          <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
-            <h2 className="mb-4 text-xl font-bold text-white">
-              {lang === 'fr' ? 'Types de pièces' : 'Part types'}
-            </h2>
-            <div className="relative">
-              {typeScroller.canLeft && (
-                <button
-                  type="button"
-                  onClick={() => typeScroller.scrollByDir(-1)}
-                  aria-label="Précédent"
-                  className="absolute -left-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white transition hover:border-[#FA3C00]"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-              )}
-              <div
-                ref={typeScroller.ref}
-                onMouseDown={typeScroller.onMouseDown}
-                onClickCapture={typeScroller.onClickCapture}
-                className="flex cursor-grab select-none flex-nowrap gap-3 overflow-x-auto overscroll-x-contain pb-1 active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              >
-                {meta.part_types.map((pt) => (
-                  <button
-                    key={pt.value}
-                    type="button"
-                    onClick={() => selectCategory(pt.value)}
-                    className={`shrink-0 rounded-xl border px-4 py-3 text-left transition ${
-                      partType === pt.value
-                        ? 'border-[#FA3C00] bg-[#FA3C00]/15 text-white'
-                        : 'border-[#2B2D35] bg-[#131418] text-gray-200 hover:border-[#FA3C00]'
-                    }`}
-                  >
-                    <p className="text-xs font-bold">{lang === 'fr' ? pt.label_fr : pt.label_en}</p>
-                    <p className="mt-0.5 text-[11px] text-gray-400">
-                      {pt.count} {lang === 'fr' ? 'disponibles' : 'available'}
-                    </p>
-                  </button>
-                ))}
-              </div>
-              {typeScroller.canRight && (
-                <button
-                  type="button"
-                  onClick={() => typeScroller.scrollByDir(1)}
-                  aria-label="Suivant"
-                  className="absolute -right-2 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#353742] bg-[#1C1D22]/95 text-white transition hover:border-[#FA3C00]"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          </section>
-        )}
-
         {/* Annonces de pièces à la une (1 seule ligne défilable) */}
         {featured.length > 0 && !hasActiveFilters && (
           <section className="rounded-2xl border border-[#2B2D35] bg-[#1C1D22] p-5 sm:p-6">
@@ -812,10 +747,11 @@ export function SparePartsHomePage() {
                 </h2>
               </div>
               <Link
-                to="/pieces-detachees/publier"
-                className="text-xs font-bold text-[#FA3C00] hover:underline"
+                to="/pieces-detachees/recherche"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#FA3C00] hover:underline"
               >
-                + {lang === 'fr' ? 'Publier une pièce' : 'Post a part'}
+                <span>{lang === 'fr' ? 'Voir toutes les pièces' : 'See all parts'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="relative">

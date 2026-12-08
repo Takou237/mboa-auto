@@ -418,7 +418,7 @@ export function DetailedSearchPage() {
     const params = new URLSearchParams(searchParams);
     if (isSpareParts) {
       params.delete('vehicle_type');
-      navigate(`/pieces-detachees?${params.toString()}`);
+      navigate(`/pieces-detachees/recherche?${params.toString()}`);
       return;
     }
     navigate(`/recherche?${params.toString()}`);

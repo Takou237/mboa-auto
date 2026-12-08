@@ -51,7 +51,7 @@ class GarageController extends Controller
             'opening_hours' => $garage->opening_hours,
             'latitude' => $garage->latitude !== null ? (float) $garage->latitude : null,
             'longitude' => $garage->longitude !== null ? (float) $garage->longitude : null,
-            'is_verified' => (bool) ($garage->is_verified || $garage->user?->is_verified),
+            'is_verified' => (bool) $garage->is_verified,
             'is_garage' => true,
             'owner' => $garage->user ? [
                 'id' => $garage->user->id,
@@ -193,7 +193,7 @@ class GarageController extends Controller
             'latitude' => $validated['latitude'] ?? null,
             'longitude' => $validated['longitude'] ?? null,
             'photo_path' => $photoPath,
-            'is_verified' => (bool) $user->is_verified,
+            'is_verified' => false,
         ]);
 
         if (! $user->is_garage) {
