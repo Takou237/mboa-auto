@@ -1,6 +1,5 @@
 import {
   Car,
-  ChevronLeft,
   ChevronRight,
   Cog,
   Info,
@@ -13,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { HeroBannerCarousel, SPARE_PARTS_HERO_SLIDES, VEHICLE_HERO_SLIDES } from '../components/HeroBannerCarousel';
 import { useApp } from '../context/AppContext';
 import { getYearOptions } from '../data/vehicleEquipmentCatalog';
 import { apiRequest } from '../lib/api';
@@ -135,37 +135,6 @@ const HEAVY_EXTRAS_LIST = [
   'Chenilles caoutchouc',
   'Caméra de recul',
   'Gyrophare & alarme de recul',
-];
-
-const DETAILED_HERO_SLIDES = [
-  {
-    image: 'https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1600&q=80',
-    titleFr: 'Sois mobile.',
-    titleEn: 'Go mobile.',
-    subFr: 'Trouve ce qu’il te faut sur le plus grand marché automobile du Cameroun.',
-    subEn: 'Find what’s best for you on Cameroon’s biggest vehicle marketplace.',
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1600&q=80',
-    titleFr: 'Motos & Deux-roues.',
-    titleEn: 'Motorbikes & Scooters.',
-    subFr: 'Filtrez par cylindrée, catégorie et équipements adaptés aux deux-roues.',
-    subEn: 'Filter by engine size, category and motorbike-specific equipment.',
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1600&q=80',
-    titleFr: 'Pièces détachées OEM.',
-    titleEn: 'OEM Spare Parts.',
-    subFr: 'Moteurs, freinage, suspension et carrosserie disponibles partout au Cameroun.',
-    subEn: 'Engines, brakes, suspension and body parts across Cameroon.',
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1581094288338-2314dddb7ece?auto=format&fit=crop&w=1600&q=80',
-    titleFr: 'Utilitaires & Engins.',
-    titleEn: 'Utility & Heavy Machinery.',
-    subFr: 'Pelles, camions, fourgons et équipements de chantier vérifiés.',
-    subEn: 'Verified excavators, trucks, vans and construction equipment.',
-  },
 ];
 
 const EXTRAS_LIST = [
@@ -295,17 +264,9 @@ export function DetailedSearchPage() {
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [hideFeedback, setHideFeedback] = useState(false);
   const [powerUnit, setPowerUnit] = useState<'ch' | 'kw'>('ch');
-  const [heroSlide, setHeroSlide] = useState(0);
   const [spareMeta, setSpareMeta] = useState<SparePartMeta | null>(null);
   const [promoVehicle, setPromoVehicle] = useState<Vehicle | null>(null);
   const [promoPart, setPromoPart] = useState<SparePart | null>(null);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setHeroSlide((prev) => (prev + 1) % DETAILED_HERO_SLIDES.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
 
   const getParam = (k: string) => searchParams.get(k) || '';
 
@@ -596,63 +557,32 @@ export function DetailedSearchPage() {
 
   return (
     <div className="bg-[#121316] pb-24 text-gray-100">
-      {/* Top Hero Banner (Carrousel défilant) */}
-      <section className="relative h-56 w-full overflow-hidden sm:h-64">
-        {DETAILED_HERO_SLIDES.map((slide, idx) => (
-          <div
-            key={slide.titleFr}
-            className={`absolute inset-0 transition-opacity duration-700 ${
-              idx === heroSlide ? 'opacity-100' : 'pointer-events-none opacity-0'
-            }`}
-          >
-            <img
-              src={slide.image}
-              alt={lang === 'fr' ? slide.titleFr : slide.titleEn}
-              className="h-full w-full object-cover object-center"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#121316]/85 via-[#121316]/50 to-transparent" />
-            <div className="relative mx-auto flex h-full max-w-[1060px] flex-col justify-center px-4 sm:px-6">
-              <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-                {lang === 'fr' ? slide.titleFr : slide.titleEn}
-              </h2>
-              <p className="mt-2 max-w-xl text-sm text-gray-100 sm:text-base">
-                {lang === 'fr' ? slide.subFr : slide.subEn}
-              </p>
-            </div>
-          </div>
-        ))}
-
-        <button
-          type="button"
-          onClick={() => setHeroSlide((prev) => (prev - 1 + DETAILED_HERO_SLIDES.length) % DETAILED_HERO_SLIDES.length)}
-          aria-label="Slide précédent"
-          className="absolute left-3 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-sm transition hover:border-[#FA3C00] sm:left-5 sm:h-9 sm:w-9"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setHeroSlide((prev) => (prev + 1) % DETAILED_HERO_SLIDES.length)}
-          aria-label="Slide suivant"
-          className="absolute right-3 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-sm transition hover:border-[#FA3C00] sm:right-5 sm:h-9 sm:w-9"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-
-        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5">
-          {DETAILED_HERO_SLIDES.map((slide, idx) => (
-            <button
-              key={slide.titleFr}
-              type="button"
-              onClick={() => setHeroSlide(idx)}
-              aria-label={`Diapositive ${idx + 1}`}
-              className={`h-1.5 rounded-full transition-all ${
-                idx === heroSlide ? 'w-6 bg-[#FA3C00]' : 'w-1.5 bg-white/50 hover:bg-white/80'
-              }`}
-            />
-          ))}
-        </div>
-      </section>
+      {/* Top Hero Banner (Carrousel défilant adapté à la catégorie) */}
+      <HeroBannerCarousel
+        slides={
+          isSpareParts
+            ? SPARE_PARTS_HERO_SLIDES
+            : VEHICLE_HERO_SLIDES[activeCategory] || VEHICLE_HERO_SLIDES.car
+        }
+        heightClass="h-56 sm:h-64"
+        maxWidthClass="max-w-[1060px]"
+        overlayClass="bg-gradient-to-r from-[#121316]/85 via-[#121316]/50 to-transparent"
+      >
+        <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+          {isSpareParts
+            ? (lang === 'fr' ? 'Pièces détachées OEM.' : 'OEM Spare Parts.')
+            : (lang === 'fr' ? 'Sois mobile.' : 'Go mobile.')}
+        </h2>
+        <p className="mt-2 max-w-xl text-sm text-gray-100 sm:text-base">
+          {isSpareParts
+            ? (lang === 'fr'
+                ? 'Moteurs, freinage, suspension et carrosserie disponibles partout au Cameroun.'
+                : 'Engines, brakes, suspension and body parts across Cameroon.')
+            : (lang === 'fr'
+                ? 'Trouve ce qu’il te faut sur le plus grand marché automobile du Cameroun.'
+                : 'Find what’s best for you on Cameroon’s biggest vehicle marketplace.')}
+        </p>
+      </HeroBannerCarousel>
 
       {/* Breadcrumb */}
       <div className="mx-auto max-w-[1060px] px-4 pt-4 text-xs text-gray-400 sm:px-6">

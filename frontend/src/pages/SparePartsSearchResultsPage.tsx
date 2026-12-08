@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { HeroBannerCarousel, SPARE_PARTS_HERO_SLIDES } from '../components/HeroBannerCarousel';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
 import { formatFcfa } from '../lib/format';
@@ -90,15 +91,13 @@ export function SparePartsSearchResultsPage() {
 
   return (
     <div className="bg-[#121316] pb-16 text-gray-100">
-      {/* Bannière Hero identique à la page Auto */}
-      <section className="relative h-48 w-full overflow-hidden sm:h-56">
-        <img
-          src="https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1600&q=80"
-          alt="Pièces détachées MboaAuto"
-          className="h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#121316] via-[#121316]/35 to-transparent" />
-      </section>
+      {/* Bannière Hero défilante (Pièces détachées) */}
+      <HeroBannerCarousel
+        slides={SPARE_PARTS_HERO_SLIDES}
+        heightClass="h-48 sm:h-56"
+        maxWidthClass="max-w-[1180px]"
+        overlayClass="bg-gradient-to-t from-[#121316] via-[#121316]/35 to-transparent"
+      />
 
       <div className="mx-auto max-w-[1180px] px-4 sm:px-6">
         {/* Fil d'Ariane + Réinitialiser */}

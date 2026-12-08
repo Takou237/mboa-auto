@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { HeroBannerCarousel, VEHICLE_HERO_SLIDES } from '../components/HeroBannerCarousel';
 import { SearchableSelect } from '../components/SearchableSelect';
 import { VehicleCard } from '../components/VehicleCard';
 import { useApp } from '../context/AppContext';
@@ -190,25 +191,21 @@ export function SearchResultsPage() {
 
   return (
     <div className="bg-[#121316] pb-14 text-gray-100">
-      {/* Top Hero Banner (exact mobile.de search header style) */}
-      <section className="relative h-56 w-full overflow-hidden sm:h-64">
-        <img
-          src="https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1600&q=80"
-          alt="MboaAuto"
-          className="h-full w-full object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#121316]/85 via-[#121316]/45 to-transparent" />
-        <div className="relative mx-auto flex h-full max-w-[1140px] flex-col justify-center px-4 sm:px-6">
-          <h2 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-            {lang === 'fr' ? 'Sois mobile.' : 'Go mobile.'}
-          </h2>
-          <p className="mt-2 max-w-xl text-sm text-gray-100 sm:text-base">
-            {lang === 'fr'
-              ? 'Trouve ce qu’il te faut sur le plus grand marché automobile du Cameroun.'
-              : 'Find what’s best for you on Cameroon’s biggest vehicle marketplace.'}
-          </p>
-        </div>
-      </section>
+      {/* Top Hero Banner (Carrousel défilant selon la catégorie) */}
+      <HeroBannerCarousel
+        slides={VEHICLE_HERO_SLIDES[getParam('vehicle_type') || 'car'] || VEHICLE_HERO_SLIDES.car}
+        heightClass="h-56 sm:h-64"
+        maxWidthClass="max-w-[1140px]"
+      >
+        <h2 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+          {lang === 'fr' ? 'Sois mobile.' : 'Go mobile.'}
+        </h2>
+        <p className="mt-2 max-w-xl text-sm text-gray-100 sm:text-base">
+          {lang === 'fr'
+            ? 'Trouve ce qu’il te faut sur le plus grand marché automobile du Cameroun.'
+            : 'Find what’s best for you on Cameroon’s biggest vehicle marketplace.'}
+        </p>
+      </HeroBannerCarousel>
 
       {/* Breadcrumb + Share / Reset */}
       <div className="mx-auto flex max-w-[1140px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-gray-400 sm:px-6">

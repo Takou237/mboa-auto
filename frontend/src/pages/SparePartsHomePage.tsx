@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { HeroBannerCarousel, SPARE_PARTS_HERO_SLIDES } from '../components/HeroBannerCarousel';
 import {
   CarSilhouetteIcon,
   ExcavatorSilhouetteIcon,
@@ -315,40 +316,37 @@ export function SparePartsHomePage() {
 
   return (
     <div className="bg-[#121316] pb-16 text-gray-100">
-      {/* Hero Banner */}
-      <section className="relative h-64 w-full overflow-hidden sm:h-72">
-        <img
-          src="https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1600&q=80"
-          alt="Pièces détachées MboaAuto"
-          className="h-full w-full object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#121316]/95 via-[#121316]/65 to-transparent" />
-        <div className="relative mx-auto flex h-full max-w-[1140px] flex-col justify-center px-4 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FA3C00]/40 bg-[#FA3C00]/15 px-3 py-1 text-[11px] font-bold text-[#FA3C00]">
-                <Wrench className="h-3.5 w-3.5" />
-                {lang === 'fr' ? 'Espace Pièces Détachées' : 'Spare Parts Marketplace'}
-              </span>
-              <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                {lang === 'fr' ? 'Toutes vos pièces auto au Cameroun.' : 'All auto spare parts in Cameroon.'}
-              </h1>
-              <p className="mt-1.5 max-w-xl text-sm text-gray-200">
-                {lang === 'fr'
-                  ? 'Pièces neuves, OEM et d’occasion vérifiées à Douala, Yaoundé et partout au pays.'
-                  : 'Verified new, OEM and used spare parts across Cameroon.'}
-              </p>
-            </div>
-            <Link
-              to="/pieces-detachees/publier"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#FA3C00] px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-[#D93400]"
-            >
-              <PlusCircle className="h-4 w-4" />
-              <span>{lang === 'fr' ? 'Vendre une pièce détachée' : 'Sell a spare part'}</span>
-            </Link>
+      {/* Hero Banner défilant (Pièces détachées) */}
+      <HeroBannerCarousel
+        slides={SPARE_PARTS_HERO_SLIDES}
+        heightClass="h-64 sm:h-72"
+        maxWidthClass="max-w-[1140px]"
+        overlayClass="bg-gradient-to-r from-[#121316]/95 via-[#121316]/65 to-transparent"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FA3C00]/40 bg-[#FA3C00]/15 px-3 py-1 text-[11px] font-bold text-[#FA3C00]">
+              <Wrench className="h-3.5 w-3.5" />
+              {lang === 'fr' ? 'Espace Pièces Détachées' : 'Spare Parts Marketplace'}
+            </span>
+            <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              {lang === 'fr' ? 'Toutes vos pièces auto au Cameroun.' : 'All auto spare parts in Cameroon.'}
+            </h1>
+            <p className="mt-1.5 max-w-xl text-sm text-gray-200">
+              {lang === 'fr'
+                ? 'Pièces neuves, OEM et d’occasion vérifiées à Douala, Yaoundé et partout au pays.'
+                : 'Verified new, OEM and used spare parts across Cameroon.'}
+            </p>
           </div>
+          <Link
+            to="/pieces-detachees/publier"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#FA3C00] px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-[#D93400]"
+          >
+            <PlusCircle className="h-4 w-4" />
+            <span>{lang === 'fr' ? 'Vendre une pièce détachée' : 'Sell a spare part'}</span>
+          </Link>
         </div>
-      </section>
+      </HeroBannerCarousel>
 
       <div className="mx-auto max-w-[1140px] space-y-10 px-4 sm:px-6">
         {/* Zone de recherche dédiée façon mobile.de avec icônes véhicules en haut */}
