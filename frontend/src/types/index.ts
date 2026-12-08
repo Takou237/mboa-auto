@@ -35,9 +35,12 @@ export interface Garage {
   garage_description?: string | null;
   specialties?: string[] | null;
   garage_specialties?: string[] | null;
+  vehicle_types?: string[] | null;
   photo_path?: string | null;
   garage_photo_path?: string | null;
   opening_hours?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   is_verified: boolean;
   owner?: {
     id: number;

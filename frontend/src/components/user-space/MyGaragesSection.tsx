@@ -1,21 +1,58 @@
-import { CheckCircle2, Clock, Edit3, ExternalLink, FileText, MapPin, Phone, Plus, Trash2, Wrench } from 'lucide-react';
-import { useState } from 'react';
+import { Calendar, CheckCircle2, Clock, Edit3, ExternalLink, FileText, MapPin, Phone, Plus, Trash2, Wrench } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../../lib/api';
-import { getWorkCategoryLabel } from '../../lib/userSpace';
-import type { Garage } from '../../types';
+import { getGarageVehicleTypeLabel, getWorkCategoryLabel } from '../../lib/userSpace';
+import type { Garage, ParkVehicle, User } from '../../types';
 import { AddGarageModal } from '../AddGarageModal';
+
+interface Appointment {
+  id: number;
+  garage_id: number;
+  client_id: number;
+  specialty: string;
+  preferred_date: string;
+  message: string | null;
+  status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
+  garage?: User;
+  client?: User;
+  park_vehicle?: ParkVehicle | null;
+  parkVehicle?: ParkVehicle | null;
+}
 
 interface MyGaragesSectionProps {
   garages: Garage[];
+  currentUserId: number;
   onRefresh: () => void;
   onOpenQuotes: () => void;
 }
 
-export function MyGaragesSection({ garages, onRefresh, onOpenQuotes }: MyGaragesSectionProps) {
+export function MyGaragesSection({ garages, currentUserId, onRefresh, onOpenQuotes }: MyGaragesSectionProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingGarage, setEditingGarage] = useState<Garage | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [loadingRdv, setLoadingRdv] = useState(true);
+
+  const loadAppointments = () => {
+    setLoadingRdv(true);
+    apiRequest<{ appointments: Appointment[] }>('/appointments')
+      .then((res) => setAppointments(res.appointments || []))
+      .catch(() => {})
+      .finally(() => setLoadingRdv(false));
+  };
+
+  useEffect(() => {
+    loadAppointments();
+  }, []);
+
+  const updateAppointmentStatus = async (id: number, status: Appointment['status']) => {
+    await apiRequest(`/appointments/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+    loadAppointments();
+  };
 
   const handleDelete = async (id: number) => {
     if (!window.confirm('Supprimer définitivement ce garage ?')) return;
@@ -81,6 +118,7 @@ export function MyGaragesSection({ garages, onRefresh, onOpenQuotes }: MyGarages
           {garages.map((g) => {
             const photo = g.photo_path || g.garage_photo_path;
             const specs = g.specialties || g.garage_specialties || [];
+            const vTypes = g.vehicle_types?.length ? g.vehicle_types : ['auto'];
             return (
               <div
                 key={g.id}
@@ -121,6 +159,13 @@ export function MyGaragesSection({ garages, onRefresh, onOpenQuotes }: MyGarages
                         {g.phone}
                       </p>
                     )}
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {vTypes.map((vt) => (
+                        <span key={vt} className="rounded border border-[#FA3C00]/30 bg-[#FA3C00]/10 px-2 py-0.5 text-[10px] font-bold text-[#FA3C00]">
+                          {getGarageVehicleTypeLabel(vt)}
+                        </span>
+                      ))}
+                    </div>
                     {specs.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         {specs.map((sp) => (
@@ -169,6 +214,61 @@ export function MyGaragesSection({ garages, onRefresh, onOpenQuotes }: MyGarages
           })}
         </div>
       )}
+
+      {/* Rendez-vous Garages */}
+      <div className="space-y-3 border-t border-[#2B2D35] pt-5">
+        <div className="flex items-center gap-2">
+          <Calendar className="h-5 w-5 text-[#FA3C00]" />
+          <h2 className="text-lg font-extrabold text-white">Rendez-vous Garages ({appointments.length})</h2>
+        </div>
+        {loadingRdv ? (
+          <p className="py-4 text-center text-xs text-[#9CA3AF]">Chargement des rendez-vous...</p>
+        ) : appointments.length === 0 ? (
+          <p className="rounded-xl border border-[#2B2D35] bg-[#16171C] p-6 text-center text-xs text-[#9CA3AF]">
+            Aucun rendez-vous pour le moment.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {appointments.map((a) => {
+              const isGarage = a.garage_id === currentUserId;
+              const pv = a.park_vehicle || a.parkVehicle;
+              return (
+                <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2B2D35] bg-[#16171C] p-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-[#25262E] px-2 py-0.5 text-[11px] font-bold text-[#FA3C00]">
+                        {getWorkCategoryLabel(a.specialty)}
+                      </span>
+                      <span className="text-xs font-bold text-white">
+                        {new Date(a.preferred_date).toLocaleString('fr-FR')}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm font-bold text-white">
+                      {isGarage ? `Client : ${a.client?.name}` : `Garage : ${a.garage?.company_name || a.garage?.name}`}
+                    </p>
+                    {pv && (
+                      <p className="text-xs text-[#9CA3AF]">
+                        Véhicule : {pv.brand_name} {pv.model_name} ({pv.vehicle_code})
+                      </p>
+                    )}
+                    {a.message && <p className="mt-1 text-xs text-gray-400">{a.message}</p>}
+                  </div>
+                  <select
+                    value={a.status}
+                    onChange={(e) => updateAppointmentStatus(a.id, e.target.value as Appointment['status'])}
+                    className="rounded-md border border-[#2B2D35] bg-[#141519] px-2.5 py-1.5 text-xs font-bold text-white"
+                  >
+                    <option value="pending">En attente</option>
+                    <option value="confirmed">Confirmé</option>
+                    <option value="completed">Terminé</option>
+                    <option value="cancelled">Annulé</option>
+                  </select>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <AddGarageModal
         open={modalOpen}

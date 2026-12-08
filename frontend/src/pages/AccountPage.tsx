@@ -1,10 +1,10 @@
 import {
   BookOpen,
-  Calendar,
   Car,
   CarFront,
   Check,
   ChevronRight,
+  ClipboardCheck,
   Copy,
   FileText,
   Heart,
@@ -171,7 +171,7 @@ export function AccountPage() {
         { id: 'quotes', label: 'Mes Devis', icon: FileText },
         { id: 'works', label: 'Travaux', icon: Wrench },
         { id: 'expenses', label: 'Mes Dépenses', icon: Wallet },
-        { id: 'services', label: 'RDV & Inspections', icon: Calendar },
+        { id: 'services', label: 'Inspections', icon: ClipboardCheck },
         { id: 'advice', label: 'Conseils & Code', icon: BookOpen },
       ],
     },
@@ -369,11 +369,12 @@ export function AccountPage() {
           {activeTab === 'my-garages' && (
             <MyGaragesSection
               garages={myGarages}
+              currentUserId={user.id}
               onRefresh={loadMyGarages}
               onOpenQuotes={() => setSearchParams({ tab: 'quotes' })}
             />
           )}
-          {activeTab === 'quotes' && <QuotesSection />}
+          {activeTab === 'quotes' && <QuotesSection hasGarage={myGarages.length > 0} />}
           {activeTab === 'works' && <WorksSection />}
           {activeTab === 'expenses' && <ExpensesSection />}
           {activeTab === 'services' && <ServicesSection currentUserId={user.id} />}

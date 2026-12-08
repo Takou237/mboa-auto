@@ -19,6 +19,16 @@ use Illuminate\Support\Facades\Storage;
 
 class GarageController extends Controller
 {
+    /** Decode JSON-encoded array fields sent via multipart FormData. */
+    private function decodeJsonArrayInput(Request $request, string $field, array $default = []): void
+    {
+        $raw = $request->input($field);
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $request->merge([$field => is_array($decoded) ? $decoded : $default]);
+        }
+    }
+
     private function formatGarage(Garage $garage): array
     {
         return [
@@ -35,9 +45,12 @@ class GarageController extends Controller
             'garage_description' => $garage->description,
             'specialties' => $garage->specialties ?? [],
             'garage_specialties' => $garage->specialties ?? [],
+            'vehicle_types' => $garage->vehicle_types ?? ['auto'],
             'photo_path' => $garage->photo_path,
             'garage_photo_path' => $garage->photo_path,
             'opening_hours' => $garage->opening_hours,
+            'latitude' => $garage->latitude !== null ? (float) $garage->latitude : null,
+            'longitude' => $garage->longitude !== null ? (float) $garage->longitude : null,
             'is_verified' => (bool) ($garage->is_verified || $garage->user?->is_verified),
             'is_garage' => true,
             'owner' => $garage->user ? [
@@ -76,6 +89,14 @@ class GarageController extends Controller
             $spec = $request->string('specialty')->toString();
             $garages = $garages->filter(function (Garage $g) use ($spec) {
                 return in_array($spec, $g->specialties ?? [], true);
+            })->values();
+        }
+
+        if ($request->filled('vehicle_type')) {
+            $vType = $request->string('vehicle_type')->toString();
+            $garages = $garages->filter(function (Garage $g) use ($vType) {
+                $types = $g->vehicle_types ?? ['auto'];
+                return in_array('auto', $types, true) || in_array($vType, $types, true);
             })->values();
         }
 
@@ -129,11 +150,8 @@ class GarageController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $specialtiesInput = $request->input('specialties');
-        if (is_string($specialtiesInput)) {
-            $decoded = json_decode($specialtiesInput, true);
-            $request->merge(['specialties' => is_array($decoded) ? $decoded : []]);
-        }
+        $this->decodeJsonArrayInput($request, 'specialties', []);
+        $this->decodeJsonArrayInput($request, 'vehicle_types', ['auto']);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
@@ -144,7 +162,11 @@ class GarageController extends Controller
             'description' => ['nullable', 'string', 'max:3000'],
             'specialties' => ['nullable', 'array'],
             'specialties.*' => ['string', 'max:60'],
+            'vehicle_types' => ['nullable', 'array'],
+            'vehicle_types.*' => ['string', 'max:40'],
             'opening_hours' => ['nullable', 'string', 'max:150'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'photo' => ['nullable', 'image', 'max:5120'],
             'photo_path' => ['nullable', 'string', 'max:500'],
         ]);
@@ -166,7 +188,10 @@ class GarageController extends Controller
             'whatsapp_number' => $validated['whatsapp_number'] ?? $user->whatsapp_number,
             'description' => $validated['description'] ?? null,
             'specialties' => $validated['specialties'] ?? [],
+            'vehicle_types' => ! empty($validated['vehicle_types']) ? $validated['vehicle_types'] : ['auto'],
             'opening_hours' => $validated['opening_hours'] ?? 'Lun - Sam : 08h00 - 18h00',
+            'latitude' => $validated['latitude'] ?? null,
+            'longitude' => $validated['longitude'] ?? null,
             'photo_path' => $photoPath,
             'is_verified' => (bool) $user->is_verified,
         ]);
@@ -186,11 +211,8 @@ class GarageController extends Controller
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
-        $specialtiesInput = $request->input('specialties');
-        if (is_string($specialtiesInput)) {
-            $decoded = json_decode($specialtiesInput, true);
-            $request->merge(['specialties' => is_array($decoded) ? $decoded : []]);
-        }
+        $this->decodeJsonArrayInput($request, 'specialties', []);
+        $this->decodeJsonArrayInput($request, 'vehicle_types', ['auto']);
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:150'],
@@ -201,7 +223,11 @@ class GarageController extends Controller
             'description' => ['nullable', 'string', 'max:3000'],
             'specialties' => ['nullable', 'array'],
             'specialties.*' => ['string', 'max:60'],
+            'vehicle_types' => ['nullable', 'array'],
+            'vehicle_types.*' => ['string', 'max:40'],
             'opening_hours' => ['nullable', 'string', 'max:150'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'photo' => ['nullable', 'image', 'max:5120'],
             'photo_path' => ['nullable', 'string', 'max:500'],
         ]);
@@ -220,7 +246,10 @@ class GarageController extends Controller
             'whatsapp_number' => array_key_exists('whatsapp_number', $validated) ? $validated['whatsapp_number'] : $garage->whatsapp_number,
             'description' => array_key_exists('description', $validated) ? $validated['description'] : $garage->description,
             'specialties' => array_key_exists('specialties', $validated) ? ($validated['specialties'] ?? []) : $garage->specialties,
+            'vehicle_types' => array_key_exists('vehicle_types', $validated) ? (! empty($validated['vehicle_types']) ? $validated['vehicle_types'] : ['auto']) : ($garage->vehicle_types ?? ['auto']),
             'opening_hours' => array_key_exists('opening_hours', $validated) ? $validated['opening_hours'] : $garage->opening_hours,
+            'latitude' => array_key_exists('latitude', $validated) ? $validated['latitude'] : $garage->latitude,
+            'longitude' => array_key_exists('longitude', $validated) ? $validated['longitude'] : $garage->longitude,
             'photo_path' => $photoPath,
         ]);
 

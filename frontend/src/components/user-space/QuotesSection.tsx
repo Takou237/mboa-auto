@@ -57,9 +57,9 @@ const emptyItem = (): QuoteItem => ({
   is_part_replaced: true,
 });
 
-export function QuotesSection() {
+export function QuotesSection({ hasGarage = false }: { hasGarage?: boolean }) {
   const { refreshNotifications } = useApp();
-  const [subTab, setSubTab] = useState<'received' | 'created' | 'header'>('received');
+  const [subTab, setSubTab] = useState<'received' | 'created' | 'requests' | 'header'>('received');
   const [receivedQuotes, setReceivedQuotes] = useState<Quote[]>([]);
   const [createdQuotes, setCreatedQuotes] = useState<Quote[]>([]);
   const [loading, setLoading] = useState(true);
@@ -632,7 +632,7 @@ export function QuotesSection() {
       </div>
 
       {/* Compteurs numériques Devis reçus / Devis créés */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 ${hasGarage ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}>
         <button
           type="button"
           onClick={() => setSubTab('received')}
@@ -651,6 +651,18 @@ export function QuotesSection() {
             {receivedQuotes.filter((q) => q.status === 'pending_validation').length}
           </p>
         </button>
+        {hasGarage && (
+          <button
+            type="button"
+            onClick={() => setSubTab('requests')}
+            className="rounded-xl border border-[#FA3C00]/40 bg-[#1C1D22] p-3.5 text-left transition hover:border-[#FA3C00]"
+          >
+            <p className="text-[11px] font-semibold text-[#FA3C00]">Demandes de devis</p>
+            <p className="mt-1 text-2xl font-extrabold text-white">
+              {createdQuotes.filter((q) => q.status === 'draft').length}
+            </p>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setSubTab('created')}
@@ -682,6 +694,17 @@ export function QuotesSection() {
         >
           Devis reçus ({receivedQuotes.length})
         </button>
+        {hasGarage && (
+          <button
+            type="button"
+            onClick={() => setSubTab('requests')}
+            className={`rounded-lg px-3.5 py-2 text-xs font-bold ${
+              subTab === 'requests' ? 'bg-[#FA3C00] text-white' : 'bg-[#1C1D22] text-[#9CA3AF] hover:text-white'
+            }`}
+          >
+            Demandes de devis ({createdQuotes.filter((q) => q.status === 'draft').length})
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setSubTab('created')}
@@ -1117,6 +1140,22 @@ export function QuotesSection() {
             </p>
           ) : (
             receivedQuotes.map((q) => renderQuoteCard(q, 'received'))
+          )}
+        </div>
+      )}
+
+      {hasGarage && subTab === 'requests' && (
+        <div className="space-y-3">
+          {loading ? (
+            <p className="py-8 text-center text-sm text-[#9CA3AF]">Chargement...</p>
+          ) : createdQuotes.filter((q) => q.status === 'draft').length === 0 ? (
+            <p className="rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-8 text-center text-sm text-[#9CA3AF]">
+              Aucune demande de devis en attente de chiffrage pour vos garages.
+            </p>
+          ) : (
+            createdQuotes
+              .filter((q) => q.status === 'draft')
+              .map((q) => renderQuoteCard(q, 'created'))
           )}
         </div>
       )}

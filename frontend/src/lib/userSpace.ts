@@ -27,6 +27,20 @@ export const EXPENSE_CATEGORIES = [
   { value: 'autre', label: 'Autre' },
 ] as const;
 
+export const GARAGE_VEHICLE_TYPES = [
+  { value: 'auto', label: 'Auto (tous les véhicules)' },
+  { value: 'car', label: 'Voitures' },
+  { value: 'moto', label: 'Motos' },
+  { value: 'pickup', label: '4x4 / Pick-up' },
+  { value: 'utility', label: 'Utilitaires' },
+  { value: 'truck', label: 'Camions / Poids lourds' },
+  { value: 'heavy_machinery', label: 'Engins lourds' },
+] as const;
+
+export function getGarageVehicleTypeLabel(value: string): string {
+  return GARAGE_VEHICLE_TYPES.find((t) => t.value === value)?.label ?? value;
+}
+
 export function getWorkCategoryLabel(value: string): string {
   return WORK_CATEGORIES.find((c) => c.value === value)?.label ?? value;
 }

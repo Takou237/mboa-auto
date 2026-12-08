@@ -17,7 +17,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RequestGarageQuoteModal } from '../components/RequestGarageQuoteModal';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
-import { DARK_INPUT_CLS, getWorkCategoryLabel, WORK_CATEGORIES } from '../lib/userSpace';
+import { DARK_INPUT_CLS, getGarageVehicleTypeLabel, getWorkCategoryLabel, WORK_CATEGORIES } from '../lib/userSpace';
 import type { Garage, ParkVehicle } from '../types';
 
 interface GarageStats {
@@ -146,7 +146,10 @@ export function GarageDetailPage() {
     garage.garage_photo_path ||
     'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=1200&q=80';
   const whatsappDigits = (garage.whatsapp_number || garage.phone || '').replace(/\D/g, '');
-  const mapQuery = `${displayAddress || displayName}, ${garage.city}, Cameroun`;
+  const mapQuery =
+    garage.latitude != null && garage.longitude != null
+      ? `${garage.latitude},${garage.longitude}`
+      : `${displayAddress || displayName}, ${garage.city}, Cameroun`;
   const mapEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=&z=14&ie=UTF8&iwloc=&output=embed`;
   const googleMapsDirUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`;
 
@@ -220,8 +223,8 @@ export function GarageDetailPage() {
               {rdvSuccess ? (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-bold text-emerald-400">
                   <span>Demande de rendez-vous envoyée !</span>
-                  <Link to="/compte?tab=services" className="underline">
-                    Suivre dans RDV & Inspections
+                  <Link to="/compte?tab=my-garages" className="underline">
+                    Suivre dans Mes garages & RDV
                   </Link>
                 </div>
               ) : (
@@ -297,6 +300,20 @@ export function GarageDetailPage() {
                 <p className="mt-2 text-sm leading-relaxed text-gray-200">
                   {displayDescription || 'Atelier mécanique et entretien automobile multimarque à votre service.'}
                 </p>
+              </div>
+
+              <div>
+                <h2 className="text-sm font-extrabold uppercase tracking-wide text-gray-400">Véhicules pris en charge</h2>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {(garage.vehicle_types?.length ? garage.vehicle_types : ['auto']).map((vt) => (
+                    <span
+                      key={vt}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#FA3C00]/35 bg-[#FA3C00]/10 px-3 py-1.5 text-xs font-bold text-[#FA3C00]"
+                    >
+                      {getGarageVehicleTypeLabel(vt)}
+                    </span>
+                  ))}
+                </div>
               </div>
 
               {displaySpecialties.length > 0 && (

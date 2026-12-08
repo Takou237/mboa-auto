@@ -1,8 +1,8 @@
-import { ImagePlus, Loader2, Wrench, X } from 'lucide-react';
+import { CheckCircle2, ImagePlus, Loader2, LocateFixed, MapPin, Wrench, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
-import { DARK_INPUT_CLS, WORK_CATEGORIES } from '../lib/userSpace';
+import { DARK_INPUT_CLS, GARAGE_VEHICLE_TYPES, WORK_CATEGORIES } from '../lib/userSpace';
 import type { Garage } from '../types';
 
 interface AddGarageModalProps {
@@ -21,7 +21,12 @@ export function AddGarageModal({ open, onClose, onSaved, garageToEdit }: AddGara
   const [whatsapp, setWhatsapp] = useState('');
   const [openingHours, setOpeningHours] = useState('Lun - Sam : 08h00 - 18h00');
   const [description, setDescription] = useState('');
+  const [vehicleTypes, setVehicleTypes] = useState<string[]>(['auto']);
   const [specialties, setSpecialties] = useState<string[]>(['mecanique']);
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [geoError, setGeoError] = useState('');
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string>('');
   const [saving, setSaving] = useState(false);
@@ -39,7 +44,11 @@ export function AddGarageModal({ open, onClose, onSaved, garageToEdit }: AddGara
       setWhatsapp(garageToEdit.whatsapp_number || '');
       setOpeningHours(garageToEdit.opening_hours || 'Lun - Sam : 08h00 - 18h00');
       setDescription(garageToEdit.description || garageToEdit.garage_description || '');
+      setVehicleTypes(garageToEdit.vehicle_types?.length ? garageToEdit.vehicle_types : ['auto']);
       setSpecialties(garageToEdit.specialties || garageToEdit.garage_specialties || ['mecanique']);
+      setLatitude(garageToEdit.latitude ?? null);
+      setLongitude(garageToEdit.longitude ?? null);
+      setGeoError('');
       setPhotoPreview(garageToEdit.photo_path || garageToEdit.garage_photo_path || '');
     } else {
       setName('');
@@ -49,16 +58,55 @@ export function AddGarageModal({ open, onClose, onSaved, garageToEdit }: AddGara
       setWhatsapp(user?.whatsapp_number || '');
       setOpeningHours('Lun - Sam : 08h00 - 18h00');
       setDescription('');
+      setVehicleTypes(['auto']);
       setSpecialties(['mecanique']);
+      setLatitude(null);
+      setLongitude(null);
+      setGeoError('');
       setPhotoPreview('');
     }
   }, [open, garageToEdit, user]);
 
   if (!open) return null;
 
+  const toggleVehicleType = (val: string) => {
+    if (val === 'auto') {
+      setVehicleTypes(['auto']);
+      return;
+    }
+    setVehicleTypes((prev) => {
+      const withoutAuto = prev.filter((item) => item !== 'auto');
+      const next = withoutAuto.includes(val)
+        ? withoutAuto.filter((item) => item !== val)
+        : [...withoutAuto, val];
+      return next.length > 0 ? next : ['auto'];
+    });
+  };
+
   const toggleSpecialty = (val: string) => {
     setSpecialties((prev) =>
       prev.includes(val) ? prev.filter((item) => item !== val) : [...prev, val]
+    );
+  };
+
+  const captureGarageGps = () => {
+    if (!navigator.geolocation) {
+      setGeoError('La géolocalisation n’est pas supportée par votre navigateur.');
+      return;
+    }
+    setGeoLoading(true);
+    setGeoError('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLatitude(Number(pos.coords.latitude.toFixed(7)));
+        setLongitude(Number(pos.coords.longitude.toFixed(7)));
+        setGeoLoading(false);
+      },
+      () => {
+        setGeoError('Impossible de récupérer votre position GPS. Vérifiez les autorisations de localisation.');
+        setGeoLoading(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
     );
   };
 
@@ -83,7 +131,12 @@ export function AddGarageModal({ open, onClose, onSaved, garageToEdit }: AddGara
       fd.append('whatsapp_number', whatsapp.trim());
       fd.append('opening_hours', openingHours.trim());
       fd.append('description', description.trim());
+      fd.append('vehicle_types', JSON.stringify(vehicleTypes));
       fd.append('specialties', JSON.stringify(specialties));
+      if (latitude !== null && longitude !== null) {
+        fd.append('latitude', String(latitude));
+        fd.append('longitude', String(longitude));
+      }
       if (photoFile) {
         fd.append('photo', photoFile);
       }
@@ -202,6 +255,67 @@ export function AddGarageModal({ open, onClose, onSaved, garageToEdit }: AddGara
                 placeholder="Lun - Sam : 08h00 - 18h00"
                 className={DARK_INPUT_CLS}
               />
+            </div>
+          </div>
+
+          {/* Capture Position GPS à l'intérieur du garage */}
+          <div className="rounded-xl border border-[#FA3C00]/35 bg-[#FA3C00]/5 p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <p className="flex items-center gap-1.5 text-xs font-extrabold text-white">
+                  <MapPin className="h-4 w-4 text-[#FA3C00]" />
+                  Position GPS exacte du garage (Itinéraires)
+                </p>
+                <p className="text-[11px] leading-relaxed text-gray-300">
+                  Placez-vous à l’intérieur de votre garage et capturez votre position GPS actuelle afin que vos clients puissent tracer l’itinéraire exact jusqu’à votre atelier.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={captureGarageGps}
+                disabled={geoLoading}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#FA3C00] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#D93400] disabled:opacity-50"
+              >
+                {geoLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+                {geoLoading ? 'Capture en cours...' : 'Capturer ma position GPS'}
+              </button>
+            </div>
+            {latitude !== null && longitude !== null && (
+              <p className="mt-2.5 flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Position capturée : {latitude}, {longitude}
+              </p>
+            )}
+            {geoError && (
+              <p className="mt-2 text-[11px] font-semibold text-red-400">{geoError}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-gray-300">
+              Type de garage (véhicules pris en charge) *
+            </label>
+            <p className="mb-2 text-[11px] text-gray-400">
+              Sélectionnez <span className="font-semibold text-white">Auto</span> pour tous les véhicules, ou précisez les catégories (moto, voiture, camion...).
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {GARAGE_VEHICLE_TYPES.map((vt) => {
+                const selected = vehicleTypes.includes(vt.value);
+                return (
+                  <button
+                    key={vt.value}
+                    type="button"
+                    onClick={() => toggleVehicleType(vt.value)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                      selected
+                        ? 'border-[#FA3C00] bg-[#FA3C00]/20 text-white'
+                        : 'border-[#2B2D35] bg-[#1C1D22] text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {vt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

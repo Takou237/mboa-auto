@@ -5,7 +5,7 @@ import { AddGarageModal } from '../components/AddGarageModal';
 import { RequestGarageQuoteModal } from '../components/RequestGarageQuoteModal';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
-import { DARK_INPUT_CLS, getWorkCategoryLabel, WORK_CATEGORIES } from '../lib/userSpace';
+import { DARK_INPUT_CLS, GARAGE_VEHICLE_TYPES, getGarageVehicleTypeLabel, getWorkCategoryLabel, WORK_CATEGORIES } from '../lib/userSpace';
 import type { Garage, ParkVehicle } from '../types';
 
 export function GaragesPage() {
@@ -15,6 +15,7 @@ export function GaragesPage() {
   const [garages, setGarages] = useState<Garage[]>([]);
   const [city, setCity] = useState('');
   const [specialty, setSpecialty] = useState('');
+  const [vehicleType, setVehicleType] = useState('');
   const [search, setSearch] = useState('');
   const [selectedGarage, setSelectedGarage] = useState<Garage | null>(null);
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
@@ -39,6 +40,7 @@ export function GaragesPage() {
     const params = new URLSearchParams();
     if (city) params.set('city', city);
     if (specialty) params.set('specialty', specialty);
+    if (vehicleType) params.set('vehicle_type', vehicleType);
     if (search.trim()) params.set('q', search.trim());
 
     apiRequest<{ garages: Garage[] }>(`/garages?${params.toString()}`)
@@ -49,7 +51,7 @@ export function GaragesPage() {
 
   useEffect(() => {
     fetchGarages();
-  }, [city, specialty, search]);
+  }, [city, specialty, vehicleType, search]);
 
   useEffect(() => {
     if (!token) return;
@@ -138,7 +140,9 @@ export function GaragesPage() {
   };
 
   const selectedDestination = selectedGarage
-    ? `${selectedGarage.address || selectedGarage.garage_address || selectedGarage.name || selectedGarage.company_name}, ${selectedGarage.city}, Cameroun`
+    ? (selectedGarage.latitude != null && selectedGarage.longitude != null
+        ? `${selectedGarage.latitude},${selectedGarage.longitude}`
+        : `${selectedGarage.address || selectedGarage.garage_address || selectedGarage.name || selectedGarage.company_name}, ${selectedGarage.city}, Cameroun`)
     : null;
 
   const mapQuery = selectedDestination || `garage automobile ${city || 'Cameroun'}`;
@@ -227,7 +231,7 @@ export function GaragesPage() {
       )}
 
       {/* Filtres */}
-      <div className="mb-6 grid gap-3 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 sm:grid-cols-3">
+      <div className="mb-6 grid gap-3 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-gray-500" />
           <input
@@ -243,6 +247,14 @@ export function GaragesPage() {
           {(meta?.cities.map((c) => c.name) || ['Douala', 'Yaoundé', 'Bafoussam', 'Garoua', 'Bamenda', 'Limbé', 'Kribi']).map((c) => (
             <option key={c} value={c}>
               {c}
+            </option>
+          ))}
+        </select>
+        <select value={vehicleType} onChange={(e) => setVehicleType(e.target.value)} className={DARK_INPUT_CLS}>
+          <option value="">Tous types de véhicules</option>
+          {GARAGE_VEHICLE_TYPES.map((vt) => (
+            <option key={vt.value} value={vt.value}>
+              {vt.label}
             </option>
           ))}
         </select>
@@ -264,7 +276,7 @@ export function GaragesPage() {
           </h2>
           {bookingSuccess ? (
             <div className="mt-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-bold text-emerald-400">
-              Demande de rendez-vous envoyée ! Suivez son statut dans votre Espace Utilisateur → RDV & Inspections.
+              Demande de rendez-vous envoyée ! Suivez son statut dans votre Espace Utilisateur → Mes garages & RDV.
             </div>
           ) : (
             <form onSubmit={submitBooking} className="mt-4 space-y-3">
@@ -355,9 +367,13 @@ export function GaragesPage() {
             const displayAddress = g.address || g.garage_address;
             const displayDescription = g.description || g.garage_description;
             const displaySpecialties = g.specialties || g.garage_specialties || [];
+            const displayVehicleTypes = g.vehicle_types?.length ? g.vehicle_types : ['auto'];
             const displayPhoto = g.photo_path || g.garage_photo_path;
             const isSelected = selectedGarage?.id === g.id;
-            const dest = `${displayAddress || displayName}, ${g.city}, Cameroun`;
+            const dest =
+              g.latitude != null && g.longitude != null
+                ? `${g.latitude},${g.longitude}`
+                : `${displayAddress || displayName}, ${g.city}, Cameroun`;
             const dirUrl = userPos
               ? `https://www.google.com/maps/dir/?api=1&origin=${userPos.lat},${userPos.lng}&destination=${encodeURIComponent(dest)}`
               : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
@@ -402,6 +418,13 @@ export function GaragesPage() {
                     {displayDescription && (
                       <p className="mt-2 line-clamp-2 text-xs text-gray-300">{displayDescription}</p>
                     )}
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {displayVehicleTypes.map((vt) => (
+                        <span key={vt} className="rounded border border-[#FA3C00]/30 bg-[#FA3C00]/10 px-2 py-0.5 text-[10px] font-bold text-[#FA3C00]">
+                          {getGarageVehicleTypeLabel(vt)}
+                        </span>
+                      ))}
+                    </div>
                     {displaySpecialties.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         {displaySpecialties.slice(0, 4).map((sp) => (
