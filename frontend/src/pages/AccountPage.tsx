@@ -42,7 +42,7 @@ import { apiRequest } from '../lib/api';
 import type { Inquiry, ParkVehicle, SavedSearch, Vehicle } from '../types';
 
 export function AccountPage() {
-  const { user, setUser, token, meta, setAuthModalOpen, lang, unreadNotificationsCount, unreadMessagesCount, logout } = useApp();
+  const { user, setUser, token, meta, lang, unreadNotificationsCount, unreadMessagesCount, logout } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'overview';
   const [copiedClientCode, setCopiedClientCode] = useState(false);
@@ -75,13 +75,12 @@ export function AccountPage() {
             ? 'Retrouvez vos véhicules favoris, vos recherches sauvegardées et vos annonces.'
             : 'Access your saved favorites, searches and listings.'}
         </p>
-        <button
-          type="button"
-          onClick={() => setAuthModalOpen(true)}
-          className="mt-5 rounded-md bg-[#FA3C00] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#D93400]"
+        <Link
+          to={`/connexion?redirect=${encodeURIComponent(`/compte${window.location.search}`)}`}
+          className="mt-5 inline-block rounded-md bg-[#FA3C00] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#D93400]"
         >
           {lang === 'fr' ? 'Connexion / Inscription' : 'Sign in / Register'}
-        </button>
+        </Link>
       </div>
     );
   }

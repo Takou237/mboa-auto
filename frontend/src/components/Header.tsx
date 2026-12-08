@@ -119,7 +119,7 @@ export function Header() {
           </Link>
 
           <Link
-            to="/compte?tab=park"
+            to={user ? '/compte?tab=park' : '/connexion?redirect=%2Fcompte%3Ftab%3Dpark'}
             className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-[#2B2D35] hover:text-white lg:flex"
           >
             <CarFront className="h-4 w-4 text-[#FA3C00]" />
@@ -127,7 +127,7 @@ export function Header() {
           </Link>
 
           <Link
-            to="/vendre"
+            to={user ? '/vendre' : '/connexion?redirect=%2Fvendre'}
             className="hidden items-center gap-1.5 rounded-lg bg-[#FA3C00] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#D93400] lg:flex"
           >
             <PlusCircle className="h-3.5 w-3.5" />
@@ -264,7 +264,7 @@ export function Header() {
               <span>Garages</span>
             </Link>
             <Link
-              to="/compte?tab=park"
+              to={user ? '/compte?tab=park' : '/connexion?redirect=%2Fcompte%3Ftab%3Dpark'}
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-200 hover:bg-[#1C1D22] hover:text-white"
             >
@@ -272,7 +272,7 @@ export function Header() {
               <span>{lang === 'fr' ? 'Mon Park' : 'My Park'}</span>
             </Link>
             <Link
-              to="/vendre"
+              to={user ? '/vendre' : '/connexion?redirect=%2Fvendre'}
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 rounded-lg bg-[#FA3C00] px-3 py-2.5 text-sm font-bold text-white hover:bg-[#D93400]"
             >

@@ -1,6 +1,6 @@
 import { Check, Eye, EyeOff } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
 import type { User } from '../types';
@@ -10,6 +10,9 @@ type Tab = 'login' | 'register';
 export function LoginPage() {
   const { lang, setAuth } = useApp();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const rawRedirect = searchParams.get('redirect') || '/';
+  const redirectTo = rawRedirect.startsWith('/') ? rawRedirect : '/';
 
   const [tab, setTab] = useState<Tab>('login');
   const [email, setEmail] = useState('');
@@ -36,7 +39,7 @@ export function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
       setAuth(res.user, res.token);
-      navigate('/');
+      navigate(redirectTo);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -66,7 +69,7 @@ export function LoginPage() {
         }),
       });
       setAuth(res.user, res.token);
-      navigate('/');
+      navigate(redirectTo);
     } catch (err) {
       setError((err as Error).message);
     } finally {

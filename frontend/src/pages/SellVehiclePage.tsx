@@ -12,7 +12,7 @@ import { createInitialSellDraft, type SellDraftData } from '../types/sellFlow';
 type SellStage = 'start' | 'express' | 'seller_type' | 'hub';
 
 export function SellVehiclePage() {
-  const { meta, user, token, setAuthModalOpen } = useApp();
+  const { meta, user, token } = useApp();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -296,7 +296,7 @@ export function SellVehiclePage() {
 
   const submitListing = async (targetStatus: 'draft' | 'active') => {
     if (!token) {
-      setAuthModalOpen(true);
+      navigate('/connexion?redirect=%2Fvendre');
       return;
     }
     setError('');
@@ -371,7 +371,7 @@ export function SellVehiclePage() {
           draft={draft}
           user={user}
           token={token}
-          onAuthRequired={() => setAuthModalOpen(true)}
+          onAuthRequired={() => navigate('/connexion?redirect=%2Fvendre')}
           onCreateAd={() => setStage('seller_type')}
           onBack={() => setStage('start')}
         />
