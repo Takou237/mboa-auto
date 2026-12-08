@@ -319,7 +319,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => '0986494580', 'compatible_brands' => ['Toyota'],
                 'compatible_models' => 'Hilux, Land Cruiser Prado, Fortuner', 'condition' => 'neuf',
                 'price_fcfa' => 38000, 'quantity' => 12, 'city' => 'Douala', 'neighborhood' => 'Akwa',
-                'image_url' => 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://upload.wikimedia.org/wikipedia/commons/c/c4/Ventilated_2-Piece_Floating_Disc_Curved_Drilled_%26_Slotted_Brake_Rotor.jpg',
                 'is_featured' => true,
             ],
             [
@@ -328,7 +328,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => '27060-0V010', 'compatible_brands' => ['Toyota'],
                 'compatible_models' => 'Corolla, RAV4, Camry', 'condition' => 'neuf',
                 'price_fcfa' => 115000, 'quantity' => 4, 'city' => 'Yaoundé', 'neighborhood' => 'Mvan',
-                'image_url' => 'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://upload.wikimedia.org/wikipedia/commons/3/38/Toyota_Wish_Alternator_failure.jpg',
                 'is_featured' => true,
             ],
             [
@@ -337,7 +337,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'VAL-735189', 'compatible_brands' => ['Peugeot', 'Citroën'],
                 'compatible_models' => '3008, 508, C5', 'condition' => 'neuf',
                 'price_fcfa' => 92000, 'quantity' => 5, 'city' => 'Douala', 'neighborhood' => 'Makepe',
-                'image_url' => 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://upload.wikimedia.org/wikipedia/commons/3/37/Honeycomb_radiator_tubes.jpg',
                 'is_featured' => false,
             ],
 
@@ -348,7 +348,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'BM150-ENG-01', 'compatible_brands' => ['Bajaj', 'Haojue'],
                 'compatible_models' => 'Boxer BM150, Express 125/150', 'condition' => 'neuf',
                 'price_fcfa' => 245000, 'quantity' => 4, 'city' => 'Douala', 'neighborhood' => 'Ndokoti',
-                'image_url' => 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://upload.wikimedia.org/wikipedia/commons/5/51/Internal_combustion_engine_pistons_of_partial_cross-sectional_view.jpg',
                 'is_featured' => true,
             ],
             [
@@ -357,7 +357,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'DID-520VX3-110', 'compatible_brands' => ['Yamaha', 'Honda', 'Kawasaki'],
                 'compatible_models' => 'MT-07, CB650R, Z650', 'condition' => 'neuf',
                 'price_fcfa' => 62000, 'quantity' => 8, 'city' => 'Douala', 'neighborhood' => 'Akwa',
-                'image_url' => 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://upload.wikimedia.org/wikipedia/commons/1/10/Clutch_disc_1.jpg',
                 'is_featured' => true,
             ],
             [
@@ -366,7 +366,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'KYB-MOTO-320', 'compatible_brands' => ['TVS', 'Bajaj', 'Haojue'],
                 'compatible_models' => 'HLX 125, Boxer 150, HJ125', 'condition' => 'neuf',
                 'price_fcfa' => 32000, 'quantity' => 15, 'city' => 'Yaoundé', 'neighborhood' => 'Mokolo',
-                'image_url' => 'https://images.unsplash.com/photo-1449426468159-d96dbf08f19f?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://upload.wikimedia.org/wikipedia/commons/9/9b/Buggy_shock_tower.jpg',
                 'is_featured' => false,
             ],
             [
@@ -375,7 +375,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'MICH-PS-11070', 'compatible_brands' => ['Yamaha', 'Honda', 'Bajaj'],
                 'compatible_models' => 'Pulsar NS200, MT-03, CBR', 'condition' => 'neuf',
                 'price_fcfa' => 45000, 'quantity' => 10, 'city' => 'Douala', 'neighborhood' => 'Bonabéri',
-                'image_url' => 'https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=700&q=80',
                 'is_featured' => false,
             ],
             [
@@ -384,7 +384,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'NGK-CYL-150', 'compatible_brands' => ['Haojue', 'Bajaj', 'TVS'],
                 'compatible_models' => 'HJ125-8, Boxer BM150, HLX 125', 'condition' => 'neuf',
                 'price_fcfa' => 28000, 'quantity' => 20, 'city' => 'Bafoussam', 'neighborhood' => 'Marché B',
-                'image_url' => 'https://images.unsplash.com/photo-1609630875171-b1321377aa65?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://upload.wikimedia.org/wikipedia/commons/5/51/Internal_combustion_engine_pistons_of_partial_cross-sectional_view.jpg',
                 'is_featured' => false,
             ],
 
@@ -395,7 +395,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'OM457-LA-01', 'compatible_brands' => ['Mercedes-Benz'],
                 'compatible_models' => 'Actros MP2/MP3, Axor 1840', 'condition' => 'occasion',
                 'price_fcfa' => 4800000, 'quantity' => 1, 'city' => 'Douala', 'neighborhood' => 'Zone Portuaire',
-                'image_url' => 'https://images.unsplash.com/photo-1586191582151-f73872dfd183?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=700&q=80',
                 'is_featured' => true,
             ],
             [
@@ -404,7 +404,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'A5410901280', 'compatible_brands' => ['Mercedes-Benz', 'MAN'],
                 'compatible_models' => 'Actros MP3, TGA', 'condition' => 'reconditionne',
                 'price_fcfa' => 420000, 'quantity' => 2, 'city' => 'Douala', 'neighborhood' => 'Bonabéri',
-                'image_url' => 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=700&q=80',
                 'is_featured' => true,
             ],
             [
@@ -413,7 +413,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'VAL-827041', 'compatible_brands' => ['MAN', 'Scania'],
                 'compatible_models' => 'TGX, TGS, R450', 'condition' => 'neuf',
                 'price_fcfa' => 385000, 'quantity' => 3, 'city' => 'Douala', 'neighborhood' => 'Yassa',
-                'image_url' => 'https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://upload.wikimedia.org/wikipedia/commons/1/10/Clutch_disc_1.jpg',
                 'is_featured' => false,
             ],
             [
@@ -422,7 +422,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'MICH-315-80-225', 'compatible_brands' => ['Mercedes-Benz', 'MAN', 'Sinotruk Howo'],
                 'compatible_models' => 'Actros, Howo A7, TGX', 'condition' => 'neuf',
                 'price_fcfa' => 295000, 'quantity' => 16, 'city' => 'Douala', 'neighborhood' => 'Zone Industrielle Bassa',
-                'image_url' => 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=700&q=80',
                 'is_featured' => false,
             ],
             [
@@ -431,7 +431,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'BOSCH-T5-220AH', 'compatible_brands' => ['Mercedes-Benz', 'MAN', 'Sinotruk Howo'],
                 'compatible_models' => 'Tous camions & utilitaires', 'condition' => 'neuf',
                 'price_fcfa' => 165000, 'quantity' => 9, 'city' => 'Yaoundé', 'neighborhood' => 'Mvan',
-                'image_url' => 'https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://upload.wikimedia.org/wikipedia/commons/3/38/Toyota_Wish_Alternator_failure.jpg',
                 'is_featured' => false,
             ],
 
@@ -442,7 +442,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'CAT-C64-320D', 'compatible_brands' => ['Caterpillar'],
                 'compatible_models' => 'CAT 320D, 320C, 323D', 'condition' => 'reconditionne',
                 'price_fcfa' => 6500000, 'quantity' => 1, 'city' => 'Douala', 'neighborhood' => 'Zone Industrielle Bassa',
-                'image_url' => 'https://images.unsplash.com/photo-1581094288338-2314dddb7ece?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=700&q=80',
                 'is_featured' => true,
             ],
             [
@@ -451,7 +451,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'CAT-1R-0750', 'compatible_brands' => ['Caterpillar', 'Komatsu'],
                 'compatible_models' => 'CAT 320D, 330D, 950G', 'condition' => 'neuf',
                 'price_fcfa' => 95000, 'quantity' => 10, 'city' => 'Douala', 'neighborhood' => 'Zone Industrielle Bassa',
-                'image_url' => 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=700&q=80',
                 'is_featured' => true,
             ],
             [
@@ -460,7 +460,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'KOM-707-01-0H4', 'compatible_brands' => ['Komatsu'],
                 'compatible_models' => 'PC200-8, PC210', 'condition' => 'neuf',
                 'price_fcfa' => 890000, 'quantity' => 2, 'city' => 'Yaoundé', 'neighborhood' => 'Mvan',
-                'image_url' => 'https://images.unsplash.com/photo-1579412690850-bd41cd0af397?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://upload.wikimedia.org/wikipedia/commons/c/c4/Hydraulic_cylinder.JPG',
                 'is_featured' => true,
             ],
             [
@@ -469,7 +469,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'CAT-1U3352', 'compatible_brands' => ['Caterpillar', 'Volvo CE'],
                 'compatible_models' => 'CAT 320D, 950G, EC210B', 'condition' => 'neuf',
                 'price_fcfa' => 145000, 'quantity' => 12, 'city' => 'Kribi', 'neighborhood' => 'Zone Portuaire',
-                'image_url' => 'https://images.unsplash.com/photo-1590496793929-36417d3117de?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=700&q=80',
                 'is_featured' => false,
             ],
             [
@@ -478,7 +478,7 @@ class CatalogAndImagesSeeder extends Seeder
                 'oem_reference' => 'K3V112DT-1XER', 'compatible_brands' => ['Volvo CE', 'Hitachi', 'Komatsu'],
                 'compatible_models' => 'EC210B, ZX200, PC200', 'condition' => 'reconditionne',
                 'price_fcfa' => 1850000, 'quantity' => 2, 'city' => 'Douala', 'neighborhood' => 'Bonabéri',
-                'image_url' => 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=700&q=80',
+                'image_url' => 'https://upload.wikimedia.org/wikipedia/commons/d/da/Hydraulic_Motor_side_view.jpg',
                 'is_featured' => true,
             ],
         ];

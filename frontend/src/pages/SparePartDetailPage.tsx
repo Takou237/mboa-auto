@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
 import { formatFcfa } from '../lib/format';
+import { getSparePartImage } from '../lib/sparePartImage';
 import type { SparePart } from '../types';
 
 export function SparePartDetailPage() {
@@ -60,10 +61,7 @@ export function SparePartDetailPage() {
         <div className="space-y-6 lg:col-span-2">
           <div className="overflow-hidden rounded-xl border border-[#2B2D35] bg-[#1C1D22]">
             <img
-              src={
-                part.image_url ||
-                'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80'
-              }
+              src={getSparePartImage(part)}
               alt={part.title}
               className="h-72 w-full object-cover sm:h-96"
             />

@@ -27,6 +27,7 @@ import { useApp } from '../context/AppContext';
 import { useHorizontalScroller } from '../hooks/useHorizontalScroller';
 import { apiRequest } from '../lib/api';
 import { formatFcfa } from '../lib/format';
+import { getSparePartImage } from '../lib/sparePartImage';
 import type { SparePart, User, Vehicle } from '../types';
 
 export function HomePage() {
@@ -615,18 +616,12 @@ export function HomePage() {
                   className="group flex w-[250px] shrink-0 flex-col overflow-hidden rounded-xl border border-[#2B2D35] bg-[#131418] transition hover:border-[#FA3C00] sm:w-[265px]"
                 >
                   <div className="relative h-40 overflow-hidden bg-[#18191E]">
-                    {part.image_url ? (
-                      <img
-                        src={part.image_url}
-                        alt={part.title}
-                        draggable={false}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-gray-500">
-                        <Cog className="h-10 w-10" />
-                      </div>
-                    )}
+                    <img
+                      src={getSparePartImage(part)}
+                      alt={part.title}
+                      draggable={false}
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
                     <span className="absolute left-2.5 top-2.5 rounded bg-black/70 px-2 py-0.5 text-[10px] font-bold uppercase text-white backdrop-blur-sm">
                       {part.condition === 'neuf' ? (lang === 'fr' ? 'Neuf' : 'New') : part.condition === 'reconditionne' ? (lang === 'fr' ? 'Reconditionné' : 'Refurbished') : (lang === 'fr' ? 'Occasion' : 'Used')}
                     </span>
@@ -692,44 +687,61 @@ export function HomePage() {
               onClickCapture={garagesScroller.onClickCapture}
               className="flex cursor-grab select-none flex-nowrap gap-4 overflow-x-auto overscroll-x-contain active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {popularGarages.map((g) => (
+              {popularGarages.map((g, idx) => {
+                const garageImages = [
+                  'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=75',
+                  'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=600&q=75',
+                  'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=600&q=75',
+                  'https://images.unsplash.com/photo-1625047509168-a7026f36de04?auto=format&fit=crop&w=600&q=75',
+                ];
+                const imgSrc = g.garage_photo_path || garageImages[idx % garageImages.length];
+                return (
                 <Link
                   key={g.id}
                   to={`/garages?city=${encodeURIComponent(g.city || '')}`}
                   draggable={false}
-                  className="group flex w-[260px] shrink-0 flex-col justify-between rounded-xl border border-[#2B2D35] bg-[#131418] p-4 transition hover:border-[#FA3C00] sm:w-[275px]"
+                  className="group flex w-[260px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-[#2B2D35] bg-[#131418] transition hover:border-[#FA3C00] sm:w-[275px]"
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FA3C00]/15 text-[#FA3C00]">
-                        <Wrench className="h-5 w-5" />
+                    <div className="relative h-32 overflow-hidden bg-[#18191E]">
+                      <img
+                        src={imgSrc}
+                        alt={g.company_name || g.name}
+                        draggable={false}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                      <span className="absolute left-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-lg bg-black/70 text-[#FA3C00] backdrop-blur-sm">
+                        <Wrench className="h-4 w-4" />
                       </span>
                       {g.is_verified && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                        <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
                           <ShieldCheck className="h-3 w-3" />
                           {lang === 'fr' ? 'Vérifié' : 'Verified'}
                         </span>
                       )}
                     </div>
-                    <h3 className="mt-3 truncate text-sm font-bold text-white group-hover:text-[#FA3C00]">
-                      {g.company_name || g.name}
-                    </h3>
-                    <p className="mt-1 flex items-center gap-1 text-xs text-gray-400">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FA3C00]" />
-                      <span className="truncate">{g.garage_address ? `${g.garage_address}, ` : ''}{g.city}</span>
-                    </p>
-                    {g.garage_specialties && (
-                      <p className="mt-2 line-clamp-2 text-[11px] text-gray-300">
-                        {g.garage_specialties}
+                    <div className="p-4 pb-0">
+                      <h3 className="truncate text-sm font-bold text-white group-hover:text-[#FA3C00]">
+                        {g.company_name || g.name}
+                      </h3>
+                      <p className="mt-1 flex items-center gap-1 text-xs text-gray-400">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FA3C00]" />
+                        <span className="truncate">{g.garage_address ? `${g.garage_address}, ` : ''}{g.city}</span>
                       </p>
-                    )}
+                      {g.garage_specialties && (
+                        <p className="mt-2 line-clamp-2 text-[11px] text-gray-300">
+                          {g.garage_specialties}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#2B2D35] pt-2.5 text-[11px] font-bold text-[#FA3C00]">
+                  <div className="m-4 mb-3.5 mt-3 flex items-center justify-between border-t border-[#2B2D35] pt-2.5 text-[11px] font-bold text-[#FA3C00]">
                     <span>{lang === 'fr' ? 'Prendre rendez-vous' : 'Book appointment'}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </div>
                 </Link>
-              ))}
+                );
+              })}
             </div>
 
             {garagesScroller.canRight && (

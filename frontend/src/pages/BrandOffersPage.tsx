@@ -6,6 +6,7 @@ import { VehicleCard } from '../components/VehicleCard';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
 import { formatFcfa } from '../lib/format';
+import { getSparePartImage } from '../lib/sparePartImage';
 import type { SparePart, Vehicle } from '../types';
 
 export function BrandOffersPage() {
@@ -212,17 +213,11 @@ export function BrandOffersPage() {
                       className="group flex flex-col overflow-hidden rounded-xl border border-[#2B2D35] bg-[#1C1D22] transition hover:border-[#FA3C00]"
                     >
                       <div className="relative h-40 overflow-hidden bg-[#131418]">
-                        {part.image_url ? (
-                          <img
-                            src={part.image_url}
-                            alt={part.title}
-                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-gray-500">
-                            <Cog className="h-10 w-10" />
-                          </div>
-                        )}
+                        <img
+                          src={getSparePartImage(part)}
+                          alt={part.title}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
                         <span className="absolute left-2.5 top-2.5 rounded bg-black/70 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
                           {part.condition === 'neuf' ? (lang === 'fr' ? 'Neuf' : 'New') : part.condition === 'reconditionne' ? (lang === 'fr' ? 'Reconditionné' : 'Refurbished') : (lang === 'fr' ? 'Occasion' : 'Used')}
                         </span>

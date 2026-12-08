@@ -29,6 +29,7 @@ import { useApp } from '../context/AppContext';
 import { useHorizontalScroller } from '../hooks/useHorizontalScroller';
 import { apiRequest } from '../lib/api';
 import { formatFcfa } from '../lib/format';
+import { getSparePartImage } from '../lib/sparePartImage';
 import type { SparePart, SparePartMeta } from '../types';
 
 export function SparePartsHomePage() {
@@ -957,10 +958,7 @@ function SparePartCard({ part, lang }: { part: SparePart; lang: 'fr' | 'en' }) {
     >
       <div className="relative h-40 w-full overflow-hidden bg-[#1C1D22]">
         <img
-          src={
-            part.image_url ||
-            'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=700&q=80'
-          }
+          src={getSparePartImage(part)}
           alt={part.title}
           draggable={false}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"

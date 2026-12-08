@@ -1,5 +1,6 @@
 import {
   Car,
+  ChevronLeft,
   ChevronRight,
   Cog,
   Info,
@@ -34,14 +35,135 @@ const COLOR_OPTIONS = [
   { name: 'blanc', hex: '#FFFFFF' },
 ];
 
-const BODY_TYPE_CARDS = [
-  { value: 'suv', fr: 'SUV / 4x4', en: 'SUV / 4x4' },
-  { value: 'pickup', fr: 'Pick-up', en: 'Pick-up' },
-  { value: 'berline', fr: 'Berline', en: 'Sedan' },
-  { value: 'citadine', fr: 'Citadine', en: 'City car' },
-  { value: 'coupe', fr: 'Coupé / Sport', en: 'Coupe / Sport' },
-  { value: 'utilitaire', fr: 'Utilitaire', en: 'Utility' },
-  { value: 'moto', fr: 'Moto', en: 'Motorbike' },
+const BODY_TYPE_CARDS_BY_CATEGORY: Record<string, { value: string; fr: string; en: string }[]> = {
+  car: [
+    { value: 'suv', fr: 'SUV / 4x4', en: 'SUV / 4x4' },
+    { value: 'berline', fr: 'Berline', en: 'Sedan' },
+    { value: 'citadine', fr: 'Citadine', en: 'City car' },
+    { value: 'coupe', fr: 'Coupé / Sport', en: 'Coupe / Sport' },
+    { value: 'break', fr: 'Break', en: 'Wagon' },
+    { value: 'monospace', fr: 'Monospace', en: 'MPV' },
+    { value: 'cabriolet', fr: 'Cabriolet', en: 'Convertible' },
+  ],
+  moto: [
+    { value: 'moto', fr: 'Moto Sport / Route', en: 'Sport / Road Bike' },
+    { value: 'scooter', fr: 'Scooter / Urbain', en: 'Scooter / Urban' },
+    { value: 'roadster', fr: 'Roadster / Naked', en: 'Roadster / Naked' },
+    { value: 'trail', fr: 'Trail / Enduro / Cross', en: 'Trail / Enduro' },
+    { value: 'custom', fr: 'Cruiser / Custom', en: 'Cruiser / Custom' },
+    { value: 'quad', fr: 'Quad / Tricycle', en: 'Quad / Trike' },
+  ],
+  pickup: [
+    { value: 'pickup', fr: 'Pick-up Double cabine', en: 'Double Cab Pick-up' },
+    { value: 'pickup_simple', fr: 'Pick-up Simple cabine', en: 'Single Cab Pick-up' },
+    { value: 'suv', fr: '4x4 Tout-terrain', en: 'Off-road 4x4' },
+    { value: 'chassis', fr: 'Châssis-cabine', en: 'Chassis Cab' },
+  ],
+  utility: [
+    { value: 'utilitaire', fr: 'Fourgon / Van', en: 'Van / Panel Van' },
+    { value: 'camion_benne', fr: 'Camion benne', en: 'Dump Truck' },
+    { value: 'camion_frigo', fr: 'Camion frigorifique', en: 'Refrigerated Truck' },
+    { value: 'plateau', fr: 'Camion plateau', en: 'Flatbed Truck' },
+    { value: 'minibus', fr: 'Minibus / Transport', en: 'Minibus / Shuttle' },
+    { value: 'tracteur', fr: 'Tracteur routier', en: 'Semi-Truck' },
+  ],
+  heavy_machinery: [
+    { value: 'pelle', fr: 'Pelle sur chenilles', en: 'Crawler Excavator' },
+    { value: 'pelle_pneus', fr: 'Pelle sur pneus', en: 'Wheeled Excavator' },
+    { value: 'chargeuse', fr: 'Chargeuse sur pneus', en: 'Wheel Loader' },
+    { value: 'bulldozer', fr: 'Bulldozer', en: 'Bulldozer' },
+    { value: 'niveleuse', fr: 'Niveleuse', en: 'Motor Grader' },
+    { value: 'grue', fr: 'Grue mobile', en: 'Mobile Crane' },
+    { value: 'compacteur', fr: 'Compacteur', en: 'Compactor' },
+    { value: 'chariot', fr: 'Chariot élévateur', en: 'Forklift' },
+  ],
+};
+
+const MOTO_EXTRAS_LIST = [
+  'ABS',
+  'Démarrage électrique',
+  'Frein à disque avant/arrière',
+  'Top-case / Coffre',
+  'Bulle haute / Pare-brise',
+  'Protège-mains',
+  'Éclairage LED',
+  'Alarme antivol',
+  'Béquille centrale',
+  'Port USB',
+  'Échappement sport',
+];
+
+const PICKUP_EXTRAS_LIST = [
+  'Transmission 4x4 / 4WD',
+  'Blocage de différentiel',
+  'Treuil électrique',
+  'Snorkel',
+  'Galerie de toit',
+  'Attelage remorque',
+  'Marchepieds',
+  'Couvre-benne / Hard-top',
+  'Caméra de recul',
+  'ABS',
+  'Jantes alliage',
+  'Phares LED',
+];
+
+const UTILITY_EXTRAS_LIST = [
+  'Hayon élévateur',
+  'Cloison de séparation',
+  'Porte latérale coulissante',
+  'Galerie de toit',
+  'Attelage remorque',
+  'Caméra de recul',
+  'Radars de recul',
+  'Climatisation',
+  'Direction assistée',
+  'ABS',
+  'ESP',
+];
+
+const HEAVY_EXTRAS_LIST = [
+  'Godet de terrassement',
+  'Ligne hydraulique auxiliaire',
+  'Brise-roche hydraulique (BRH)',
+  'Attache rapide',
+  'Cabine climatisée',
+  'Cabine ROPS / FOPS',
+  'Chenilles acier',
+  'Chenilles caoutchouc',
+  'Caméra de recul',
+  'Gyrophare & alarme de recul',
+];
+
+const DETAILED_HERO_SLIDES = [
+  {
+    image: 'https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1600&q=80',
+    titleFr: 'Sois mobile.',
+    titleEn: 'Go mobile.',
+    subFr: 'Trouve ce qu’il te faut sur le plus grand marché automobile du Cameroun.',
+    subEn: 'Find what’s best for you on Cameroon’s biggest vehicle marketplace.',
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1600&q=80',
+    titleFr: 'Motos & Deux-roues.',
+    titleEn: 'Motorbikes & Scooters.',
+    subFr: 'Filtrez par cylindrée, catégorie et équipements adaptés aux deux-roues.',
+    subEn: 'Filter by engine size, category and motorbike-specific equipment.',
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1600&q=80',
+    titleFr: 'Pièces détachées OEM.',
+    titleEn: 'OEM Spare Parts.',
+    subFr: 'Moteurs, freinage, suspension et carrosserie disponibles partout au Cameroun.',
+    subEn: 'Engines, brakes, suspension and body parts across Cameroon.',
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1581094288338-2314dddb7ece?auto=format&fit=crop&w=1600&q=80',
+    titleFr: 'Utilitaires & Engins.',
+    titleEn: 'Utility & Heavy Machinery.',
+    subFr: 'Pelles, camions, fourgons et équipements de chantier vérifiés.',
+    subEn: 'Verified excavators, trucks, vans and construction equipment.',
+  },
 ];
 
 const EXTRAS_LIST = [
@@ -134,6 +256,14 @@ export function DetailedSearchPage() {
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [hideFeedback, setHideFeedback] = useState(false);
   const [powerUnit, setPowerUnit] = useState<'ch' | 'kw'>('ch');
+  const [heroSlide, setHeroSlide] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroSlide((prev) => (prev + 1) % DETAILED_HERO_SLIDES.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
 
   const getParam = (k: string) => searchParams.get(k) || '';
 
@@ -154,6 +284,28 @@ export function DetailedSearchPage() {
 
   const activeCategory = getParam('vehicle_type') || 'car';
   const isSpareParts = activeCategory === 'spare_parts';
+  const isMoto = activeCategory === 'moto';
+  const isHeavy = activeCategory === 'heavy_machinery';
+  const isUtility = activeCategory === 'utility';
+  const isPickup = activeCategory === 'pickup';
+
+  const activeBodyTypeCards =
+    BODY_TYPE_CARDS_BY_CATEGORY[activeCategory] || BODY_TYPE_CARDS_BY_CATEGORY.car;
+
+  const activeExtrasList = isMoto
+    ? MOTO_EXTRAS_LIST
+    : isPickup
+      ? PICKUP_EXTRAS_LIST
+      : isUtility
+        ? UTILITY_EXTRAS_LIST
+        : isHeavy
+          ? HEAVY_EXTRAS_LIST
+          : EXTRAS_LIST;
+
+  const visibleSectionTabs =
+    isMoto || isHeavy
+      ? SECTION_TABS.filter((t) => t.id !== 'interieur')
+      : SECTION_TABS;
 
   const CATEGORY_OPTIONS = [
     { id: 'car', fr: 'Voitures', en: 'Cars' },
@@ -248,23 +400,61 @@ export function DetailedSearchPage() {
 
   return (
     <div className="bg-[#121316] pb-24 text-gray-100">
-      {/* Top Hero Banner */}
+      {/* Top Hero Banner (Carrousel défilant) */}
       <section className="relative h-56 w-full overflow-hidden sm:h-64">
-        <img
-          src="https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1600&q=80"
-          alt="MboaAuto"
-          className="h-full w-full object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#121316]/85 via-[#121316]/45 to-transparent" />
-        <div className="relative mx-auto flex h-full max-w-[1060px] flex-col justify-center px-4 sm:px-6">
-          <h2 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-            {lang === 'fr' ? 'Sois mobile.' : 'Go mobile.'}
-          </h2>
-          <p className="mt-2 max-w-xl text-sm text-gray-100 sm:text-base">
-            {lang === 'fr'
-              ? 'Trouve ce qu’il te faut sur le plus grand marché automobile du Cameroun.'
-              : 'Find what’s best for you on Cameroon’s biggest vehicle marketplace.'}
-          </p>
+        {DETAILED_HERO_SLIDES.map((slide, idx) => (
+          <div
+            key={slide.titleFr}
+            className={`absolute inset-0 transition-opacity duration-700 ${
+              idx === heroSlide ? 'opacity-100' : 'pointer-events-none opacity-0'
+            }`}
+          >
+            <img
+              src={slide.image}
+              alt={lang === 'fr' ? slide.titleFr : slide.titleEn}
+              className="h-full w-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#121316]/85 via-[#121316]/50 to-transparent" />
+            <div className="relative mx-auto flex h-full max-w-[1060px] flex-col justify-center px-4 sm:px-6">
+              <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+                {lang === 'fr' ? slide.titleFr : slide.titleEn}
+              </h2>
+              <p className="mt-2 max-w-xl text-sm text-gray-100 sm:text-base">
+                {lang === 'fr' ? slide.subFr : slide.subEn}
+              </p>
+            </div>
+          </div>
+        ))}
+
+        <button
+          type="button"
+          onClick={() => setHeroSlide((prev) => (prev - 1 + DETAILED_HERO_SLIDES.length) % DETAILED_HERO_SLIDES.length)}
+          aria-label="Slide précédent"
+          className="absolute left-3 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-sm transition hover:border-[#FA3C00] sm:left-5 sm:h-9 sm:w-9"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setHeroSlide((prev) => (prev + 1) % DETAILED_HERO_SLIDES.length)}
+          aria-label="Slide suivant"
+          className="absolute right-3 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-sm transition hover:border-[#FA3C00] sm:right-5 sm:h-9 sm:w-9"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+
+        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5">
+          {DETAILED_HERO_SLIDES.map((slide, idx) => (
+            <button
+              key={slide.titleFr}
+              type="button"
+              onClick={() => setHeroSlide(idx)}
+              aria-label={`Diapositive ${idx + 1}`}
+              className={`h-1.5 rounded-full transition-all ${
+                idx === heroSlide ? 'w-6 bg-[#FA3C00]' : 'w-1.5 bg-white/50 hover:bg-white/80'
+              }`}
+            />
+          ))}
         </div>
       </section>
 
@@ -339,7 +529,7 @@ export function DetailedSearchPage() {
       <div className="sticky top-0 z-30 border-y border-[#2B2D35] bg-[#16171C]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1060px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
-            {SECTION_TABS.map((tab) => {
+            {visibleSectionTabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
                 <button
@@ -596,13 +786,21 @@ export function DetailedSearchPage() {
             </button>
           </div>
 
-          {/* Type de véhicule */}
+          {/* Type de véhicule / Catégorie adaptée */}
           <div className="border-t border-[#2B2D35] pt-5">
             <p className="mb-3 text-xs font-bold text-white">
-              {lang === 'fr' ? 'Type de véhicule' : 'Body type'}
+              {isMoto
+                ? (lang === 'fr' ? 'Catégorie de moto' : 'Motorbike category')
+                : isHeavy
+                  ? (lang === 'fr' ? "Type d'engin" : 'Machinery type')
+                  : isUtility
+                    ? (lang === 'fr' ? "Type d'utilitaire" : 'Utility type')
+                    : isPickup
+                      ? (lang === 'fr' ? 'Type de 4x4 / Pick-up' : '4x4 / Pick-up type')
+                      : (lang === 'fr' ? 'Carrosserie' : 'Body type')}
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {BODY_TYPE_CARDS.map((bt) => {
+              {activeBodyTypeCards.map((bt) => {
                 const checked = getParam('body_type') === bt.value;
                 return (
                   <label
@@ -627,42 +825,104 @@ export function DetailedSearchPage() {
             </div>
           </div>
 
-          {/* Nombre de sièges & portes */}
-          <div className="grid gap-4 border-t border-[#2B2D35] pt-5 sm:grid-cols-3">
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-white">
-                {lang === 'fr' ? 'Nombre de sièges' : 'Number of seats'}
-              </label>
-              <div className="grid grid-cols-2 gap-2">
+          {/* Cylindrée (Moto) ou Heures (Engin) ou Sièges/Portes (Auto/Pick-up/Utilitaire) */}
+          {isMoto ? (
+            <div className="grid gap-4 border-t border-[#2B2D35] pt-5 sm:grid-cols-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Cylindrée (cm³)' : 'Engine displacement (cc)'}
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <select className={inputCls}>
+                    <option value="">de</option>
+                    {[50, 125, 250, 400, 600, 750, 1000].map((cc) => (
+                      <option key={cc} value={cc}>{cc} cm³</option>
+                    ))}
+                  </select>
+                  <select className={inputCls}>
+                    <option value="">max.</option>
+                    {[125, 250, 500, 750, 1000, 1300].map((cc) => (
+                      <option key={cc} value={cc}>{cc} cm³</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Type de transmission' : 'Final drive'}
+                </label>
                 <select className={inputCls}>
-                  <option value="">de</option>
-                  {[2, 4, 5, 7, 9].map((n) => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
-                </select>
-                <select className={inputCls}>
-                  <option value="">max.</option>
-                  {[2, 4, 5, 7, 9].map((n) => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
+                  <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                  <option value="chaine">{lang === 'fr' ? 'Chaîne' : 'Chain'}</option>
+                  <option value="courroie">{lang === 'fr' ? 'Courroie' : 'Belt'}</option>
+                  <option value="cardan">{lang === 'fr' ? 'Cardan' : 'Shaft'}</option>
                 </select>
               </div>
             </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-bold text-white">
-                {lang === 'fr' ? 'Nombre de portes' : 'Number of doors'}
-              </label>
-              <select className={inputCls}>
-                <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
-                <option value="2/3">2/3</option>
-                <option value="4/5">4/5</option>
-                <option value="6/7">6/7</option>
-              </select>
+          ) : isHeavy ? (
+            <div className="grid gap-4 border-t border-[#2B2D35] pt-5 sm:grid-cols-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? "Heures d'utilisation max." : 'Max operating hours'}
+                </label>
+                <select className={inputCls}>
+                  <option value="">{lang === 'fr' ? 'Toutes' : 'All'}</option>
+                  {[1000, 2500, 5000, 8000, 10000, 15000].map((h) => (
+                    <option key={h} value={h}>{h.toLocaleString('fr-FR')} h</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Poids opérationnel' : 'Operating weight'}
+                </label>
+                <select className={inputCls}>
+                  <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                  <option value="mini">{'< 5 tonnes (Mini)'}</option>
+                  <option value="medium">{'5 - 15 tonnes'}</option>
+                  <option value="heavy">{'15 - 30 tonnes'}</option>
+                  <option value="extra">{'> 30 tonnes'}</option>
+                </select>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="grid gap-4 border-t border-[#2B2D35] pt-5 sm:grid-cols-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Nombre de sièges' : 'Number of seats'}
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <select className={inputCls}>
+                    <option value="">de</option>
+                    {[2, 4, 5, 7, 9].map((n) => (
+                      <option key={n} value={n}>{n}</option>
+                    ))}
+                  </select>
+                  <select className={inputCls}>
+                    <option value="">max.</option>
+                    {[2, 4, 5, 7, 9].map((n) => (
+                      <option key={n} value={n}>{n}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-          {/* Porte coulissante */}
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-white">
+                  {lang === 'fr' ? 'Nombre de portes' : 'Number of doors'}
+                </label>
+                <select className={inputCls}>
+                  <option value="">{lang === 'fr' ? 'Tous' : 'All'}</option>
+                  <option value="2/3">2/3</option>
+                  <option value="4/5">4/5</option>
+                  <option value="6/7">6/7</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Porte coulissante (uniquement Voiture / Utilitaire) */}
+          {(activeCategory === 'car' || isUtility) && (
           <div>
             <p className="mb-2 text-xs font-bold text-white">
               {lang === 'fr' ? 'Porte coulissante' : 'Sliding door'}
@@ -686,6 +946,7 @@ export function DetailedSearchPage() {
               ))}
             </div>
           </div>
+          )}
 
           {/* Prix + Première immatriculation + Kilométrage + Promo Card */}
           <div className="grid gap-6 border-t border-[#2B2D35] pt-5 lg:grid-cols-[1fr_290px]">
@@ -1197,7 +1458,8 @@ export function DetailedSearchPage() {
             </div>
           </div>
 
-          {/* Radar de recul */}
+          {/* Radar de recul (masqué pour Moto) */}
+          {!isMoto && (
           <div className="border-t border-[#2B2D35] pt-5">
             <p className="mb-2.5 text-xs font-bold text-white">
               {lang === 'fr' ? 'Radar de recul' : 'Parking sensors'}
@@ -1216,12 +1478,19 @@ export function DetailedSearchPage() {
               ))}
             </div>
           </div>
+          )}
 
-          {/* Extras */}
+          {/* Équipements / Extras adaptés à la catégorie */}
           <div className="border-t border-[#2B2D35] pt-5">
-            <p className="mb-3 text-xs font-bold text-white">Extras</p>
+            <p className="mb-3 text-xs font-bold text-white">
+              {isMoto
+                ? (lang === 'fr' ? 'Équipements Moto' : 'Motorbike equipment')
+                : isHeavy
+                  ? (lang === 'fr' ? 'Équipements Engin' : 'Machinery equipment')
+                  : 'Extras'}
+            </p>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-              {EXTRAS_LIST.map((extra) => (
+              {activeExtrasList.map((extra) => (
                 <label key={extra} className="flex cursor-pointer items-center gap-2 text-xs text-gray-200">
                   <input
                     type="checkbox"
@@ -1236,7 +1505,8 @@ export function DetailedSearchPage() {
           </div>
         </section>
 
-        {/* SECTION 4: INTÉRIEUR */}
+        {/* SECTION 4: INTÉRIEUR (masqué pour Moto et Engins lourds) */}
+        {!isMoto && !isHeavy && (
         <section
           id="interieur"
           className="space-y-6 rounded-xl border border-[#2B2D35] bg-[#1C1D22] p-6"
@@ -1331,6 +1601,7 @@ export function DetailedSearchPage() {
             </div>
           </div>
         </section>
+        )}
 
         {/* SECTION 5: DÉTAILS DE L'OFFRE */}
         <section
