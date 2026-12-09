@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('app:check-vehicle-alerts')->dailyAt('08:00');
+Schedule::command('app:send-engagement-push')->hourly();
