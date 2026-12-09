@@ -314,6 +314,11 @@ export function AccountScreen() {
                 onPress={() => navigation.navigate('Garages')}
               />
               <MenuRow
+                icon={Wrench}
+                label={lang === 'fr' ? 'Mes garages' : 'My garages'}
+                onPress={() => navigation.navigate('MyGarages')}
+              />
+              <MenuRow
                 icon={ClipboardCheck}
                 label={lang === 'fr' ? 'Inspections & Services' : 'Inspections & Services'}
                 onPress={() => navigation.navigate('Services')}

@@ -110,3 +110,16 @@ export function getExpiryBadge(
     bg: colors.emeraldSoft,
   };
 }
+
+export const GARAGE_VEHICLE_TYPES = [
+  { value: 'auto', label_fr: 'Auto', label_en: 'Car' },
+  { value: 'moto', label_fr: 'Moto', label_en: 'Moto' },
+  { value: 'utility', label_fr: 'Utilitaire', label_en: 'Utility' },
+  { value: 'heavy_machinery', label_fr: 'Engins lourds', label_en: 'Heavy machinery' },
+] as const;
+
+export function getGarageVehicleTypeLabel(value: string, lang: Lang = 'fr'): string {
+  const found = GARAGE_VEHICLE_TYPES.find((t) => t.value === value);
+  if (!found) return value;
+  return lang === 'fr' ? found.label_fr : found.label_en;
+}
