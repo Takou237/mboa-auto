@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   RefreshControl,
   ScrollView,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -12,14 +12,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  ArrowRight,
   MapPin,
-  Package,
   Plus,
+  Search,
   ShieldCheck,
   Tag,
   Wrench,
 } from 'lucide-react-native';
-import { EmptyStateCard } from '../components/EmptyStateCard';
 import { SafeImage } from '../components/SafeImage';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
@@ -48,7 +48,6 @@ export function SparePartsHomeScreen() {
   const styles = useThemedStyles(createStyles);
 
   const [meta, setMeta] = useState<SparePartMeta | null>(null);
-  const [parts, setParts] = useState<SparePart[]>([]);
   const [featured, setFeatured] = useState<SparePart[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -76,24 +75,28 @@ export function SparePartsHomeScreen() {
 
   const hasFilters = Object.keys(filters).length > 0;
 
+  const openSearchResults = (overrideFilters?: SparePartSearchFilters, title?: string) => {
+    navigation.navigate('SparePartsSearchResults', {
+      filters: overrideFilters ?? filters,
+      title,
+    });
+  };
+
   const loadData = useCallback(async () => {
     try {
-      const [metaRes, listRes, featRes] = await Promise.all([
+      const [metaRes, countRes, featRes] = await Promise.all([
         sparePartService.getMeta().catch(() => null),
-        sparePartService.search(filters, 1, 24),
-        !hasFilters
-          ? sparePartService.search({ featured: '1' }, 1, 10).catch(() => null)
-          : Promise.resolve(null),
+        sparePartService.search(filters, 1, 1),
+        sparePartService.search({ featured: '1' }, 1, 10).catch(() => null),
       ]);
       if (metaRes) setMeta(metaRes);
-      setParts(listRes.data ?? []);
-      setTotal(listRes.total ?? 0);
+      setTotal(countRes.total ?? 0);
       if (featRes) setFeatured(featRes.data ?? []);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [filters, hasFilters]);
+  }, [filters]);
 
   useEffect(() => {
     setLoading(true);
@@ -200,9 +203,7 @@ export function SparePartsHomeScreen() {
         }
       />
 
-      <FlatList
-        data={parts}
-        keyExtractor={(item) => String(item.id)}
+      <ScrollView
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
@@ -211,9 +212,30 @@ export function SparePartsHomeScreen() {
             tintColor={colors.orange}
           />
         }
-        ListHeaderComponent={
-          <View style={styles.headerBlock}>
-            {/* Vehicle Categories */}
+      >
+        <View style={styles.headerBlock}>
+          {/* Quick Search Bar */}
+          <View style={styles.searchRow}>
+            <View style={styles.searchInputWrap}>
+              <Search size={16} color={colors.muted} />
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder={lang === 'fr' ? 'Pièce, référence OEM, modèle...' : 'Part, OEM ref, model...'}
+                placeholderTextColor={colors.muted}
+                style={styles.searchInput}
+                returnKeyType="search"
+                onSubmitEditing={() => openSearchResults()}
+              />
+            </View>
+            <TouchableOpacity style={styles.searchBtn} onPress={() => openSearchResults()}>
+              <Text style={styles.searchBtnText}>
+                {lang === 'fr' ? 'Chercher' : 'Search'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Vehicle Categories */}
             {!!meta?.vehicle_categories?.length && (
               <ScrollView
                 horizontal
@@ -332,7 +354,12 @@ export function SparePartsHomeScreen() {
                       <TouchableOpacity
                         key={m.name}
                         style={[styles.mfgChip, active && styles.pillActive]}
-                        onPress={() => setManufacturer(active ? '' : m.name)}
+                        onPress={() =>
+                          openSearchResults(
+                            { ...filters, manufacturer: m.name },
+                            m.name,
+                          )
+                        }
                       >
                         <Text style={[styles.pillText, active && styles.pillTextActive]}>
                           {m.name} ({m.count})
@@ -345,52 +372,41 @@ export function SparePartsHomeScreen() {
             )}
 
             {/* Featured Carousel */}
-            {!hasFilters && featured.length > 0 && (
-              <View style={styles.sectionBlock}>
-                <View style={styles.sectionHeader}>
-                  <Wrench size={16} color={colors.orange} />
-                  <Text style={styles.sectionTitle}>
-                    {lang === 'fr' ? 'Pièces à la une' : 'Featured spare parts'}
-                  </Text>
+            {loading ? (
+              <ActivityIndicator color={colors.orange} style={{ marginVertical: 24 }} />
+            ) : (
+              featured.length > 0 && (
+                <View style={styles.sectionBlock}>
+                  <View style={styles.sectionHeader}>
+                    <Wrench size={16} color={colors.orange} />
+                    <Text style={styles.sectionTitle}>
+                      {lang === 'fr' ? 'Pièces à la une' : 'Featured spare parts'}
+                    </Text>
+                  </View>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 12, paddingVertical: 4 }}
+                  >
+                    {featured.map((item) => renderPartCard(item, true))}
+                  </ScrollView>
                 </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 12, paddingVertical: 4 }}
-                >
-                  {featured.map((item) => renderPartCard(item, true))}
-                </ScrollView>
-              </View>
+              )
             )}
 
-            <View style={styles.resultsHeader}>
-              <Text style={styles.sectionTitle}>
-                {lang === 'fr' ? 'Catalogue pièces' : 'Parts catalog'} ({total})
+            <TouchableOpacity
+              style={styles.viewAllBtn}
+              onPress={() => openSearchResults()}
+            >
+              <Text style={styles.viewAllBtnText}>
+                {lang === 'fr'
+                  ? `Voir les ${total} pièces disponibles`
+                  : `View all ${total} available parts`}
               </Text>
-            </View>
+              <ArrowRight size={16} color={colors.white} />
+            </TouchableOpacity>
           </View>
-        }
-        renderItem={({ item }) => renderPartCard(item, false)}
-        ListEmptyComponent={
-          loading ? (
-            <ActivityIndicator color={colors.orange} style={{ marginVertical: 32 }} />
-          ) : (
-            <EmptyStateCard
-              icon={<Package size={36} color={colors.muted} />}
-              title={
-                lang === 'fr' ? 'Aucune pièce trouvée' : 'No spare parts found'
-              }
-              description={
-                lang === 'fr'
-                  ? 'Essayez d’ajuster vos filtres ou publiez votre annonce de pièce.'
-                  : 'Try adjusting your filters or publish your own spare part listing.'
-              }
-              ctaLabel={lang === 'fr' ? 'Publier une pièce' : 'Post a spare part'}
-              onCtaPress={() => navigation.navigate('SparePartSell')}
-            />
-          )
-        }
-      />
+      </ScrollView>
 
       <SelectModal
         visible={cityModalOpen}
@@ -432,6 +448,56 @@ const createStyles = (colors: ThemePalette) => ({
     gap: 12,
     marginBottom: 12,
   },
+  searchRow: {
+    flexDirection: 'row' as const,
+    gap: 8,
+    alignItems: 'center' as const,
+  },
+  searchInputWrap: {
+    flex: 1,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 8,
+    backgroundColor: colors.inputBg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 44,
+  },
+  searchInput: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 14,
+  },
+  searchBtn: {
+    backgroundColor: colors.orange,
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  searchBtnText: {
+    color: colors.white,
+    fontSize: 13,
+    fontWeight: '800' as const,
+  },
+  viewAllBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    backgroundColor: colors.orange,
+    borderRadius: 12,
+    height: 48,
+    marginTop: 4,
+  },
+  viewAllBtnText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '800' as const,
+  },
   searchBox: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -442,11 +508,6 @@ const createStyles = (colors: ThemePalette) => ({
     borderRadius: 12,
     paddingHorizontal: 12,
     height: 46,
-  },
-  searchInput: {
-    flex: 1,
-    color: colors.heading,
-    fontSize: 14,
   },
   pillsRow: {
     flexDirection: 'row' as const,

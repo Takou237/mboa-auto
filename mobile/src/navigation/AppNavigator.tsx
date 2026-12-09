@@ -33,6 +33,7 @@ import { ServicesScreen } from '../screens/ServicesScreen';
 import { SparePartDetailScreen } from '../screens/SparePartDetailScreen';
 import { SparePartSellScreen } from '../screens/SparePartSellScreen';
 import { SparePartsHomeScreen } from '../screens/SparePartsHomeScreen';
+import { SparePartsSearchResultsScreen } from '../screens/SparePartsSearchResultsScreen';
 import { VehicleDetailScreen } from '../screens/VehicleDetailScreen';
 import { WorksScreen } from '../screens/WorksScreen';
 import type { MainTabParamList, RootStackParamList } from './types';
@@ -171,6 +172,7 @@ export function AppNavigator() {
         <Stack.Screen name="DirectSale" component={DirectSaleScreen} />
         <Stack.Screen name="Services" component={ServicesScreen} />
         <Stack.Screen name="SparePartsHome" component={SparePartsHomeScreen} />
+        <Stack.Screen name="SparePartsSearchResults" component={SparePartsSearchResultsScreen} />
         <Stack.Screen name="SparePartDetail" component={SparePartDetailScreen} />
         <Stack.Screen name="SparePartSell" component={SparePartSellScreen} />
       </Stack.Navigator>
