@@ -309,4 +309,26 @@ export const userSpaceService = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  registerDeviceToken: (payload: {
+    token: string;
+    platform: 'android' | 'ios' | 'web';
+    engagement_enabled?: boolean;
+  }) =>
+    httpRequest('/device-tokens', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updatePushPreferences: (engagement_enabled: boolean) =>
+    httpRequest<{ engagement_enabled: boolean }>('/device-tokens/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify({ engagement_enabled }),
+    }),
+
+  deleteDeviceToken: (token: string) =>
+    httpRequest('/device-tokens', {
+      method: 'DELETE',
+      body: JSON.stringify({ token }),
+    }),
 };
