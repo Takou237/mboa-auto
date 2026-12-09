@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  PermissionsAndroid,
+  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -16,6 +18,7 @@ import {
   Clock,
   Edit3,
   ExternalLink,
+  LocateFixed,
   MapPin,
   Plus,
   ShieldCheck,
@@ -48,6 +51,15 @@ type Props = NativeStackScreenProps<RootStackParamList, 'MyGarages'>;
 type TabMode = 'garages' | 'appointments';
 
 const CITIES = ['Douala', 'Yaoundé', 'Bafoussam', 'Garoua', 'Bamenda', 'Limbé', 'Kribi'];
+const CITY_COORDS: Record<string, { lat: number; lng: number }> = {
+  Douala: { lat: 4.0511, lng: 9.7679 },
+  Yaoundé: { lat: 3.848, lng: 11.5021 },
+  Bafoussam: { lat: 5.4778, lng: 10.4176 },
+  Garoua: { lat: 9.3014, lng: 13.3977 },
+  Bamenda: { lat: 5.9631, lng: 10.1591 },
+  Limbé: { lat: 4.0167, lng: 9.2 },
+  Kribi: { lat: 2.9373, lng: 9.9077 },
+};
 
 export function MyGaragesScreen({ navigation }: Props) {
   const { user, refreshUser } = useAuth();
@@ -75,7 +87,64 @@ export function MyGaragesScreen({ navigation }: Props) {
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
   const [pickedPhoto, setPickedPhoto] = useState<PickedPhoto | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const handleDetectGps = async () => {
+    setLocatingGps(true);
+    const applyCityFallback = () => {
+      const coords = CITY_COORDS[city] ?? CITY_COORDS.Douala;
+      setLatitude(String(coords.lat));
+      setLongitude(String(coords.lng));
+      setLocatingGps(false);
+      appAlert(
+        lang === 'fr' ? 'Position estimée' : 'Estimated position',
+        lang === 'fr'
+          ? `Coordonnées centrées sur ${city || 'Douala'} appliquées. Vous pouvez les affiner manuellement.`
+          : `Centered coordinates for ${city || 'Douala'} applied. You can refine them manually.`,
+      );
+    };
+
+    try {
+      if (Platform.OS === 'android') {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+        );
+        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+          applyCityFallback();
+          return;
+        }
+      }
+      const geo = (globalThis as unknown as {
+        navigator?: {
+          geolocation?: {
+            getCurrentPosition: (
+              ok: (pos: { coords: { latitude: number; longitude: number } }) => void,
+              err: () => void,
+              opts?: { enableHighAccuracy?: boolean; timeout?: number },
+            ) => void;
+          };
+        };
+      }).navigator?.geolocation;
+
+      if (!geo?.getCurrentPosition) {
+        applyCityFallback();
+        return;
+      }
+
+      geo.getCurrentPosition(
+        (pos) => {
+          setLatitude(pos.coords.latitude.toFixed(6));
+          setLongitude(pos.coords.longitude.toFixed(6));
+          setLocatingGps(false);
+        },
+        () => applyCityFallback(),
+        { enableHighAccuracy: true, timeout: 7000 },
+      );
+    } catch {
+      applyCityFallback();
+    }
+  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -612,6 +681,23 @@ export function MyGaragesScreen({ navigation }: Props) {
           })}
         </View>
 
+        <View style={styles.gpsHeaderRow}>
+          <Text style={styles.fieldLabel}>Coordonnées GPS</Text>
+          <TouchableOpacity
+            style={styles.gpsBtn}
+            onPress={handleDetectGps}
+            disabled={locatingGps}
+          >
+            {locatingGps ? (
+              <ActivityIndicator size="small" color={colors.orange} />
+            ) : (
+              <LocateFixed size={13} color={colors.orange} />
+            )}
+            <Text style={styles.gpsBtnText}>
+              {lang === 'fr' ? 'Ma position actuelle' : 'Use my location'}
+            </Text>
+          </TouchableOpacity>
+        </View>
         <View style={styles.twoCols}>
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={styles.fieldLabel}>Latitude (GPS)</Text>
@@ -838,6 +924,21 @@ const createStyles = (COLORS: ThemePalette) => ({
   pillText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' as const },
   pillTextActive: { color: COLORS.orange, fontWeight: '700' as const },
   twoCols: { flexDirection: 'row' as const, gap: 10 },
+  gpsHeaderRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+  },
+  gpsBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 5,
+    backgroundColor: COLORS.orangeSoft,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  gpsBtnText: { color: COLORS.orange, fontSize: 11, fontWeight: '700' as const },
   input: {
     backgroundColor: COLORS.inputBg,
     borderWidth: 1,

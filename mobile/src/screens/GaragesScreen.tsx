@@ -17,6 +17,7 @@ import {
   FileText,
   MapPin,
   MessageCircle,
+  Navigation,
   Phone,
   Search,
   ShieldCheck,
@@ -112,6 +113,18 @@ export function GaragesScreen({ navigation }: Props) {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const openGarageMaps = (garage: GaragePartner) => {
+    const hasCoords = garage.latitude != null && garage.longitude != null;
+    const loc = [garage.address || garage.garage_address, garage.city, 'Cameroun']
+      .filter(Boolean)
+      .join(', ');
+    if (!hasCoords && !loc) return;
+    const query = hasCoords
+      ? `${garage.latitude},${garage.longitude}`
+      : encodeURIComponent(loc);
+    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`).catch(() => {});
+  };
 
   const openQuoteModal = (garage: GaragePartner) => {
     if (!token) {
@@ -444,6 +457,12 @@ export function GaragesScreen({ navigation }: Props) {
                     >
                       <FileText size={14} color={colors.orange} />
                       <Text style={styles.quoteBtnText}>Devis</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.callBtn}
+                      onPress={() => openGarageMaps(item)}
+                    >
+                      <Navigation size={15} color={colors.orange} />
                     </TouchableOpacity>
                     {!!item.whatsapp_number && (
                       <TouchableOpacity
