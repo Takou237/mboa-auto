@@ -139,16 +139,11 @@ function buildNetworkError(err: unknown): Error {
 
   if (err instanceof Error && err.name === 'AbortError') {
     return new Error(
-      'Délai dépassé : Laravel injoignable. En USB : rebranche le téléphone et lance npm run reverse. En Wi-Fi : lance php artisan serve --host=0.0.0.0 --port=8000.',
-    );
-  }
-  if (err instanceof Error && err.message) {
-    return new Error(
-      `Serveur Laravel injoignable (${err.message}). En USB : lance npm run reverse. En Wi-Fi : lance php artisan serve --host=0.0.0.0 --port=8000.`,
+      'Délai d’attente dépassé. Vérifiez votre connexion internet et réessayez.',
     );
   }
   return new Error(
-    'Connexion au serveur Laravel impossible (port 8000/8080).',
+    'Impossible de joindre le serveur MboaAuto. Vérifiez votre connexion internet et réessayez.',
   );
 }
 
