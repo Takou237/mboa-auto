@@ -31,6 +31,7 @@ export type MainTabParamList = {
       }
     | undefined;
   PartsTab: undefined;
+  GaragesTab: undefined;
   SellTab: SellTabParams | undefined;
   ParkTab: undefined;
 };

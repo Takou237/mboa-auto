@@ -45,7 +45,9 @@ import { useThemedStyles } from '../theme/useThemedStyles';
 import type { GarageAppointment, GaragePartner, ParkVehicle } from '../types';
 import { appAlert } from '../providers/AlertProvider';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Garages'>;
+type Props = {
+  navigation: NativeStackScreenProps<RootStackParamList, 'Garages'>['navigation'];
+};
 type TabMode = 'garages' | 'appointments';
 
 const CITIES = ['', 'Douala', 'Yaoundé', 'Bafoussam', 'Garoua', 'Bamenda', 'Limbé', 'Kribi'];
@@ -206,7 +208,7 @@ export function GaragesScreen({ navigation }: Props) {
       <ScreenHeader
         title="Garages & Rendez-vous"
         subtitle="Réseau de garages partenaires MboaAuto"
-        onBack={() => navigation.goBack()}
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
         rightElement={
           <TouchableOpacity
             style={styles.myGaragesBtn}
