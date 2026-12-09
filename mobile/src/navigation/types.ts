@@ -23,13 +23,6 @@ export interface SellTabParams {
 
 export type MainTabParamList = {
   HomeTab: undefined;
-  SearchTab:
-    | {
-        initialFilters?: VehicleSearchFilters;
-        focusSearch?: boolean;
-        focusNonce?: number;
-      }
-    | undefined;
   PartsTab: undefined;
   GaragesTab: undefined;
   SellTab: SellTabParams | undefined;
@@ -41,7 +34,13 @@ export type RootStackParamList = {
   Account: undefined;
   Favorites: undefined;
   SearchResults: { filters: VehicleSearchFilters; title?: string };
-  DetailedSearch: { initialFilters?: VehicleSearchFilters };
+  DetailedSearch:
+    | {
+        initialFilters?: VehicleSearchFilters;
+        focusSearch?: boolean;
+        focusNonce?: number;
+      }
+    | undefined;
   VehicleDetail: { vehicleId: number };
   Login: { initialMode?: 'login' | 'register' } | undefined;
   ParkVehicleDetail: { parkVehicleId: number };

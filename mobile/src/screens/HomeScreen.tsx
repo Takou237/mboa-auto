@@ -670,7 +670,7 @@ export function HomeScreen() {
               })
             }
             onMoreDetailsPress={() =>
-              navigation.navigate('SearchTab', {
+              navigation.navigate('DetailedSearch', {
                 initialFilters: buildCurrentFilters(),
                 focusSearch: true,
                 focusNonce: Date.now(),

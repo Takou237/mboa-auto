@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { DefaultTheme, type LinkingOptions, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Car, Cog, Home, PlusCircle, Search, Wrench } from 'lucide-react-native';
+import { Car, Cog, Home, PlusCircle, Wrench } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useTheme } from '../providers/ThemeProvider';
@@ -93,14 +93,6 @@ function MainTabs() {
         options={{
           tabBarLabel: t.tabs.garages,
           tabBarIcon: ({ color, size }) => <Wrench size={size} color={color} />,
-        }}
-      />
-      <Tab.Screen
-        name="SearchTab"
-        component={DetailedSearchScreen}
-        options={{
-          tabBarLabel: t.tabs.search,
-          tabBarIcon: ({ color, size }) => <Search size={size} color={color} />,
         }}
       />
       <Tab.Screen

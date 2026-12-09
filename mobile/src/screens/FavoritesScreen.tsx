@@ -224,7 +224,7 @@ export function FavoritesScreen() {
               </Text>
               <TouchableOpacity
                 style={styles.ctaBtn}
-                onPress={() => navigation.navigate('MainTabs', { screen: 'SearchTab' })}
+                onPress={() => navigation.navigate('DetailedSearch')}
               >
                 <Search size={16} color={colors.white} />
                 <Text style={styles.ctaBtnText}>

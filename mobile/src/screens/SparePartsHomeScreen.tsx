@@ -229,9 +229,9 @@ export function SparePartsHomeScreen() {
             onSubmit={() => openSearchResults()}
             showSubmitButton
             onMoreDetailsPress={() =>
-              navigation.navigate('MainTabs', {
-                screen: 'SearchTab',
-                params: { focusSearch: true, focusNonce: Date.now() },
+              navigation.navigate('DetailedSearch', {
+                focusSearch: true,
+                focusNonce: Date.now(),
               })
             }
             criteriaContent={

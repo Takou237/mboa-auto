@@ -72,9 +72,7 @@ if (
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-type DetailedRoute =
-  | RouteProp<RootStackParamList, 'DetailedSearch'>
-  | RouteProp<MainTabParamList, 'SearchTab'>;
+type DetailedRoute = RouteProp<RootStackParamList, 'DetailedSearch'>;
 
 type SectionKey =
   | 'makeModel'

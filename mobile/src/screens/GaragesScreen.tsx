@@ -248,9 +248,9 @@ export function GaragesScreen({ navigation }: Props) {
               value={searchQ}
               onChangeText={setSearchQ}
               onMoreDetailsPress={() =>
-                navigation.navigate('MainTabs', {
-                  screen: 'SearchTab',
-                  params: { focusSearch: true, focusNonce: Date.now() },
+                navigation.navigate('DetailedSearch', {
+                  focusSearch: true,
+                  focusNonce: Date.now(),
                 })
               }
               criteriaContent={
