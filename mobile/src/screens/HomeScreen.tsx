@@ -29,9 +29,7 @@ import {
   Check,
   ChevronDown,
   Mail,
-  MapPin,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   // Tag, // Used by Featured Categories (commented out for now)
@@ -42,7 +40,6 @@ import {
   // Zap, // Used by Featured Categories (commented out for now)
 } from 'lucide-react-native';
 import { AdCarousel } from '../components/AdCarousel';
-import { BrandLogo } from '../components/BrandLogo';
 import { SafeImage } from '../components/SafeImage';
 import { ScopedSearchBar } from '../components/ScopedSearchBar';
 import { VehicleCard } from '../components/VehicleCard';
@@ -55,11 +52,10 @@ import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
 import { useNotifications } from '../providers/NotificationsProvider';
 import { useTheme } from '../providers/ThemeProvider';
-import { userSpaceService } from '../services/userSpaceService';
 import { vehicleService } from '../services/vehicleService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { GaragePartner, Vehicle, VehicleSearchFilters } from '../types';
+import type { Vehicle, VehicleSearchFilters } from '../types';
 
 type NavProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'HomeTab'>,
@@ -144,7 +140,6 @@ export function HomeScreen() {
 
   const [featuredVehicles, setFeaturedVehicles] = useState<Vehicle[]>([]);
   const [recentVehicles, setRecentVehicles] = useState<Vehicle[]>([]);
-  const [popularGarages, setPopularGarages] = useState<GaragePartner[]>([]);
   const [autoSearchQuery, setAutoSearchQuery] = useState('');
   const [feedFilter, setFeedFilter] = useState<'all' | 'sale' | 'rent'>('all');
   const [feedPage, setFeedPage] = useState(1);
@@ -178,14 +173,12 @@ export function HomeScreen() {
   const loadHomeData = useCallback(async () => {
     try {
       setLoadError(null);
-      const [featRes, recRes, garRes] = await Promise.all([
+      const [featRes, recRes] = await Promise.all([
         vehicleService.search({ featured: '1' }, 1, 8),
         vehicleService.search({}, 1, 10),
-        userSpaceService.getGarages().catch(() => ({ garages: [] })),
       ]);
       setFeaturedVehicles(featRes.data ?? []);
       setRecentVehicles(recRes.data ?? []);
-      setPopularGarages(garRes.garages ?? []);
       setFeedPage(1);
       setFeedHasMore((recRes.current_page ?? 1) < (recRes.last_page ?? 1));
     } catch (err) {
@@ -909,120 +902,6 @@ export function HomeScreen() {
               })}
             </ScrollView>
           </View>
-
-          {/* Marques populaires + lien Toutes les marques (A-Z) */}
-          {!!meta?.brands?.length && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>
-                  {lang === 'fr' ? 'Marques populaires' : 'Popular brands'}
-                </Text>
-                <TouchableOpacity
-                  style={styles.sectionLinkBtn}
-                  onPress={() => navigation.navigate('Brands')}
-                >
-                  <Text style={styles.sectionLinkText}>
-                    {lang === 'fr' ? 'Toutes (A-Z)' : 'All (A-Z)'}
-                  </Text>
-                  <ArrowRight size={14} color={colors.orange} />
-                </TouchableOpacity>
-              </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.horizontalList}
-              >
-                {meta.brands
-                  .filter((b) => b.is_popular)
-                  .slice(0, 12)
-                  .map((b) => (
-                    <TouchableOpacity
-                      key={b.id}
-                      style={styles.brandChipCard}
-                      activeOpacity={0.82}
-                      onPress={() =>
-                        navigation.navigate('BrandOffers', {
-                          brandId: b.id,
-                          brandName: b.name,
-                          brandSlug: b.slug,
-                          logoUrl: b.logo_url,
-                        })
-                      }
-                    >
-                      <BrandLogo name={b.name} size={34} />
-                      <Text style={styles.brandChipName} numberOfLines={1}>
-                        {b.name}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-              </ScrollView>
-            </View>
-          )}
-
-          {/* Garages populaires */}
-          {popularGarages.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>
-                  {lang === 'fr' ? 'Garages populaires' : 'Popular garages'}
-                </Text>
-                <TouchableOpacity
-                  style={styles.sectionLinkBtn}
-                  onPress={() => navigation.navigate('Garages')}
-                >
-                  <Text style={styles.sectionLinkText}>
-                    {lang === 'fr' ? 'Voir tout' : 'See all'}
-                  </Text>
-                  <ArrowRight size={14} color={colors.orange} />
-                </TouchableOpacity>
-              </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.horizontalList}
-              >
-                {popularGarages.slice(0, 6).map((g) => (
-                  <TouchableOpacity
-                    key={g.id}
-                    style={styles.homeGarageCard}
-                    activeOpacity={0.85}
-                    onPress={() =>
-                      navigation.navigate('GarageDetail', {
-                        garageId: g.id,
-                        initialGarage: g,
-                      })
-                    }
-                  >
-                    {g.photo_path || g.garage_photo_path ? (
-                      <SafeImage
-                        uri={resolveMediaUrl(g.photo_path || g.garage_photo_path)}
-                        style={styles.homeGarageImg}
-                        resizeMode="cover"
-                      />
-                    ) : (
-                      <View style={[styles.homeGarageImg, styles.homeGarageImgFallback]}>
-                        <Wrench size={24} color={colors.orange} />
-                      </View>
-                    )}
-                    <View style={styles.homeGarageBody}>
-                      <View style={styles.homeGarageTitleRow}>
-                        <Text style={styles.homeGarageTitle} numberOfLines={1}>
-                          {g.company_name || g.name}
-                        </Text>
-                        {g.is_verified && <ShieldCheck size={13} color={colors.emerald} />}
-                      </View>
-                      <View style={styles.homeGarageLocRow}>
-                        <MapPin size={11} color={colors.orange} />
-                        <Text style={styles.homeGarageLoc} numberOfLines={1}>
-                          {g.city}
-                        </Text>
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
 
           {/* Bloc Pro : Vous avez un garage ? */}
           <View style={styles.garageProCard}>
