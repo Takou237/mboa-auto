@@ -45,7 +45,10 @@ import { useNotifications } from '../providers/NotificationsProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { authService } from '../services/authService';
 import {
+  displayLocalNotification,
   getEngagementPushEnabled,
+  registerFcmToken,
+  requestPushPermission,
   setEngagementPushEnabled,
 } from '../services/pushService';
 import type { ThemePalette } from '../theme/colors';
@@ -345,6 +348,27 @@ export function AccountScreen() {
                   thumbColor={engagementPush ? colors.orange : colors.muted}
                 />
               </View>
+              <MenuRow
+                icon={Bell}
+                label={lang === 'fr' ? 'Tester les notifications push' : 'Test push notifications'}
+                onPress={async () => {
+                  const granted = await requestPushPermission();
+                  const fcmRes = await registerFcmToken();
+                  await displayLocalNotification(
+                    'Test MboaAuto',
+                    granted
+                      ? 'Les notifications système fonctionnent !'
+                      : 'Permission notifications refusée sur cet appareil.',
+                  );
+                  appAlert(
+                    lang === 'fr' ? 'Diagnostic Push' : 'Push Diagnostics',
+                    [
+                      `Permission OS : ${granted ? 'Accordée' : 'Refusée'}`,
+                      `Enregistrement FCM : ${fcmRes.ok ? 'OK (token enregistré)' : `Échec (${fcmRes.reason || 'inconnu'})`}`,
+                    ].join('\n'),
+                  );
+                }}
+              />
               <MenuRow
                 icon={Wrench}
                 label="Garages & Rendez-vous"

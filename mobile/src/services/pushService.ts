@@ -208,24 +208,34 @@ function getFirebaseMessaging() {
   }
 }
 
-export async function registerFcmToken(): Promise<void> {
+export async function registerFcmToken(): Promise<{ ok: boolean; reason?: string }> {
   const messaging = getFirebaseMessaging();
-  if (!messaging) return;
+  if (!messaging) {
+    return { ok: false, reason: 'Module @react-native-firebase/messaging indisponible' };
+  }
 
   try {
     const instance = messaging();
-    await instance.registerDeviceForRemoteMessages();
-    const fcmToken: string = await instance.getToken();
-    if (fcmToken) {
-      const engagementEnabled = await getEngagementPushEnabled();
-      await userSpaceService.registerDeviceToken({
-        token: fcmToken,
-        platform: Platform.OS === 'ios' ? 'ios' : 'android',
-        engagement_enabled: engagementEnabled,
-      });
+    if (Platform.OS === 'ios' && typeof instance.registerDeviceForRemoteMessages === 'function') {
+      await instance.registerDeviceForRemoteMessages();
     }
-  } catch {
-    // Firebase not configured yet (missing google-services.json) -> skip silently
+    const fcmToken: string = await instance.getToken();
+    if (!fcmToken) {
+      return { ok: false, reason: 'Token FCM vide retourné par Firebase' };
+    }
+    const engagementEnabled = await getEngagementPushEnabled();
+    await userSpaceService.registerDeviceToken({
+      token: fcmToken,
+      platform: Platform.OS === 'ios' ? 'ios' : 'android',
+      engagement_enabled: engagementEnabled,
+    });
+    return { ok: true };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (__DEV__) {
+      console.warn('[Push] registerFcmToken error:', msg);
+    }
+    return { ok: false, reason: msg };
   }
 }
 

@@ -12,6 +12,8 @@ dist/
 .env
 .env.*
 !.env.example
+mobile/android/app/google-services.json
+mobile/ios/MboaAuto/GoogleService-Info.plist
 
 # Laravel storage
 backend/storage/*.key
