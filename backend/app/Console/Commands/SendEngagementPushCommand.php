@@ -11,17 +11,17 @@ use Illuminate\Support\Facades\Cache;
 
 class SendEngagementPushCommand extends Command
 {
-    protected $signature = 'app:send-engagement-push {--force : Ignorer le délai de 36h}';
+    protected $signature = 'app:send-engagement-push {--force : Ignorer le délai de 48h}';
 
-    protected $description = 'Envoie une notification push d\'encouragement toutes les 36 heures aux utilisateurs.';
+    protected $description = 'Envoie une notification push d\'encouragement toutes les 48 heures aux utilisateurs.';
 
     public function handle(PushNotificationService $push): int
     {
         $lastSent = Cache::get('engagement_push_last_sent_at');
         if (! $this->option('force') && $lastSent) {
             $hoursSince = Carbon::parse($lastSent)->diffInHours(now());
-            if ($hoursSince < 36) {
-                $this->info("Dernier envoi il y a {$hoursSince}h (< 36h). Ignoré.");
+            if ($hoursSince < 48) {
+                $this->info("Dernier envoi il y a {$hoursSince}h (< 48h). Ignoré.");
 
                 return self::SUCCESS;
             }
@@ -52,7 +52,7 @@ class SendEngagementPushCommand extends Command
             ],
         ];
 
-        $pick = $messages[(int) floor(now()->timestamp / (36 * 3600)) % count($messages)];
+        $pick = $messages[(int) floor(now()->timestamp / (48 * 3600)) % count($messages)];
 
         $tokens = DeviceToken::query()
             ->where('engagement_enabled', true)

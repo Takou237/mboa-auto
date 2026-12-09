@@ -332,7 +332,7 @@ export function AccountScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                   <Bell size={17} color={colors.orange} />
                   <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600', flex: 1 }}>
-                    {lang === 'fr' ? 'Offres & nouveautés (36h)' : 'Offers & news (36h)'}
+                    {lang === 'fr' ? 'Offres & nouveautés (48h)' : 'Offers & news (48h)'}
                   </Text>
                 </View>
                 <Switch

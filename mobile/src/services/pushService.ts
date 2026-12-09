@@ -7,7 +7,7 @@ import { userSpaceService } from './userSpaceService';
 export const CHANNEL_PARK_ALERTS = 'park_alerts';
 export const CHANNEL_ENGAGEMENT = 'engagement';
 const ENGAGEMENT_PREF_KEY = 'mboa_engagement_push_enabled';
-const ENGAGEMENT_TRIGGER_ID = 'mboa-engagement-36h';
+const ENGAGEMENT_TRIGGER_ID = 'mboa-engagement-48h';
 
 let channelsReady = false;
 
@@ -166,7 +166,7 @@ export async function setEngagementPushEnabled(enabled: boolean): Promise<void> 
 }
 
 /**
- * Schedules a local re-engagement notification every 36 hours
+ * Schedules a local re-engagement notification every 48 hours
  * when the user has enabled engagement offers.
  */
 export async function syncEngagementReminder(enabled?: boolean): Promise<void> {
@@ -177,7 +177,7 @@ export async function syncEngagementReminder(enabled?: boolean): Promise<void> {
 
     if (!active) return;
 
-    const nextTimestamp = Date.now() + 36 * 3600 * 1000;
+    const nextTimestamp = Date.now() + 48 * 3600 * 1000;
     await notifee.createTriggerNotification(
       {
         id: ENGAGEMENT_TRIGGER_ID,
