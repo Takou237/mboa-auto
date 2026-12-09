@@ -20,6 +20,7 @@ import {
   Tag,
   Wrench,
 } from 'lucide-react-native';
+import { AdCarousel } from '../components/AdCarousel';
 import { SafeImage } from '../components/SafeImage';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
@@ -214,6 +215,7 @@ export function SparePartsHomeScreen() {
         }
       >
         <View style={styles.headerBlock}>
+          <AdCarousel context="parts" outerPadding={16} horizontalPadding={0} />
           {/* Quick Search Bar */}
           <View style={styles.searchRow}>
             <View style={styles.searchInputWrap}>

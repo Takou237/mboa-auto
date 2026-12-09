@@ -29,17 +29,20 @@ import {
   Check,
   ChevronDown,
   Mail,
+  MapPin,
   Search,
-  // ShieldCheck, // Used by Featured Categories (commented out for now)
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   // Tag, // Used by Featured Categories (commented out for now)
   Truck,
   User as UserIcon,
+  Wrench,
   X,
   // Zap, // Used by Featured Categories (commented out for now)
 } from 'lucide-react-native';
 import { AdCarousel } from '../components/AdCarousel';
+import { BrandLogo } from '../components/BrandLogo';
 import { SafeImage } from '../components/SafeImage';
 import { VehicleCard } from '../components/VehicleCard';
 import type { SelectOption } from '../components/SelectModal';
@@ -51,10 +54,11 @@ import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
 import { useNotifications } from '../providers/NotificationsProvider';
 import { useTheme } from '../providers/ThemeProvider';
+import { userSpaceService } from '../services/userSpaceService';
 import { vehicleService } from '../services/vehicleService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { Vehicle, VehicleSearchFilters } from '../types';
+import type { GaragePartner, Vehicle, VehicleSearchFilters } from '../types';
 
 type NavProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'HomeTab'>,
@@ -139,6 +143,7 @@ export function HomeScreen() {
 
   const [featuredVehicles, setFeaturedVehicles] = useState<Vehicle[]>([]);
   const [recentVehicles, setRecentVehicles] = useState<Vehicle[]>([]);
+  const [popularGarages, setPopularGarages] = useState<GaragePartner[]>([]);
   const [feedFilter, setFeedFilter] = useState<'all' | 'sale' | 'rent'>('all');
   const [feedPage, setFeedPage] = useState(1);
   const [feedHasMore, setFeedHasMore] = useState(true);
@@ -171,12 +176,14 @@ export function HomeScreen() {
   const loadHomeData = useCallback(async () => {
     try {
       setLoadError(null);
-      const [featRes, recRes] = await Promise.all([
+      const [featRes, recRes, garRes] = await Promise.all([
         vehicleService.search({ featured: '1' }, 1, 8),
         vehicleService.search({}, 1, 10),
+        userSpaceService.getGarages().catch(() => ({ garages: [] })),
       ]);
       setFeaturedVehicles(featRes.data ?? []);
       setRecentVehicles(recRes.data ?? []);
+      setPopularGarages(garRes.garages ?? []);
       setFeedPage(1);
       setFeedHasMore((recRes.current_page ?? 1) < (recRes.last_page ?? 1));
     } catch (err) {
@@ -910,6 +917,155 @@ export function HomeScreen() {
                 );
               })}
             </ScrollView>
+          </View>
+
+          {/* Marques populaires + lien Toutes les marques (A-Z) */}
+          {!!meta?.brands?.length && (
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>
+                  {lang === 'fr' ? 'Marques populaires' : 'Popular brands'}
+                </Text>
+                <TouchableOpacity
+                  style={styles.sectionLinkBtn}
+                  onPress={() => navigation.navigate('Brands')}
+                >
+                  <Text style={styles.sectionLinkText}>
+                    {lang === 'fr' ? 'Toutes (A-Z)' : 'All (A-Z)'}
+                  </Text>
+                  <ArrowRight size={14} color={colors.orange} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.horizontalList}
+              >
+                {meta.brands
+                  .filter((b) => b.is_popular)
+                  .slice(0, 12)
+                  .map((b) => (
+                    <TouchableOpacity
+                      key={b.id}
+                      style={styles.brandChipCard}
+                      activeOpacity={0.82}
+                      onPress={() =>
+                        navigation.navigate('BrandOffers', {
+                          brandId: b.id,
+                          brandName: b.name,
+                          brandSlug: b.slug,
+                          logoUrl: b.logo_url,
+                        })
+                      }
+                    >
+                      <BrandLogo name={b.name} size={34} />
+                      <Text style={styles.brandChipName} numberOfLines={1}>
+                        {b.name}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+              </ScrollView>
+            </View>
+          )}
+
+          {/* Garages populaires */}
+          {popularGarages.length > 0 && (
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>
+                  {lang === 'fr' ? 'Garages populaires' : 'Popular garages'}
+                </Text>
+                <TouchableOpacity
+                  style={styles.sectionLinkBtn}
+                  onPress={() => navigation.navigate('Garages')}
+                >
+                  <Text style={styles.sectionLinkText}>
+                    {lang === 'fr' ? 'Voir tout' : 'See all'}
+                  </Text>
+                  <ArrowRight size={14} color={colors.orange} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.horizontalList}
+              >
+                {popularGarages.slice(0, 6).map((g) => (
+                  <TouchableOpacity
+                    key={g.id}
+                    style={styles.homeGarageCard}
+                    activeOpacity={0.85}
+                    onPress={() =>
+                      navigation.navigate('GarageDetail', {
+                        garageId: g.id,
+                        initialGarage: g,
+                      })
+                    }
+                  >
+                    {g.photo_path || g.garage_photo_path ? (
+                      <SafeImage
+                        uri={resolveMediaUrl(g.photo_path || g.garage_photo_path)}
+                        style={styles.homeGarageImg}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={[styles.homeGarageImg, styles.homeGarageImgFallback]}>
+                        <Wrench size={24} color={colors.orange} />
+                      </View>
+                    )}
+                    <View style={styles.homeGarageBody}>
+                      <View style={styles.homeGarageTitleRow}>
+                        <Text style={styles.homeGarageTitle} numberOfLines={1}>
+                          {g.company_name || g.name}
+                        </Text>
+                        {g.is_verified && <ShieldCheck size={13} color={colors.emerald} />}
+                      </View>
+                      <View style={styles.homeGarageLocRow}>
+                        <MapPin size={11} color={colors.orange} />
+                        <Text style={styles.homeGarageLoc} numberOfLines={1}>
+                          {g.city}
+                        </Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          {/* Bloc Pro : Vous avez un garage ? */}
+          <View style={styles.garageProCard}>
+            <View style={styles.garageProHeader}>
+              <View style={styles.garageProIconBox}>
+                <Wrench size={20} color={colors.orange} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.garageProTitle}>
+                  {lang === 'fr'
+                    ? 'Vous avez un garage ? Faites-vous enregistrer'
+                    : 'Own a garage? Register with us'}
+                </Text>
+                <Text style={styles.garageProSub}>
+                  {lang === 'fr'
+                    ? 'Recevez des demandes de devis et de rendez-vous partout au Cameroun.'
+                    : 'Receive quote and appointment requests across Cameroon.'}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.garageProSteps}>
+              <Text style={styles.garageProStepText}>1. Création de compte</Text>
+              <Text style={styles.garageProStepText}>2. Enregistrer son garage</Text>
+              <Text style={styles.garageProStepText}>3. Création de devis</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.garageProBtn}
+              onPress={() => navigation.navigate(user ? 'MyGarages' : 'Login')}
+            >
+              <Text style={styles.garageProBtnText}>
+                {lang === 'fr' ? 'Enregistrer mon garage' : 'Register my garage'}
+              </Text>
+              <ArrowRight size={15} color={colors.white} />
+            </TouchableOpacity>
           </View>
 
           {/* Infinite Feed: Auto (Sale / Rent) */}
@@ -1982,5 +2138,137 @@ const createStyles = (colors: ThemePalette) => ({
     fontSize: 12,
     color: colors.muted,
     marginTop: 2,
+  },
+  sectionLinkBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 4,
+  },
+  sectionLinkText: {
+    color: colors.orange,
+    fontSize: 13,
+    fontWeight: '700' as const,
+  },
+  brandChipCard: {
+    width: 92,
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    alignItems: 'center' as const,
+    gap: 8,
+  },
+  brandChipName: {
+    color: colors.heading,
+    fontSize: 12,
+    fontWeight: '700' as const,
+    textAlign: 'center' as const,
+  },
+  homeGarageCard: {
+    width: 210,
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden' as const,
+  },
+  homeGarageImg: {
+    width: '100%' as const,
+    height: 108,
+    backgroundColor: colors.inputBg,
+  },
+  homeGarageImgFallback: {
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  homeGarageBody: {
+    padding: 10,
+    gap: 4,
+  },
+  homeGarageTitleRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    gap: 6,
+  },
+  homeGarageTitle: {
+    flex: 1,
+    color: colors.heading,
+    fontSize: 13,
+    fontWeight: '800' as const,
+  },
+  homeGarageLocRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 4,
+  },
+  homeGarageLoc: {
+    color: colors.muted,
+    fontSize: 11,
+  },
+  garageProCard: {
+    marginHorizontal: 16,
+    marginTop: 4,
+    marginBottom: 8,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.orange,
+    padding: 16,
+    gap: 12,
+  },
+  garageProHeader: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 12,
+  },
+  garageProIconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: colors.orangeSoft,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  garageProTitle: {
+    color: colors.heading,
+    fontSize: 15,
+    fontWeight: '800' as const,
+  },
+  garageProSub: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    marginTop: 2,
+    lineHeight: 17,
+  },
+  garageProSteps: {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    gap: 8,
+  },
+  garageProStepText: {
+    backgroundColor: colors.inputBg,
+    color: colors.textSecondary,
+    fontSize: 11,
+    fontWeight: '700' as const,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  garageProBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 6,
+    backgroundColor: colors.orange,
+    borderRadius: 10,
+    height: 42,
+  },
+  garageProBtnText: {
+    color: colors.white,
+    fontSize: 13,
+    fontWeight: '800' as const,
   },
 });

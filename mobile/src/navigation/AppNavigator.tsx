@@ -8,6 +8,8 @@ import { useLanguage } from '../providers/LanguageProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { AccountScreen } from '../screens/AccountScreen';
 import { AdviceScreen } from '../screens/AdviceScreen';
+import { BrandOffersScreen } from '../screens/BrandOffersScreen';
+import { BrandsScreen } from '../screens/BrandsScreen';
 import { DetailedSearchScreen } from '../screens/DetailedSearchScreen';
 import { ExpensesScreen } from '../screens/ExpensesScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
@@ -167,6 +169,8 @@ export function AppNavigator() {
         <Stack.Screen name="Garages" component={GaragesScreen} />
         <Stack.Screen name="MyGarages" component={MyGaragesScreen} />
         <Stack.Screen name="GarageDetail" component={GarageDetailScreen} />
+        <Stack.Screen name="Brands" component={BrandsScreen} />
+        <Stack.Screen name="BrandOffers" component={BrandOffersScreen} />
         <Stack.Screen name="SellerProfile" component={SellerProfileScreen} />
         <Stack.Screen name="SellVehicle" component={SellVehicleScreen} />
         <Stack.Screen name="DirectSale" component={DirectSaleScreen} />

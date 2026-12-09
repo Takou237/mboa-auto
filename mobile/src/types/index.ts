@@ -547,6 +547,7 @@ export interface SparePartSearchFilters {
   part_type?: string;
   vehicle_category?: string;
   manufacturer?: string;
+  compatible_brand?: string;
   condition?: string;
   city?: string;
   price_max?: string;

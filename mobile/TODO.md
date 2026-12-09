@@ -126,3 +126,36 @@ Alignement de l'application mobile (`mobile/`) avec les nouveautés Backend & We
   - [x] Montant **Total en gras**.
 - [x] **Devis par note vocale IA (`QuotesScreen.tsx` + Backend Gemini)** : Enregistrement vocal du constat par le garagiste et génération automatique du devis écrit via `GEMINI_API_KEY`.
 - [x] **QR Code Parc Auto (`ParkScreen.tsx`, `ParkVehicleDetailScreen.tsx`)** : Lecteur/scanner QR intégré + deep linking `/parc-auto/:vehicleCode` ouvrant `ParkVehiclePublicScreen`, et bouton **Imprimer** (fiche QR imprimable/PDF comme sur le Web).
+
+---
+
+## 16. Alignement Garages (Backend `garages` & Web `d3aeb48`)
+- [x] **Types & Service Garages (`src/types/index.ts`, `src/services/userSpaceService.ts`)** :
+  - [x] Mettre à jour `GaragePartner` avec les nouveaux champs du modèle `Garage` (`vehicle_types`, `opening_hours`, `latitude`, `longitude`, `owner`, `photo_path`, `specialties`, `address`, `description`).
+  - [x] Ajouter les appels API : `getMyGarages()` (`GET /v1/my-garages`), `createGarage()` (`POST /v1/garages`), `updateGarage(id)` (`POST/PUT /v1/garages/{id}`), `deleteGarage(id)` (`DELETE /v1/garages/{id}`), et `requestGarageQuote(garageId, payload)` (`POST /v1/garages/{id}/quote-request`).
+  - [x] Ajouter le filtre `vehicle_type` (Auto / Moto / Engin lourd) et `specialty` dans `getGarages()`.
+- [x] **Annuaire & Détails Garages (`GaragesScreen.tsx`, `GarageDetailScreen.tsx`)** :
+  - [x] Ajouter les filtres par **spécialité** et **type de véhicule** dans `GaragesScreen.tsx`.
+  - [x] Afficher `opening_hours`, `vehicle_types` et les coordonnées GPS (`latitude`/`longitude`) sur `GaragesScreen.tsx` et `GarageDetailScreen.tsx`, avec itinéraire Google Maps précis via coordonnées GPS si disponibles.
+  - [x] Ajouter le bouton et la modale **Demander un devis** (`POST /v1/garages/{id}/quote-request`) depuis `GaragesScreen.tsx` et `GarageDetailScreen.tsx`.
+- [x] **Gestion « Mes Garages » (`MyGaragesScreen.tsx`, `AccountScreen.tsx`, `AppNavigator.tsx`)** :
+  - [x] Créer l'écran `MyGaragesScreen.tsx` (multi-garages par utilisateur : lister, créer, modifier, supprimer un garage avec photo, spécialités, types de véhicules, horaires et position GPS).
+  - [x] Ajouter l'entrée **Mes garages** dans l'Espace Utilisateur (`AccountScreen.tsx`) et afficher les RDV reçus par ses garages dans `GaragesScreen.tsx` / `MyGaragesScreen.tsx`.
+
+---
+
+## 17. Alignement Pièces détachées & Recherche (`d3aeb48`)
+- [x] **Filtres & Résultats Pièces (`SparePartsHomeScreen.tsx`, `SparePartsSearchResultsScreen` ou `SearchResultsScreen.tsx`)** :
+  - [x] Placer les filtres de catégories en haut et retirer la grille « Toutes les pièces détachées » de l'accueil pièces (`SparePartsHomeScreen.tsx`), en redirigeant la recherche rapide vers une vue résultats dédiée aux pièces détachées.
+  - [x] Adapter les filtres spécifiques aux pièces détachées dans `DetailedSearchScreen.tsx` lorsqu'on sélectionne la catégorie Pièces.
+
+---
+
+## 18. Alignement Accueil, Marques A-Z & Bannières contextuelles (`d3aeb48`)
+- [x] **Marques A-Z & Offres par marque (`BrandsScreen.tsx`, `BrandOffersScreen.tsx`, `HomeScreen.tsx`)** :
+  - [x] Ajouter la section **Marques populaires** sur l'accueil avec lien vers une page listant **toutes les marques (A à Z)**.
+  - [x] Au clic sur une marque, afficher les offres combinées (**Auto + Pièces détachées**) de cette marque.
+- [x] **Accueil — Sections Garages & Bannières (`HomeScreen.tsx`, `AdCarousel.tsx`)** :
+  - [x] Ajouter la section **Garages populaires** sur l'accueil (`GET /v1/garages`) avec lien vers `GaragesScreen`.
+  - [x] Ajouter le bloc **« Vous avez un garage ? Faites-vous enregistrer chez nous »** (3 étapes + accès vers `MyGaragesScreen` / `Login`).
+  - [x] Adapter les bannières hero défilantes (`AdCarousel.tsx`) de façon contextuelle sur les écrans principaux (Auto, Pièces, Garages, Recherche).
