@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
   RefreshControl,
   ScrollView,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -12,14 +12,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
-  ArrowRight,
   MapPin,
+  Package,
   Plus,
-  Search,
   ShieldCheck,
   Tag,
   Wrench,
 } from 'lucide-react-native';
+import { EmptyStateCard } from '../components/EmptyStateCard';
 import { SafeImage } from '../components/SafeImage';
 import { ScopedSearchBar } from '../components/ScopedSearchBar';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -49,6 +49,7 @@ export function SparePartsHomeScreen() {
   const styles = useThemedStyles(createStyles);
 
   const [meta, setMeta] = useState<SparePartMeta | null>(null);
+  const [parts, setParts] = useState<SparePart[]>([]);
   const [featured, setFeatured] = useState<SparePart[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -85,19 +86,22 @@ export function SparePartsHomeScreen() {
 
   const loadData = useCallback(async () => {
     try {
-      const [metaRes, countRes, featRes] = await Promise.all([
+      const [metaRes, listRes, featRes] = await Promise.all([
         sparePartService.getMeta().catch(() => null),
-        sparePartService.search(filters, 1, 1),
-        sparePartService.search({ featured: '1' }, 1, 10).catch(() => null),
+        sparePartService.search(filters, 1, 24),
+        !hasFilters
+          ? sparePartService.search({ featured: '1' }, 1, 10).catch(() => null)
+          : Promise.resolve(null),
       ]);
       if (metaRes) setMeta(metaRes);
-      setTotal(countRes.total ?? 0);
+      setParts(listRes.data ?? []);
+      setTotal(listRes.total ?? 0);
       if (featRes) setFeatured(featRes.data ?? []);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [filters]);
+  }, [filters, hasFilters]);
 
   useEffect(() => {
     setLoading(true);
@@ -204,7 +208,9 @@ export function SparePartsHomeScreen() {
         }
       />
 
-      <ScrollView
+      <FlatList
+        data={parts}
+        keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
@@ -213,8 +219,8 @@ export function SparePartsHomeScreen() {
             tintColor={colors.orange}
           />
         }
-      >
-        <View style={styles.headerBlock}>
+        ListHeaderComponent={
+          <View style={styles.headerBlock}>
           {/* Quick Scoped Search Bar (Parts only — criteria shown on focus) */}
           <ScopedSearchBar
             scope="parts"
@@ -370,41 +376,52 @@ export function SparePartsHomeScreen() {
             )}
 
             {/* Featured Carousel */}
-            {loading ? (
-              <ActivityIndicator color={colors.orange} style={{ marginVertical: 24 }} />
-            ) : (
-              featured.length > 0 && (
-                <View style={styles.sectionBlock}>
-                  <View style={styles.sectionHeader}>
-                    <Wrench size={16} color={colors.orange} />
-                    <Text style={styles.sectionTitle}>
-                      {lang === 'fr' ? 'Pièces à la une' : 'Featured spare parts'}
-                    </Text>
-                  </View>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 12, paddingVertical: 4 }}
-                  >
-                    {featured.map((item) => renderPartCard(item, true))}
-                  </ScrollView>
+            {!hasFilters && featured.length > 0 && (
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionHeader}>
+                  <Wrench size={16} color={colors.orange} />
+                  <Text style={styles.sectionTitle}>
+                    {lang === 'fr' ? 'Pièces à la une' : 'Featured spare parts'}
+                  </Text>
                 </View>
-              )
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 12, paddingVertical: 4 }}
+                >
+                  {featured.map((item) => renderPartCard(item, true))}
+                </ScrollView>
+              </View>
             )}
 
-            <TouchableOpacity
-              style={styles.viewAllBtn}
-              onPress={() => openSearchResults()}
-            >
-              <Text style={styles.viewAllBtnText}>
-                {lang === 'fr'
-                  ? `Voir les ${total} pièces disponibles`
-                  : `View all ${total} available parts`}
+            <View style={styles.resultsHeader}>
+              <Text style={styles.sectionTitle}>
+                {lang === 'fr' ? 'Catalogue pièces' : 'Parts catalog'} ({total})
               </Text>
-              <ArrowRight size={16} color={colors.white} />
-            </TouchableOpacity>
+            </View>
           </View>
-      </ScrollView>
+        }
+        renderItem={({ item }) => renderPartCard(item, false)}
+        ListEmptyComponent={
+          loading ? (
+            <ActivityIndicator color={colors.orange} style={{ marginVertical: 32 }} />
+          ) : (
+            <EmptyStateCard
+              icon={<Package size={36} color={colors.muted} />}
+              title={
+                lang === 'fr' ? 'Aucune pièce trouvée' : 'No spare parts found'
+              }
+              description={
+                lang === 'fr'
+                  ? 'Essayez d’ajuster vos filtres ou publiez votre annonce de pièce.'
+                  : 'Try adjusting your filters or publish your own spare part listing.'
+              }
+              ctaLabel={lang === 'fr' ? 'Publier une pièce' : 'Post a spare part'}
+              onCtaPress={() => navigation.navigate('SparePartSell')}
+            />
+          )
+        }
+      />
 
       <SelectModal
         visible={cityModalOpen}
