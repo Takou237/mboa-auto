@@ -44,6 +44,7 @@ import {
 import { AdCarousel } from '../components/AdCarousel';
 import { BrandLogo } from '../components/BrandLogo';
 import { SafeImage } from '../components/SafeImage';
+import { ScopedSearchBar } from '../components/ScopedSearchBar';
 import { VehicleCard } from '../components/VehicleCard';
 import type { SelectOption } from '../components/SelectModal';
 import { useRetryOnAppActive } from '../hooks/useRetryOnAppActive';
@@ -144,6 +145,7 @@ export function HomeScreen() {
   const [featuredVehicles, setFeaturedVehicles] = useState<Vehicle[]>([]);
   const [recentVehicles, setRecentVehicles] = useState<Vehicle[]>([]);
   const [popularGarages, setPopularGarages] = useState<GaragePartner[]>([]);
+  const [autoSearchQuery, setAutoSearchQuery] = useState('');
   const [feedFilter, setFeedFilter] = useState<'all' | 'sale' | 'rent'>('all');
   const [feedPage, setFeedPage] = useState(1);
   const [feedHasMore, setFeedHasMore] = useState(true);
@@ -652,47 +654,29 @@ export function HomeScreen() {
         {/* Child 0: Scrolling Ad Carousel */}
         <AdCarousel />
 
-        {/* Child 1: Sticky mobile.de-style Search Bar */}
+        {/* Child 1: Sticky Scoped Search Bar (Auto only) */}
         <View style={styles.stickySearchWrap}>
-          <View style={styles.stickySearchBar}>
-            <TouchableOpacity
-              style={styles.stickySearchMain}
-              activeOpacity={0.85}
-              onPress={() =>
-                navigation.navigate('SearchTab', {
-                  initialFilters: {},
-                  focusSearch: true,
-                  focusNonce: Date.now(),
-                })
-              }
-            >
-              <View style={styles.searchIconWrap}>
-                <Search size={19} color={colors.heading} />
-                <View style={styles.searchSparkleDot}>
-                  <Sparkles size={9} color={colors.orange} />
-                </View>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.stickySearchTitle} numberOfLines={1}>
-                  {searchBarSummary.title}
-                </Text>
-                <Text style={styles.stickySearchMeta} numberOfLines={1}>
-                  {searchBarSummary.meta}
-                </Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.stickyFilterBtn}
-              onPress={() =>
-                navigation.navigate('DetailedSearch', {
-                  initialFilters: buildCurrentFilters(),
-                })
-              }
-            >
-              <SlidersHorizontal size={17} color={colors.orange} />
-            </TouchableOpacity>
-          </View>
+          <ScopedSearchBar
+            scope="auto"
+            value={autoSearchQuery}
+            onChangeText={setAutoSearchQuery}
+            showSubmitButton
+            onSubmit={() => {
+              const q = autoSearchQuery.trim();
+              navigation.navigate('SearchResults', {
+                filters: {
+                  ...buildCurrentFilters(),
+                  ...(q ? { q } : {}),
+                },
+                title: q || undefined,
+              });
+            }}
+            onFilterPress={() =>
+              navigation.navigate('DetailedSearch', {
+                initialFilters: buildCurrentFilters(),
+              })
+            }
+          />
         </View>
 
         {/* Child 2: Feed Content */}

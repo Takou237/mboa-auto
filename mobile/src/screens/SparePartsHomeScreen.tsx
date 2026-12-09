@@ -21,6 +21,7 @@ import {
   Wrench,
 } from 'lucide-react-native';
 import { SafeImage } from '../components/SafeImage';
+import { ScopedSearchBar } from '../components/ScopedSearchBar';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
@@ -214,26 +215,14 @@ export function SparePartsHomeScreen() {
         }
       >
         <View style={styles.headerBlock}>
-          {/* Quick Search Bar */}
-          <View style={styles.searchRow}>
-            <View style={styles.searchInputWrap}>
-              <Search size={16} color={colors.muted} />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder={lang === 'fr' ? 'Pièce, référence OEM, modèle...' : 'Part, OEM ref, model...'}
-                placeholderTextColor={colors.muted}
-                style={styles.searchInput}
-                returnKeyType="search"
-                onSubmitEditing={() => openSearchResults()}
-              />
-            </View>
-            <TouchableOpacity style={styles.searchBtn} onPress={() => openSearchResults()}>
-              <Text style={styles.searchBtnText}>
-                {lang === 'fr' ? 'Chercher' : 'Search'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+          {/* Quick Scoped Search Bar (Parts only) */}
+          <ScopedSearchBar
+            scope="parts"
+            value={query}
+            onChangeText={setQuery}
+            onSubmit={() => openSearchResults()}
+            showSubmitButton
+          />
 
           {/* Vehicle Categories */}
             {!!meta?.vehicle_categories?.length && (

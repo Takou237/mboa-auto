@@ -14,6 +14,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MapPin, Package, Search, ShieldCheck, Tag } from 'lucide-react-native';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { SafeImage } from '../components/SafeImage';
+import { ScopedSearchBar } from '../components/ScopedSearchBar';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
@@ -137,17 +138,11 @@ export function SparePartsSearchResultsScreen({ navigation, route }: Props) {
       />
 
       <View style={styles.filterBox}>
-        <View style={styles.searchWrap}>
-          <Search size={16} color={colors.muted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={lang === 'fr' ? 'Nom de pièce, référence OEM...' : 'Part name, OEM ref...'}
-            placeholderTextColor={colors.muted}
-            style={styles.searchInput}
-            returnKeyType="search"
-          />
-        </View>
+        <ScopedSearchBar
+          scope="parts"
+          value={query}
+          onChangeText={setQuery}
+        />
 
         {!!meta?.vehicle_categories?.length && (
           <ScrollView

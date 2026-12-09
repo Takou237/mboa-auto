@@ -27,6 +27,7 @@ import { GarageQuoteModal } from '../components/GarageQuoteModal';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { FormModal } from '../components/FormModal';
 import { SafeImage } from '../components/SafeImage';
+import { ScopedSearchBar } from '../components/ScopedSearchBar';
 import { resolveMediaUrl } from '../lib/config';
 import { formatDate } from '../lib/format';
 import {
@@ -242,17 +243,11 @@ export function GaragesScreen({ navigation }: Props) {
       {tab === 'garages' ? (
         <>
           <View style={styles.filterBox}>
-            <View style={styles.searchWrap}>
-              <Search size={16} color={colors.muted} />
-              <TextInput
-                value={searchQ}
-                onChangeText={setSearchQ}
-                placeholder="Rechercher un garage ou quartier..."
-                placeholderTextColor={colors.muted}
-                style={styles.searchInput}
-                returnKeyType="search"
-              />
-            </View>
+            <ScopedSearchBar
+              scope="garages"
+              value={searchQ}
+              onChangeText={setSearchQ}
+            />
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
