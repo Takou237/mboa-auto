@@ -30,17 +30,18 @@ import {
   ChevronDown,
   Mail,
   Search,
-  // ShieldCheck, // Used by Featured Categories (commented out for now)
   SlidersHorizontal,
   Sparkles,
   // Tag, // Used by Featured Categories (commented out for now)
   Truck,
   User as UserIcon,
+  Wrench,
   X,
   // Zap, // Used by Featured Categories (commented out for now)
 } from 'lucide-react-native';
 import { AdCarousel } from '../components/AdCarousel';
 import { SafeImage } from '../components/SafeImage';
+import { ScopedSearchBar } from '../components/ScopedSearchBar';
 import { VehicleCard } from '../components/VehicleCard';
 import type { SelectOption } from '../components/SelectModal';
 import { useRetryOnAppActive } from '../hooks/useRetryOnAppActive';
@@ -139,6 +140,7 @@ export function HomeScreen() {
 
   const [featuredVehicles, setFeaturedVehicles] = useState<Vehicle[]>([]);
   const [recentVehicles, setRecentVehicles] = useState<Vehicle[]>([]);
+  const [autoSearchQuery, setAutoSearchQuery] = useState('');
   const [feedFilter, setFeedFilter] = useState<'all' | 'sale' | 'rent'>('all');
   const [feedPage, setFeedPage] = useState(1);
   const [feedHasMore, setFeedHasMore] = useState(true);
@@ -645,47 +647,36 @@ export function HomeScreen() {
         {/* Child 0: Scrolling Ad Carousel */}
         <AdCarousel />
 
-        {/* Child 1: Sticky mobile.de-style Search Bar */}
+        {/* Child 1: Sticky Scoped Search Bar (Auto only) */}
         <View style={styles.stickySearchWrap}>
-          <View style={styles.stickySearchBar}>
-            <TouchableOpacity
-              style={styles.stickySearchMain}
-              activeOpacity={0.85}
-              onPress={() =>
-                navigation.navigate('SearchTab', {
-                  initialFilters: {},
-                  focusSearch: true,
-                  focusNonce: Date.now(),
-                })
-              }
-            >
-              <View style={styles.searchIconWrap}>
-                <Search size={19} color={colors.heading} />
-                <View style={styles.searchSparkleDot}>
-                  <Sparkles size={9} color={colors.orange} />
-                </View>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.stickySearchTitle} numberOfLines={1}>
-                  {searchBarSummary.title}
-                </Text>
-                <Text style={styles.stickySearchMeta} numberOfLines={1}>
-                  {searchBarSummary.meta}
-                </Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.stickyFilterBtn}
-              onPress={() =>
-                navigation.navigate('DetailedSearch', {
-                  initialFilters: buildCurrentFilters(),
-                })
-              }
-            >
-              <SlidersHorizontal size={17} color={colors.orange} />
-            </TouchableOpacity>
-          </View>
+          <ScopedSearchBar
+            scope="auto"
+            value={autoSearchQuery}
+            onChangeText={setAutoSearchQuery}
+            showSubmitButton
+            onSubmit={() => {
+              const q = autoSearchQuery.trim();
+              navigation.navigate('SearchResults', {
+                filters: {
+                  ...buildCurrentFilters(),
+                  ...(q ? { q } : {}),
+                },
+                title: q || undefined,
+              });
+            }}
+            onFilterPress={() =>
+              navigation.navigate('DetailedSearch', {
+                initialFilters: buildCurrentFilters(),
+              })
+            }
+            onMoreDetailsPress={() =>
+              navigation.navigate('DetailedSearch', {
+                initialFilters: buildCurrentFilters(),
+                focusSearch: true,
+                focusNonce: Date.now(),
+              })
+            }
+          />
         </View>
 
         {/* Child 2: Feed Content */}
@@ -910,6 +901,41 @@ export function HomeScreen() {
                 );
               })}
             </ScrollView>
+          </View>
+
+          {/* Bloc Pro : Vous avez un garage ? */}
+          <View style={styles.garageProCard}>
+            <View style={styles.garageProHeader}>
+              <View style={styles.garageProIconBox}>
+                <Wrench size={20} color={colors.orange} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.garageProTitle}>
+                  {lang === 'fr'
+                    ? 'Vous avez un garage ? Faites-vous enregistrer'
+                    : 'Own a garage? Register with us'}
+                </Text>
+                <Text style={styles.garageProSub}>
+                  {lang === 'fr'
+                    ? 'Recevez des demandes de devis et de rendez-vous partout au Cameroun.'
+                    : 'Receive quote and appointment requests across Cameroon.'}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.garageProSteps}>
+              <Text style={styles.garageProStepText}>1. Création de compte</Text>
+              <Text style={styles.garageProStepText}>2. Enregistrer son garage</Text>
+              <Text style={styles.garageProStepText}>3. Création de devis</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.garageProBtn}
+              onPress={() => navigation.navigate(user ? 'MyGarages' : 'Login')}
+            >
+              <Text style={styles.garageProBtnText}>
+                {lang === 'fr' ? 'Enregistrer mon garage' : 'Register my garage'}
+              </Text>
+              <ArrowRight size={15} color={colors.white} />
+            </TouchableOpacity>
           </View>
 
           {/* Infinite Feed: Auto (Sale / Rent) */}
@@ -1982,5 +2008,137 @@ const createStyles = (colors: ThemePalette) => ({
     fontSize: 12,
     color: colors.muted,
     marginTop: 2,
+  },
+  sectionLinkBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 4,
+  },
+  sectionLinkText: {
+    color: colors.orange,
+    fontSize: 13,
+    fontWeight: '700' as const,
+  },
+  brandChipCard: {
+    width: 92,
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    alignItems: 'center' as const,
+    gap: 8,
+  },
+  brandChipName: {
+    color: colors.heading,
+    fontSize: 12,
+    fontWeight: '700' as const,
+    textAlign: 'center' as const,
+  },
+  homeGarageCard: {
+    width: 210,
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden' as const,
+  },
+  homeGarageImg: {
+    width: '100%' as const,
+    height: 108,
+    backgroundColor: colors.inputBg,
+  },
+  homeGarageImgFallback: {
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  homeGarageBody: {
+    padding: 10,
+    gap: 4,
+  },
+  homeGarageTitleRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    gap: 6,
+  },
+  homeGarageTitle: {
+    flex: 1,
+    color: colors.heading,
+    fontSize: 13,
+    fontWeight: '800' as const,
+  },
+  homeGarageLocRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 4,
+  },
+  homeGarageLoc: {
+    color: colors.muted,
+    fontSize: 11,
+  },
+  garageProCard: {
+    marginHorizontal: 16,
+    marginTop: 4,
+    marginBottom: 8,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.orange,
+    padding: 16,
+    gap: 12,
+  },
+  garageProHeader: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 12,
+  },
+  garageProIconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: colors.orangeSoft,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  garageProTitle: {
+    color: colors.heading,
+    fontSize: 15,
+    fontWeight: '800' as const,
+  },
+  garageProSub: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    marginTop: 2,
+    lineHeight: 17,
+  },
+  garageProSteps: {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    gap: 8,
+  },
+  garageProStepText: {
+    backgroundColor: colors.inputBg,
+    color: colors.textSecondary,
+    fontSize: 11,
+    fontWeight: '700' as const,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  garageProBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 6,
+    backgroundColor: colors.orange,
+    borderRadius: 10,
+    height: 42,
+  },
+  garageProBtnText: {
+    color: colors.white,
+    fontSize: 13,
+    fontWeight: '800' as const,
   },
 });

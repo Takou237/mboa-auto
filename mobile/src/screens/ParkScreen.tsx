@@ -45,6 +45,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
 import { useTheme } from '../providers/ThemeProvider';
+import { syncParkVehicleReminders } from '../services/pushService';
 import { userSpaceService } from '../services/userSpaceService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
@@ -87,7 +88,9 @@ export function ParkScreen() {
     setLoading(true);
     try {
       const res = await userSpaceService.getParkVehicles();
-      setVehicles(res.vehicles ?? []);
+      const list = res.vehicles ?? [];
+      setVehicles(list);
+      syncParkVehicleReminders(list);
     } catch {
       // ignore
     } finally {

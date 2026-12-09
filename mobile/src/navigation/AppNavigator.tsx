@@ -2,12 +2,14 @@ import React, { useMemo } from 'react';
 import { DefaultTheme, type LinkingOptions, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Car, Home, PlusCircle, Search, Wrench } from 'lucide-react-native';
+import { Car, Cog, Home, PlusCircle, Wrench } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { AccountScreen } from '../screens/AccountScreen';
 import { AdviceScreen } from '../screens/AdviceScreen';
+import { BrandOffersScreen } from '../screens/BrandOffersScreen';
+import { BrandsScreen } from '../screens/BrandsScreen';
 import { DetailedSearchScreen } from '../screens/DetailedSearchScreen';
 import { ExpensesScreen } from '../screens/ExpensesScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
@@ -18,6 +20,7 @@ import { GaragesScreen } from '../screens/GaragesScreen';
 import { InquiriesScreen } from '../screens/InquiriesScreen';
 import { InvoicesScreen } from '../screens/InvoicesScreen';
 import { LoginScreen } from '../screens/LoginScreen';
+import { MyGaragesScreen } from '../screens/MyGaragesScreen';
 import { MyVehiclesScreen } from '../screens/MyVehiclesScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { ParkScreen } from '../screens/ParkScreen';
@@ -32,6 +35,7 @@ import { ServicesScreen } from '../screens/ServicesScreen';
 import { SparePartDetailScreen } from '../screens/SparePartDetailScreen';
 import { SparePartSellScreen } from '../screens/SparePartSellScreen';
 import { SparePartsHomeScreen } from '../screens/SparePartsHomeScreen';
+import { SparePartsSearchResultsScreen } from '../screens/SparePartsSearchResultsScreen';
 import { VehicleDetailScreen } from '../screens/VehicleDetailScreen';
 import { WorksScreen } from '../screens/WorksScreen';
 import type { MainTabParamList, RootStackParamList } from './types';
@@ -80,15 +84,15 @@ function MainTabs() {
         component={SparePartsHomeScreen}
         options={{
           tabBarLabel: t.tabs.parts,
-          tabBarIcon: ({ color, size }) => <Wrench size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Cog size={size} color={color} />,
         }}
       />
       <Tab.Screen
-        name="SearchTab"
-        component={DetailedSearchScreen}
+        name="GaragesTab"
+        component={GaragesScreen}
         options={{
-          tabBarLabel: t.tabs.search,
-          tabBarIcon: ({ color, size }) => <Search size={size} color={color} />,
+          tabBarLabel: t.tabs.garages,
+          tabBarIcon: ({ color, size }) => <Wrench size={size} color={color} />,
         }}
       />
       <Tab.Screen
@@ -163,12 +167,16 @@ export function AppNavigator() {
         <Stack.Screen name="MyVehicles" component={MyVehiclesScreen} />
         <Stack.Screen name="Inquiries" component={InquiriesScreen} />
         <Stack.Screen name="Garages" component={GaragesScreen} />
+        <Stack.Screen name="MyGarages" component={MyGaragesScreen} />
         <Stack.Screen name="GarageDetail" component={GarageDetailScreen} />
+        <Stack.Screen name="Brands" component={BrandsScreen} />
+        <Stack.Screen name="BrandOffers" component={BrandOffersScreen} />
         <Stack.Screen name="SellerProfile" component={SellerProfileScreen} />
         <Stack.Screen name="SellVehicle" component={SellVehicleScreen} />
         <Stack.Screen name="DirectSale" component={DirectSaleScreen} />
         <Stack.Screen name="Services" component={ServicesScreen} />
         <Stack.Screen name="SparePartsHome" component={SparePartsHomeScreen} />
+        <Stack.Screen name="SparePartsSearchResults" component={SparePartsSearchResultsScreen} />
         <Stack.Screen name="SparePartDetail" component={SparePartDetailScreen} />
         <Stack.Screen name="SparePartSell" component={SparePartSellScreen} />
       </Stack.Navigator>

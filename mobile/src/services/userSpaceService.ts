@@ -202,10 +202,45 @@ export const userSpaceService = {
     httpRequest<{ articles: AdviceArticle[] }>(`/advice${buildOptionalQuery({ category, q })}`),
 
   // Garages & Rendez-vous
-  getGarages: (filters?: { city?: string; q?: string; specialty?: string }) =>
+  getGarages: (filters?: {
+    city?: string;
+    q?: string;
+    specialty?: string;
+    vehicle_type?: string;
+  }) =>
     httpRequest<{ garages: GaragePartner[] }>(`/garages${buildOptionalQuery(filters)}`),
   getGarageDetail: (garageId: number) =>
     httpRequest<GarageDetailResponse>(`/garages/${garageId}`),
+  getMyGarages: () =>
+    httpRequest<{ garages: GaragePartner[] }>('/my-garages'),
+  createGarage: (payload: FormData) =>
+    httpRequest<{ garage: GaragePartner }>('/garages', {
+      method: 'POST',
+      body: payload,
+    }),
+  updateGarage: (id: number, payload: FormData) =>
+    httpRequest<{ garage: GaragePartner }>(`/garages/${id}`, {
+      method: 'POST',
+      body: payload,
+    }),
+  deleteGarage: (id: number) =>
+    httpRequest<{ message: string }>(`/garages/${id}`, {
+      method: 'DELETE',
+    }),
+  requestGarageQuote: (
+    garageId: number,
+    payload: {
+      park_vehicle_id?: number | null;
+      standalone_vehicle_label?: string | null;
+      work_category: string;
+      title: string;
+      description?: string | null;
+    },
+  ) =>
+    httpRequest<{ quote: Quote }>(`/garages/${garageId}/quote-request`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   getSellerProfile: (userId: number) =>
     httpRequest<SellerProfileResponse>(`/sellers/${userId}`),
   getAppointments: () =>
@@ -273,5 +308,27 @@ export const userSpaceService = {
     }>('/assistant/chat', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+
+  registerDeviceToken: (payload: {
+    token: string;
+    platform: 'android' | 'ios' | 'web';
+    engagement_enabled?: boolean;
+  }) =>
+    httpRequest('/device-tokens', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updatePushPreferences: (engagement_enabled: boolean) =>
+    httpRequest<{ engagement_enabled: boolean }>('/device-tokens/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify({ engagement_enabled }),
+    }),
+
+  deleteDeviceToken: (token: string) =>
+    httpRequest('/device-tokens', {
+      method: 'DELETE',
+      body: JSON.stringify({ token }),
     }),
 };

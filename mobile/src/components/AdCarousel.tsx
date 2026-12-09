@@ -87,15 +87,27 @@ const DEFAULT_ADS: AdSlide[] = [
 
 interface AdCarouselProps {
   slides?: AdSlide[];
+  context?: 'auto' | 'parts' | 'garages';
   horizontalPadding?: number;
   outerPadding?: number;
 }
 
 export function AdCarousel({
-  slides = DEFAULT_ADS,
+  slides,
+  context = 'auto',
   horizontalPadding = 16,
   outerPadding = 0,
 }: AdCarouselProps) {
+  const orderedSlides = useMemo(() => {
+    if (slides) return slides;
+    if (context === 'parts') {
+      return [DEFAULT_ADS[3], DEFAULT_ADS[0], DEFAULT_ADS[2], DEFAULT_ADS[1]];
+    }
+    if (context === 'garages') {
+      return [DEFAULT_ADS[2], DEFAULT_ADS[3], DEFAULT_ADS[0], DEFAULT_ADS[1]];
+    }
+    return DEFAULT_ADS;
+  }, [slides, context]);
   const { lang } = useLanguage();
   const styles = useThemedStyles(createStyles);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -109,17 +121,17 @@ export function AdCarousel({
   );
 
   const loopedSlides = useMemo(
-    () => (slides.length > 1 ? [...slides, slides[0]] : slides),
-    [slides],
+    () => (orderedSlides.length > 1 ? [...orderedSlides, orderedSlides[0]] : orderedSlides),
+    [orderedSlides],
   );
 
   useEffect(() => {
-    if (slides.length <= 1) return;
+    if (orderedSlides.length <= 1) return;
     const timer = setInterval(() => {
       const next = indexRef.current + 1;
       indexRef.current = next;
       scrollRef.current?.scrollTo({ x: next * cardWidth, animated: true });
-      if (next >= slides.length) {
+      if (next >= orderedSlides.length) {
         if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
         resetTimerRef.current = setTimeout(() => {
           indexRef.current = 0;
@@ -131,15 +143,15 @@ export function AdCarousel({
       clearInterval(timer);
       if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
     };
-  }, [slides.length, cardWidth]);
+  }, [orderedSlides.length, cardWidth]);
 
   const handleMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const x = e.nativeEvent.contentOffset.x;
     const idx = Math.round(x / cardWidth);
-    if (slides.length > 1 && idx >= slides.length) {
+    if (orderedSlides.length > 1 && idx >= orderedSlides.length) {
       indexRef.current = 0;
       scrollRef.current?.scrollTo({ x: 0, animated: false });
-    } else if (idx >= 0 && idx < slides.length) {
+    } else if (idx >= 0 && idx < orderedSlides.length) {
       indexRef.current = idx;
     }
   };

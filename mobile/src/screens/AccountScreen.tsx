@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Share,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -43,6 +44,13 @@ import { useMeta } from '../providers/MetaProvider';
 import { useNotifications } from '../providers/NotificationsProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { authService } from '../services/authService';
+import {
+  displayLocalNotification,
+  getEngagementPushEnabled,
+  registerFcmToken,
+  requestPushPermission,
+  setEngagementPushEnabled,
+} from '../services/pushService';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { ThemeMode, User } from '../types';
@@ -78,6 +86,11 @@ export function AccountScreen() {
     setAccountType(user.account_type || 'particulier');
     setCompanyName(user.company_name || '');
   }, [user]);
+
+  const [engagementPush, setEngagementPush] = useState(true);
+  useEffect(() => {
+    getEngagementPushEnabled().then(setEngagementPush);
+  }, []);
 
   const openEditProfile = () => {
     if (user) {
@@ -308,10 +321,63 @@ export function AccountScreen() {
                 badge={unreadCount > 0 ? String(unreadCount) : undefined}
                 onPress={() => navigation.navigate('Notifications')}
               />
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingHorizontal: 14,
+                  paddingVertical: 10,
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.border,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                  <Bell size={17} color={colors.orange} />
+                  <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600', flex: 1 }}>
+                    {lang === 'fr' ? 'Offres & nouveautés (48h)' : 'Offers & news (48h)'}
+                  </Text>
+                </View>
+                <Switch
+                  value={engagementPush}
+                  onValueChange={(val) => {
+                    setEngagementPush(val);
+                    setEngagementPushEnabled(val);
+                  }}
+                  trackColor={{ false: colors.border, true: colors.orangeSoft }}
+                  thumbColor={engagementPush ? colors.orange : colors.muted}
+                />
+              </View>
+              <MenuRow
+                icon={Bell}
+                label={lang === 'fr' ? 'Tester les notifications push' : 'Test push notifications'}
+                onPress={async () => {
+                  const granted = await requestPushPermission();
+                  const fcmRes = await registerFcmToken();
+                  await displayLocalNotification(
+                    'Test MboaAuto',
+                    granted
+                      ? 'Les notifications système fonctionnent !'
+                      : 'Permission notifications refusée sur cet appareil.',
+                  );
+                  appAlert(
+                    lang === 'fr' ? 'Diagnostic Push' : 'Push Diagnostics',
+                    [
+                      `Permission OS : ${granted ? 'Accordée' : 'Refusée'}`,
+                      `Enregistrement FCM : ${fcmRes.ok ? 'OK (token enregistré)' : `Échec (${fcmRes.reason || 'inconnu'})`}`,
+                    ].join('\n'),
+                  );
+                }}
+              />
               <MenuRow
                 icon={Wrench}
                 label="Garages & Rendez-vous"
                 onPress={() => navigation.navigate('Garages')}
+              />
+              <MenuRow
+                icon={Wrench}
+                label={lang === 'fr' ? 'Mes garages' : 'My garages'}
+                onPress={() => navigation.navigate('MyGarages')}
               />
               <MenuRow
                 icon={ClipboardCheck}

@@ -1,4 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  ensureNotificationChannels,
+  registerFcmToken,
+  requestPushPermission,
+  subscribeForegroundPush,
+  syncEngagementReminder,
+  syncParkVehicleReminders,
+} from '../services/pushService';
 import { userSpaceService } from '../services/userSpaceService';
 import { useAuth } from './AuthProvider';
 
@@ -41,6 +49,28 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   useEffect(() => {
     refreshNotifications();
   }, [refreshNotifications]);
+
+  useEffect(() => {
+    ensureNotificationChannels();
+    requestPushPermission().then((granted) => {
+      if (granted) {
+        syncEngagementReminder();
+      }
+    });
+    const unsub = subscribeForegroundPush(() => {
+      refreshNotifications();
+    });
+    return unsub;
+  }, [refreshNotifications]);
+
+  useEffect(() => {
+    if (!token) return;
+    registerFcmToken();
+    userSpaceService
+      .getParkVehicles()
+      .then((res) => syncParkVehicleReminders(res.vehicles ?? []))
+      .catch(() => {});
+  }, [token]);
 
   const value = useMemo(
     () => ({

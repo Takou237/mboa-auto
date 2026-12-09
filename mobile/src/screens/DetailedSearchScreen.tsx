@@ -24,6 +24,7 @@ import {
   ChevronDown,
   ChevronUp,
   CircleDollarSign,
+  Cog,
   MapPin,
   Motorbike,
   RefreshCw,
@@ -45,6 +46,10 @@ import { SafeImage } from '../components/SafeImage';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
 import {
+  GARAGE_VEHICLE_TYPES,
+  WORK_CATEGORIES,
+} from '../lib/userSpace';
+import {
   CAMPER_BODY_TYPES,
   HEAVY_MACHINERY_BODY_TYPES,
   MOTO_BODY_TYPES,
@@ -58,11 +63,19 @@ import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { sparePartService } from '../services/sparePartService';
+import { userSpaceService } from '../services/userSpaceService';
 import { vehicleService } from '../services/vehicleService';
 import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { SparePart, Vehicle, VehicleSearchFilters } from '../types';
+import type {
+  GaragePartner,
+  SparePart,
+  SparePartMeta,
+  SparePartSearchFilters,
+  Vehicle,
+  VehicleSearchFilters,
+} from '../types';
 
 if (
   Platform.OS === 'android' &&
@@ -71,9 +84,7 @@ if (
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-type DetailedRoute =
-  | RouteProp<RootStackParamList, 'DetailedSearch'>
-  | RouteProp<MainTabParamList, 'SearchTab'>;
+type DetailedRoute = RouteProp<RootStackParamList, 'DetailedSearch'>;
 
 type SectionKey =
   | 'makeModel'
@@ -179,10 +190,19 @@ export function DetailedSearchScreen() {
   const isStackScreen = route.name === 'DetailedSearch' && navigation.canGoBack();
 
   const searchInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [searchScope, setSearchScope] = useState<'auto' | 'parts' | 'garages'>('auto');
   const [filters, setFilters] = useState<VehicleSearchFilters>(initialFilters ?? {});
+  const [partMeta, setPartMeta] = useState<SparePartMeta | null>(null);
+  const [partFilters, setPartFilters] = useState<SparePartSearchFilters>({});
+  const [partsCount, setPartsCount] = useState<number | null>(null);
+  const [garageCity, setGarageCity] = useState('');
+  const [garageVehicleType, setGarageVehicleType] = useState('');
+  const [garageSpecialty, setGarageSpecialty] = useState('');
+  const [scopedGarages, setScopedGarages] = useState<GaragePartner[]>([]);
   const [searchFocused, setSearchFocused] = useState(Boolean(focusSearch));
   const [previewVehicles, setPreviewVehicles] = useState<Vehicle[]>([]);
   const [previewParts, setPreviewParts] = useState<SparePart[]>([]);
+  const [previewGarages, setPreviewGarages] = useState<GaragePartner[]>([]);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewRetryTick, setPreviewRetryTick] = useState(0);
@@ -203,6 +223,43 @@ export function DetailedSearchScreen() {
       refreshMeta();
     }
   }, [meta, refreshMeta]);
+
+  useEffect(() => {
+    if (searchScope !== 'parts') return;
+    if (!partMeta) {
+      sparePartService.getMeta().then(setPartMeta).catch(() => {});
+    }
+    const timer = setTimeout(() => {
+      sparePartService
+        .search(
+          {
+            ...partFilters,
+            ...(filters.q?.trim() ? { q: filters.q.trim() } : {}),
+          },
+          1,
+          1,
+        )
+        .then((res) => setPartsCount(res.total ?? 0))
+        .catch(() => setPartsCount(null));
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [searchScope, partMeta, partFilters, filters.q]);
+
+  useEffect(() => {
+    if (searchScope !== 'garages') return;
+    const timer = setTimeout(() => {
+      userSpaceService
+        .getGarages({
+          city: garageCity || undefined,
+          vehicle_type: garageVehicleType || undefined,
+          specialty: garageSpecialty || undefined,
+          q: filters.q?.trim() || undefined,
+        })
+        .then((res) => setScopedGarages(res.garages ?? []))
+        .catch(() => setScopedGarages([]));
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [searchScope, garageCity, garageVehicleType, garageSpecialty, filters.q]);
 
   useEffect(() => {
     if (initialFilters) {
@@ -228,6 +285,7 @@ export function DetailedSearchScreen() {
     } else if (!query) {
       setPreviewVehicles([]);
       setPreviewParts([]);
+      setPreviewGarages([]);
       setPreviewError(null);
       setPreviewLoading(false);
     }
@@ -241,14 +299,20 @@ export function DetailedSearchScreen() {
               .search({ q: query, city: filters.city }, 1, 4)
               .catch(() => ({ data: [] as SparePart[] }))
           : Promise.resolve({ data: [] as SparePart[] }),
+        searchingText
+          ? userSpaceService
+              .getGarages({ q: query, city: filters.city })
+              .catch(() => ({ garages: [] as GaragePartner[] }))
+          : Promise.resolve({ garages: [] as GaragePartner[] }),
       ])
-        .then(([res, partsRes]) => {
+        .then(([res, partsRes, garagesRes]) => {
           if (cancelled) return;
           setLiveCount(res.total);
           setPreviewError(null);
           if (searchingText) {
             setPreviewVehicles(res.data ?? []);
             setPreviewParts(partsRes.data ?? []);
+            setPreviewGarages((garagesRes.garages ?? []).slice(0, 4));
           }
         })
         .catch((err) => {
@@ -257,6 +321,7 @@ export function DetailedSearchScreen() {
           if (searchingText) {
             setPreviewVehicles([]);
             setPreviewParts([]);
+            setPreviewGarages([]);
             setPreviewError(
               err instanceof Error ? err.message : t.common.error,
             );
@@ -765,7 +830,60 @@ export function DetailedSearchScreen() {
         })}
       </View>
 
-      {/* Listing Type Strip (All / Sale / Rent) */}
+      {/* Scope Selector: Auto / Pièces / Garages */}
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: 8,
+          paddingHorizontal: 16,
+          paddingVertical: 8,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+          backgroundColor: colors.surface,
+        }}
+      >
+        {(
+          [
+            { key: 'auto', label: 'Auto', Icon: Car },
+            { key: 'parts', label: lang === 'fr' ? 'Pièces' : 'Parts', Icon: Cog },
+            { key: 'garages', label: 'Garages', Icon: Wrench },
+          ] as const
+        ).map(({ key, label, Icon }) => {
+          const active = searchScope === key;
+          return (
+            <TouchableOpacity
+              key={key}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                paddingVertical: 8,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: active ? colors.orange : colors.border,
+                backgroundColor: active ? colors.orangeSoft : colors.card,
+              }}
+              onPress={() => setSearchScope(key)}
+            >
+              <Icon size={14} color={active ? colors.orange : colors.muted} />
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '800',
+                  color: active ? colors.orange : colors.textSecondary,
+                }}
+              >
+                {label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {/* Listing Type Strip (All / Sale / Rent — Auto only) */}
+      {searchScope === 'auto' && (
       <View
         style={{
           flexDirection: 'row',
@@ -812,6 +930,7 @@ export function DetailedSearchScreen() {
           );
         })}
       </View>
+      )}
 
       {/* Accordion Sections List (plus live search panel when search bar is focused) */}
       <ScrollView
@@ -928,7 +1047,7 @@ export function DetailedSearchScreen() {
                       <Text style={styles.previewRetryText}>{t.common.retry}</Text>
                     </TouchableOpacity>
                   </View>
-                ) : previewVehicles.length > 0 || previewParts.length > 0 ? (
+                ) : previewVehicles.length > 0 || previewParts.length > 0 || previewGarages.length > 0 ? (
                   <View style={styles.previewList}>
                     {previewVehicles.length > 0 && (
                       <Text style={styles.searchSubLabel}>
@@ -993,6 +1112,40 @@ export function DetailedSearchScreen() {
                         </View>
                       </TouchableOpacity>
                     ))}
+                    {previewGarages.length > 0 && (
+                      <Text style={[styles.searchSubLabel, { marginTop: 6 }]}>
+                        {lang === 'fr' ? 'Garages partenaires' : 'Partner garages'}
+                      </Text>
+                    )}
+                    {previewGarages.map((g) => (
+                      <TouchableOpacity
+                        key={`pg-${g.id}`}
+                        style={styles.previewRow}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          closeSearchPanel();
+                          navigation.navigate('GarageDetail', {
+                            garageId: g.id,
+                            initialGarage: g,
+                          });
+                        }}
+                      >
+                        <SafeImage
+                          uri={resolveMediaUrl(g.photo_path || g.garage_photo_path)}
+                          style={styles.previewThumb}
+                          resizeMode="cover"
+                        />
+                        <View style={styles.previewInfoCol}>
+                          <Text style={styles.previewTitle} numberOfLines={1}>
+                            {g.company_name || g.name}
+                          </Text>
+                          <Text style={styles.previewMeta} numberOfLines={1}>
+                            {g.city}
+                            {g.address || g.garage_address ? ` • ${g.address || g.garage_address}` : ''}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    ))}
                   </View>
                 ) : (
                   <View style={styles.previewErrorBox}>
@@ -1029,6 +1182,229 @@ export function DetailedSearchScreen() {
             )}
           </View>
         )}
+        {searchScope === 'parts' ? (
+          <View style={{ gap: 12 }}>
+            <View style={styles.accCard}>
+              <View style={styles.accBody}>
+                <Text style={styles.rangeLabel}>
+                  {lang === 'fr' ? 'Catégorie de véhicule' : 'Vehicle category'}
+                </Text>
+                <View style={styles.pillWrap}>
+                  <TouchableOpacity
+                    style={[styles.filterPill, !partFilters.vehicle_category && styles.filterPillActive]}
+                    onPress={() => setPartFilters((p) => ({ ...p, vehicle_category: undefined }))}
+                  >
+                    <Text style={[styles.filterPillText, !partFilters.vehicle_category && styles.filterPillTextActive]}>
+                      {lang === 'fr' ? 'Tous' : 'All'}
+                    </Text>
+                  </TouchableOpacity>
+                  {(partMeta?.vehicle_categories ?? []).map((vc) => {
+                    const active = partFilters.vehicle_category === vc.value;
+                    return (
+                      <TouchableOpacity
+                        key={vc.value}
+                        style={[styles.filterPill, active && styles.filterPillActive]}
+                        onPress={() =>
+                          setPartFilters((p) => ({
+                            ...p,
+                            vehicle_category: active ? undefined : vc.value,
+                          }))
+                        }
+                      >
+                        <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
+                          {lang === 'fr' ? vc.label_fr : vc.label_en}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <Text style={[styles.rangeLabel, { marginTop: 8 }]}>
+                  {lang === 'fr' ? 'Type de pièce' : 'Part type'}
+                </Text>
+                <View style={styles.pillWrap}>
+                  {(partMeta?.part_types ?? []).map((pt) => {
+                    const active = partFilters.part_type === pt.value;
+                    return (
+                      <TouchableOpacity
+                        key={pt.value}
+                        style={[styles.filterPill, active && styles.filterPillActive]}
+                        onPress={() =>
+                          setPartFilters((p) => ({
+                            ...p,
+                            part_type: active ? undefined : pt.value,
+                          }))
+                        }
+                      >
+                        <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
+                          {lang === 'fr' ? pt.label_fr : pt.label_en}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <Text style={[styles.rangeLabel, { marginTop: 8 }]}>
+                  {lang === 'fr' ? 'État' : 'Condition'}
+                </Text>
+                <View style={styles.pillWrap}>
+                  {(
+                    [
+                      { value: 'neuf', label: lang === 'fr' ? 'Neuf' : 'New' },
+                      { value: 'occasion', label: lang === 'fr' ? 'Occasion' : 'Used' },
+                      { value: 'reconditionne', label: lang === 'fr' ? 'Reconditionné' : 'Refurbished' },
+                    ] as const
+                  ).map((c) => {
+                    const active = partFilters.condition === c.value;
+                    return (
+                      <TouchableOpacity
+                        key={c.value}
+                        style={[styles.filterPill, active && styles.filterPillActive]}
+                        onPress={() =>
+                          setPartFilters((p) => ({
+                            ...p,
+                            condition: active ? undefined : c.value,
+                          }))
+                        }
+                      >
+                        <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
+                          {c.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <Text style={[styles.rangeLabel, { marginTop: 8 }]}>
+                  {lang === 'fr' ? 'Ville' : 'City'}
+                </Text>
+                <View style={styles.pillWrap}>
+                  {POPULAR_CITIES.map((c) => {
+                    const active = partFilters.city === c;
+                    return (
+                      <TouchableOpacity
+                        key={c}
+                        style={[styles.filterPill, active && styles.filterPillActive]}
+                        onPress={() =>
+                          setPartFilters((p) => ({
+                            ...p,
+                            city: active ? undefined : c,
+                          }))
+                        }
+                      >
+                        <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
+                          {c}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            </View>
+          </View>
+        ) : searchScope === 'garages' ? (
+          <View style={{ gap: 12 }}>
+            <View style={styles.accCard}>
+              <View style={styles.accBody}>
+                <Text style={styles.rangeLabel}>{lang === 'fr' ? 'Ville' : 'City'}</Text>
+                <View style={styles.pillWrap}>
+                  <TouchableOpacity
+                    style={[styles.filterPill, !garageCity && styles.filterPillActive]}
+                    onPress={() => setGarageCity('')}
+                  >
+                    <Text style={[styles.filterPillText, !garageCity && styles.filterPillTextActive]}>
+                      {lang === 'fr' ? 'Toutes' : 'All'}
+                    </Text>
+                  </TouchableOpacity>
+                  {POPULAR_CITIES.map((c) => {
+                    const active = garageCity === c;
+                    return (
+                      <TouchableOpacity
+                        key={c}
+                        style={[styles.filterPill, active && styles.filterPillActive]}
+                        onPress={() => setGarageCity(active ? '' : c)}
+                      >
+                        <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
+                          {c}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <Text style={[styles.rangeLabel, { marginTop: 8 }]}>
+                  {lang === 'fr' ? 'Type de véhicule' : 'Vehicle type'}
+                </Text>
+                <View style={styles.pillWrap}>
+                  {GARAGE_VEHICLE_TYPES.map((vt) => {
+                    const active = garageVehicleType === vt.value;
+                    return (
+                      <TouchableOpacity
+                        key={vt.value}
+                        style={[styles.filterPill, active && styles.filterPillActive]}
+                        onPress={() => setGarageVehicleType(active ? '' : vt.value)}
+                      >
+                        <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
+                          {lang === 'fr' ? vt.label_fr : vt.label_en}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <Text style={[styles.rangeLabel, { marginTop: 8 }]}>
+                  {lang === 'fr' ? 'Spécialité' : 'Specialty'}
+                </Text>
+                <View style={styles.pillWrap}>
+                  {WORK_CATEGORIES.map((sp) => {
+                    const active = garageSpecialty === sp.value;
+                    return (
+                      <TouchableOpacity
+                        key={sp.value}
+                        style={[styles.filterPill, active && styles.filterPillActive]}
+                        onPress={() => setGarageSpecialty(active ? '' : sp.value)}
+                      >
+                        <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
+                          {lang === 'fr' ? sp.label_fr : sp.label_en}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            </View>
+
+            {scopedGarages.map((g) => (
+              <TouchableOpacity
+                key={g.id}
+                style={[styles.accCard, { padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }]}
+                onPress={() =>
+                  navigation.navigate('GarageDetail', {
+                    garageId: g.id,
+                    initialGarage: g,
+                  })
+                }
+              >
+                <SafeImage
+                  uri={resolveMediaUrl(g.photo_path || g.garage_photo_path)}
+                  style={styles.previewThumb}
+                  resizeMode="cover"
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.previewTitle} numberOfLines={1}>
+                    {g.company_name || g.name}
+                  </Text>
+                  <Text style={styles.previewMeta} numberOfLines={1}>
+                    {g.city}
+                    {g.address || g.garage_address ? ` • ${g.address || g.garage_address}` : ''}
+                  </Text>
+                </View>
+                <ArrowRight size={16} color={colors.orange} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : (
+        <>
         {/* 1. Make & Model */}
         <View style={styles.accCard}>
           {renderSectionHeader(
@@ -1640,34 +2016,55 @@ export function DetailedSearchScreen() {
             </View>
           )}
         </View>
+        </>
+        )}
       </ScrollView>
 
       {/* Bottom Action Bar: More filters + Show Offers */}
       <View style={styles.bottomBar}>
-        <TouchableOpacity
-          style={styles.moreFiltersBtn}
-          activeOpacity={0.85}
-          onPress={() => setMoreFiltersOpen(true)}
-        >
-          <SlidersHorizontal size={16} color={colors.purple} />
-          <Text style={styles.moreFiltersText} numberOfLines={1}>
-            {t.search.moreFilters}
-          </Text>
-          {extraFiltersCount > 0 && (
-            <View style={styles.extraBadge}>
-              <Text style={styles.extraBadgeText}>{extraFiltersCount}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
+        {searchScope === 'auto' && (
+          <TouchableOpacity
+            style={styles.moreFiltersBtn}
+            activeOpacity={0.85}
+            onPress={() => setMoreFiltersOpen(true)}
+          >
+            <SlidersHorizontal size={16} color={colors.purple} />
+            <Text style={styles.moreFiltersText} numberOfLines={1}>
+              {t.search.moreFilters}
+            </Text>
+            {extraFiltersCount > 0 && (
+              <View style={styles.extraBadge}>
+                <Text style={styles.extraBadgeText}>{extraFiltersCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity
           style={styles.showOffersBtn}
           activeOpacity={0.88}
-          onPress={openResults}
+          onPress={() => {
+            if (searchScope === 'parts') {
+              navigation.navigate('SparePartsSearchResults', {
+                filters: {
+                  ...partFilters,
+                  ...(filters.q?.trim() ? { q: filters.q.trim() } : {}),
+                },
+              });
+            } else if (searchScope === 'garages') {
+              navigation.navigate('Garages');
+            } else {
+              openResults();
+            }
+          }}
         >
           <Search size={16} color={colors.white} />
           <Text style={styles.showOffersText} numberOfLines={1}>
-            {offerButtonText}
+            {searchScope === 'parts'
+              ? `${lang === 'fr' ? 'Voir les pièces' : 'View parts'}${partsCount !== null ? ` (${partsCount})` : ''}`
+              : searchScope === 'garages'
+                ? `${lang === 'fr' ? 'Ouvrir l’annuaire' : 'Open directory'} (${scopedGarages.length})`
+                : offerButtonText}
           </Text>
         </TouchableOpacity>
       </View>

@@ -1,5 +1,10 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
-import type { GaragePartner, SellerProfileResponse, VehicleSearchFilters } from '../types';
+import type {
+  GaragePartner,
+  SellerProfileResponse,
+  SparePartSearchFilters,
+  VehicleSearchFilters,
+} from '../types';
 
 export interface SellTabParams {
   editVehicleId?: number;
@@ -18,14 +23,8 @@ export interface SellTabParams {
 
 export type MainTabParamList = {
   HomeTab: undefined;
-  SearchTab:
-    | {
-        initialFilters?: VehicleSearchFilters;
-        focusSearch?: boolean;
-        focusNonce?: number;
-      }
-    | undefined;
   PartsTab: undefined;
+  GaragesTab: undefined;
   SellTab: SellTabParams | undefined;
   ParkTab: undefined;
 };
@@ -35,7 +34,13 @@ export type RootStackParamList = {
   Account: undefined;
   Favorites: undefined;
   SearchResults: { filters: VehicleSearchFilters; title?: string };
-  DetailedSearch: { initialFilters?: VehicleSearchFilters };
+  DetailedSearch:
+    | {
+        initialFilters?: VehicleSearchFilters;
+        focusSearch?: boolean;
+        focusNonce?: number;
+      }
+    | undefined;
   VehicleDetail: { vehicleId: number };
   Login: { initialMode?: 'login' | 'register' } | undefined;
   ParkVehicleDetail: { parkVehicleId: number };
@@ -49,7 +54,11 @@ export type RootStackParamList = {
   MyVehicles: undefined;
   Inquiries: undefined;
   Garages: undefined;
+  MyGarages: undefined;
   GarageDetail: { garageId: number; initialGarage?: GaragePartner };
+  Brands: undefined;
+  BrandOffers: { brandId: number; brandName: string; brandSlug?: string; logoUrl?: string | null };
+  SparePartsSearchResults: { filters: SparePartSearchFilters; title?: string };
   SellerProfile: {
     userId: number;
     initialName?: string;

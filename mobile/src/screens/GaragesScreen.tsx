@@ -13,19 +13,30 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Calendar,
+  Clock,
+  FileText,
   MapPin,
   MessageCircle,
+  Navigation,
   Phone,
   Search,
   ShieldCheck,
   Wrench,
 } from 'lucide-react-native';
 import { DatePickerField } from '../components/DatePickerField';
+import { GarageQuoteModal } from '../components/GarageQuoteModal';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { FormModal } from '../components/FormModal';
 import { SafeImage } from '../components/SafeImage';
+import { ScopedSearchBar } from '../components/ScopedSearchBar';
 import { resolveMediaUrl } from '../lib/config';
 import { formatDate } from '../lib/format';
+import {
+  GARAGE_VEHICLE_TYPES,
+  getGarageVehicleTypeLabel,
+  getWorkCategoryLabel,
+  WORK_CATEGORIES,
+} from '../lib/userSpace';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
@@ -36,7 +47,9 @@ import { useThemedStyles } from '../theme/useThemedStyles';
 import type { GarageAppointment, GaragePartner, ParkVehicle } from '../types';
 import { appAlert } from '../providers/AlertProvider';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Garages'>;
+type Props = {
+  navigation: NativeStackScreenProps<RootStackParamList, 'Garages'>['navigation'];
+};
 type TabMode = 'garages' | 'appointments';
 
 const CITIES = ['', 'Douala', 'Yaoundé', 'Bafoussam', 'Garoua', 'Bamenda', 'Limbé', 'Kribi'];
@@ -54,6 +67,11 @@ export function GaragesScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [searchQ, setSearchQ] = useState('');
   const [cityFilter, setCityFilter] = useState('');
+  const [specialtyFilter, setSpecialtyFilter] = useState('');
+  const [vehicleTypeFilter, setVehicleTypeFilter] = useState('');
+
+  // Quote modal
+  const [quoteGarage, setQuoteGarage] = useState<GaragePartner | null>(null);
 
   // Booking modal
   const [bookingGarage, setBookingGarage] = useState<GaragePartner | null>(null);
@@ -72,6 +90,8 @@ export function GaragesScreen({ navigation }: Props) {
         userSpaceService.getGarages({
           city: cityFilter || undefined,
           q: searchQ.trim() || undefined,
+          specialty: specialtyFilter || undefined,
+          vehicle_type: vehicleTypeFilter || undefined,
         }),
         token
           ? userSpaceService.getAppointments().catch(() => ({ appointments: [] }))
@@ -88,11 +108,48 @@ export function GaragesScreen({ navigation }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [cityFilter, searchQ, token]);
+  }, [cityFilter, searchQ, specialtyFilter, vehicleTypeFilter, token]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const openGarageMaps = (garage: GaragePartner) => {
+    const hasCoords = garage.latitude != null && garage.longitude != null;
+    const loc = [garage.address || garage.garage_address, garage.city, 'Cameroun']
+      .filter(Boolean)
+      .join(', ');
+    if (!hasCoords && !loc) return;
+    const query = hasCoords
+      ? `${garage.latitude},${garage.longitude}`
+      : encodeURIComponent(loc);
+    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`).catch(() => {});
+  };
+
+  const openQuoteModal = (garage: GaragePartner) => {
+    if (!token) {
+      appAlert(t.common.loginRequired, 'Connectez-vous pour demander un devis.', [
+        { text: t.common.cancel, style: 'cancel' },
+        { text: t.auth.signIn, onPress: () => navigation.navigate('Login') },
+      ]);
+      return;
+    }
+    setQuoteGarage(garage);
+  };
+
+  const handleUpdateAppointmentStatus = async (
+    id: number,
+    status: 'confirmed' | 'completed' | 'cancelled',
+  ) => {
+    try {
+      await userSpaceService.updateAppointmentStatus(id, status);
+      setAppointments((prev) =>
+        prev.map((a) => (a.id === id ? { ...a, status } : a)),
+      );
+    } catch (err) {
+      appAlert(t.common.error, err instanceof Error ? err.message : t.common.error);
+    }
+  };
 
   const openBooking = (garage: GaragePartner) => {
     if (!token) {
@@ -165,7 +222,16 @@ export function GaragesScreen({ navigation }: Props) {
       <ScreenHeader
         title="Garages & Rendez-vous"
         subtitle="Réseau de garages partenaires MboaAuto"
-        onBack={() => navigation.goBack()}
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+        rightElement={
+          <TouchableOpacity
+            style={styles.myGaragesBtn}
+            onPress={() => navigation.navigate(token ? 'MyGarages' : 'Login')}
+          >
+            <Wrench size={14} color={colors.orange} />
+            <Text style={styles.myGaragesBtnText}>Mes garages</Text>
+          </TouchableOpacity>
+        }
       />
 
       <View style={styles.tabBar}>
@@ -190,37 +256,97 @@ export function GaragesScreen({ navigation }: Props) {
       {tab === 'garages' ? (
         <>
           <View style={styles.filterBox}>
-            <View style={styles.searchWrap}>
-              <Search size={16} color={colors.muted} />
-              <TextInput
-                value={searchQ}
-                onChangeText={setSearchQ}
-                placeholder="Rechercher un garage ou quartier..."
-                placeholderTextColor={colors.muted}
-                style={styles.searchInput}
-                returnKeyType="search"
-              />
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.citiesRow}
-            >
-              {CITIES.map((c) => {
-                const active = cityFilter === c;
-                return (
-                  <TouchableOpacity
-                    key={c || 'all'}
-                    style={[styles.cityPill, active && styles.cityPillActive]}
-                    onPress={() => setCityFilter(c)}
+            <ScopedSearchBar
+              scope="garages"
+              value={searchQ}
+              onChangeText={setSearchQ}
+              onMoreDetailsPress={() =>
+                navigation.navigate('DetailedSearch', {
+                  focusSearch: true,
+                  focusNonce: Date.now(),
+                })
+              }
+              criteriaContent={
+                <>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.citiesRow}
                   >
-                    <Text style={[styles.cityText, active && styles.cityTextActive]}>
-                      {c || 'Toutes villes'}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+                    {CITIES.map((c) => {
+                      const active = cityFilter === c;
+                      return (
+                        <TouchableOpacity
+                          key={c || 'all'}
+                          style={[styles.cityPill, active && styles.cityPillActive]}
+                          onPress={() => setCityFilter(c)}
+                        >
+                          <Text style={[styles.cityText, active && styles.cityTextActive]}>
+                            {c || 'Toutes villes'}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.citiesRow}
+                  >
+                    <TouchableOpacity
+                      style={[styles.cityPill, vehicleTypeFilter === '' && styles.cityPillActive]}
+                      onPress={() => setVehicleTypeFilter('')}
+                    >
+                      <Text style={[styles.cityText, vehicleTypeFilter === '' && styles.cityTextActive]}>
+                        Tous véhicules
+                      </Text>
+                    </TouchableOpacity>
+                    {GARAGE_VEHICLE_TYPES.map((vt) => {
+                      const active = vehicleTypeFilter === vt.value;
+                      return (
+                        <TouchableOpacity
+                          key={vt.value}
+                          style={[styles.cityPill, active && styles.cityPillActive]}
+                          onPress={() => setVehicleTypeFilter(active ? '' : vt.value)}
+                        >
+                          <Text style={[styles.cityText, active && styles.cityTextActive]}>
+                            {vt.label_fr}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.citiesRow}
+                  >
+                    <TouchableOpacity
+                      style={[styles.cityPill, specialtyFilter === '' && styles.cityPillActive]}
+                      onPress={() => setSpecialtyFilter('')}
+                    >
+                      <Text style={[styles.cityText, specialtyFilter === '' && styles.cityTextActive]}>
+                        Toutes spécialités
+                      </Text>
+                    </TouchableOpacity>
+                    {WORK_CATEGORIES.map((sp) => {
+                      const active = specialtyFilter === sp.value;
+                      return (
+                        <TouchableOpacity
+                          key={sp.value}
+                          style={[styles.cityPill, active && styles.cityPillActive]}
+                          onPress={() => setSpecialtyFilter(active ? '' : sp.value)}
+                        >
+                          <Text style={[styles.cityText, active && styles.cityTextActive]}>
+                            {sp.label_fr}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                </>
+              }
+            />
           </View>
 
           {loading ? (
@@ -276,21 +402,40 @@ export function GaragesScreen({ navigation }: Props) {
                             {item.garage_address ? ` · ${item.garage_address}` : ''}
                           </Text>
                         </View>
-                        {!!item.garage_specialties?.length && (
+                        {!!(item.specialties?.length || item.garage_specialties?.length) && (
                           <View style={styles.specsWrap}>
-                            {item.garage_specialties.slice(0, 3).map((sp) => (
+                            {(item.specialties ?? item.garage_specialties ?? []).slice(0, 3).map((sp) => (
                               <View key={sp} style={styles.specTag}>
-                                <Text style={styles.specTagText}>{sp}</Text>
+                                <Text style={styles.specTagText}>{getWorkCategoryLabel(sp)}</Text>
                               </View>
                             ))}
+                          </View>
+                        )}
+                        {!!item.vehicle_types?.length && (
+                          <View style={styles.specsWrap}>
+                            {item.vehicle_types.map((vt) => (
+                              <View key={vt} style={styles.vTypeTag}>
+                                <Text style={styles.vTypeTagText}>
+                                  {getGarageVehicleTypeLabel(vt)}
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                        )}
+                        {!!item.opening_hours && (
+                          <View style={styles.locRow}>
+                            <Clock size={12} color={colors.muted} />
+                            <Text style={styles.locText} numberOfLines={1}>
+                              {item.opening_hours}
+                            </Text>
                           </View>
                         )}
                       </View>
                     </View>
 
-                    {!!item.garage_description && (
+                    {!!(item.description || item.garage_description) && (
                       <Text style={[styles.desc, { marginTop: 8 }]} numberOfLines={2}>
-                        {item.garage_description}
+                        {item.description || item.garage_description}
                       </Text>
                     )}
                     <Text style={{ color: colors.orange, fontSize: 12, fontWeight: '700', marginTop: 6 }}>
@@ -304,7 +449,20 @@ export function GaragesScreen({ navigation }: Props) {
                       onPress={() => openBooking(item)}
                     >
                       <Calendar size={14} color={colors.white} />
-                      <Text style={styles.bookBtnText}>Prendre RDV</Text>
+                      <Text style={styles.bookBtnText}>RDV</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.quoteBtn}
+                      onPress={() => openQuoteModal(item)}
+                    >
+                      <FileText size={14} color={colors.orange} />
+                      <Text style={styles.quoteBtnText}>Devis</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.callBtn}
+                      onPress={() => openGarageMaps(item)}
+                    >
+                      <Navigation size={15} color={colors.orange} />
                     </TouchableOpacity>
                     {!!item.whatsapp_number && (
                       <TouchableOpacity
@@ -369,12 +527,30 @@ export function GaragesScreen({ navigation }: Props) {
                   </Text>
                 )}
                 {item.status !== 'cancelled' && item.status !== 'completed' && (
-                  <TouchableOpacity
-                    style={styles.cancelBtn}
-                    onPress={() => handleCancelAppointment(item.id)}
-                  >
-                    <Text style={styles.cancelBtnText}>Annuler le rendez-vous</Text>
-                  </TouchableOpacity>
+                  <View style={styles.actionsRow}>
+                    {item.garage_id === user?.id && item.status === 'pending' && (
+                      <TouchableOpacity
+                        style={[styles.bookBtn, { height: 36, backgroundColor: colors.emerald }]}
+                        onPress={() => handleUpdateAppointmentStatus(item.id, 'confirmed')}
+                      >
+                        <Text style={styles.bookBtnText}>Confirmer</Text>
+                      </TouchableOpacity>
+                    )}
+                    {item.garage_id === user?.id && item.status === 'confirmed' && (
+                      <TouchableOpacity
+                        style={[styles.bookBtn, { height: 36, backgroundColor: colors.purple }]}
+                        onPress={() => handleUpdateAppointmentStatus(item.id, 'completed')}
+                      >
+                        <Text style={styles.bookBtnText}>Marquer terminé</Text>
+                      </TouchableOpacity>
+                    )}
+                    <TouchableOpacity
+                      style={[styles.cancelBtn, { flex: 1 }]}
+                      onPress={() => handleCancelAppointment(item.id)}
+                    >
+                      <Text style={styles.cancelBtnText}>Annuler</Text>
+                    </TouchableOpacity>
+                  </View>
                 )}
               </View>
             );
@@ -453,6 +629,12 @@ export function GaragesScreen({ navigation }: Props) {
               )}
             </TouchableOpacity>
       </FormModal>
+      {/* Quote Request Modal */}
+      <GarageQuoteModal
+        garage={quoteGarage}
+        parkVehicles={parkVehicles}
+        onClose={() => setQuoteGarage(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -563,6 +745,38 @@ const createStyles = (COLORS: ThemePalette) => ({
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
+  myGaragesBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 5,
+    backgroundColor: COLORS.orangeSoft,
+    borderWidth: 1,
+    borderColor: COLORS.orange,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  myGaragesBtnText: { color: COLORS.orange, fontSize: 11, fontWeight: '800' as const },
+  vTypeTag: {
+    backgroundColor: COLORS.orangeSoft,
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  vTypeTagText: { color: COLORS.orange, fontSize: 10, fontWeight: '700' as const },
+  quoteBtn: {
+    flex: 1,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 5,
+    backgroundColor: COLORS.orangeSoft,
+    borderWidth: 1,
+    borderColor: COLORS.orange,
+    borderRadius: 10,
+    height: 40,
+  },
+  quoteBtnText: { color: COLORS.orange, fontSize: 13, fontWeight: '700' as const },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   statusText: { fontSize: 11, fontWeight: '700' as const },
   specLabel: { color: COLORS.orange, fontSize: 13, fontWeight: '700' as const },

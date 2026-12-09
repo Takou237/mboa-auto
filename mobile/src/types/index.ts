@@ -147,17 +147,31 @@ export interface SavedSearch {
 
 export interface GaragePartner {
   id: number;
+  user_id?: number;
   name: string;
   company_name: string | null;
   city: string;
+  address?: string | null;
   phone: string | null;
   whatsapp_number: string | null;
+  description?: string | null;
+  specialties?: string[] | null;
+  vehicle_types?: string[] | null;
+  photo_path?: string | null;
+  opening_hours?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   is_verified: boolean;
   is_garage: boolean;
   garage_specialties: string[] | null;
   garage_address: string | null;
   garage_description: string | null;
   garage_photo_path: string | null;
+  owner?: {
+    id: number;
+    name: string;
+    client_code?: string | null;
+  } | null;
   created_at?: string;
 }
 
@@ -192,6 +206,8 @@ export interface GarageDetailResponse {
   stats: {
     vehicles_count: number;
     spare_parts_count: number;
+    quotes_count?: number;
+    appointments_count?: number;
   };
 }
 
@@ -213,6 +229,13 @@ export interface GarageAppointment {
     whatsapp_number: string | null;
     garage_address: string | null;
   };
+  client?: {
+    id: number;
+    name: string;
+    phone: string | null;
+    whatsapp_number: string | null;
+    client_code?: string | null;
+  } | null;
   park_vehicle?: {
     id: number;
     vehicle_code: string;
@@ -524,6 +547,7 @@ export interface SparePartSearchFilters {
   part_type?: string;
   vehicle_category?: string;
   manufacturer?: string;
+  compatible_brand?: string;
   condition?: string;
   city?: string;
   price_max?: string;

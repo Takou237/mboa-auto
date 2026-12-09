@@ -120,6 +120,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
 
+        Route::post('/device-tokens', [\App\Http\Controllers\Api\DeviceTokenController::class, 'store']);
+        Route::patch('/device-tokens/preferences', [\App\Http\Controllers\Api\DeviceTokenController::class, 'updatePreferences']);
+        Route::delete('/device-tokens', [\App\Http\Controllers\Api\DeviceTokenController::class, 'destroy']);
+
         Route::get('/advice', [AdviceController::class, 'index']);
 
         // Gestion des garages (multi-garages par utilisateur) & demandes de devis

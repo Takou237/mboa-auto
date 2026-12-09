@@ -21,6 +21,7 @@ import {
 } from 'lucide-react-native';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { SafeImage } from '../components/SafeImage';
+import { ScopedSearchBar } from '../components/ScopedSearchBar';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SelectModal, type SelectOption } from '../components/SelectModal';
 import { resolveMediaUrl } from '../lib/config';
@@ -75,6 +76,13 @@ export function SparePartsHomeScreen() {
   );
 
   const hasFilters = Object.keys(filters).length > 0;
+
+  const openSearchResults = (overrideFilters?: SparePartSearchFilters, title?: string) => {
+    navigation.navigate('SparePartsSearchResults', {
+      filters: overrideFilters ?? filters,
+      title,
+    });
+  };
 
   const loadData = useCallback(async () => {
     try {
@@ -213,107 +221,125 @@ export function SparePartsHomeScreen() {
         }
         ListHeaderComponent={
           <View style={styles.headerBlock}>
-            {/* Vehicle Categories */}
-            {!!meta?.vehicle_categories?.length && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.pillsRow}
-              >
-                <TouchableOpacity
-                  style={[styles.pill, !vehicleCategory && styles.pillActive]}
-                  onPress={() => setVehicleCategory('')}
-                >
-                  <Text style={[styles.pillText, !vehicleCategory && styles.pillTextActive]}>
-                    {lang === 'fr' ? 'Tous véhicules' : 'All vehicles'}
-                  </Text>
-                </TouchableOpacity>
-                {meta.vehicle_categories.map((vc) => {
-                  const active = vehicleCategory === vc.value;
-                  return (
-                    <TouchableOpacity
-                      key={vc.value}
-                      style={[styles.pill, active && styles.pillActive]}
-                      onPress={() => setVehicleCategory(active ? '' : vc.value)}
-                    >
-                      <Text style={[styles.pillText, active && styles.pillTextActive]}>
-                        {lang === 'fr' ? vc.label_fr : vc.label_en} ({vc.count})
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            )}
-
-            {/* Part Types */}
-            {!!meta?.part_types?.length && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.pillsRow}
-              >
-                <TouchableOpacity
-                  style={[styles.pill, !partType && styles.pillActive]}
-                  onPress={() => setPartType('')}
-                >
-                  <Text style={[styles.pillText, !partType && styles.pillTextActive]}>
-                    {lang === 'fr' ? 'Toutes pièces' : 'All parts'}
-                  </Text>
-                </TouchableOpacity>
-                {meta.part_types.map((pt) => {
-                  const active = partType === pt.value;
-                  return (
-                    <TouchableOpacity
-                      key={pt.value}
-                      style={[styles.pill, active && styles.pillActive]}
-                      onPress={() => setPartType(active ? '' : pt.value)}
-                    >
-                      <Text style={[styles.pillText, active && styles.pillTextActive]}>
-                        {lang === 'fr' ? pt.label_fr : pt.label_en}
-                        {pt.count > 0 ? ` (${pt.count})` : ''}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            )}
-
-            {/* Condition + City + Reset */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.pillsRow}
-            >
-              {(['neuf', 'occasion', 'reconditionne'] as const).map((cond) => {
-                const active = condition === cond;
-                return (
-                  <TouchableOpacity
-                    key={cond}
-                    style={[styles.pill, active && styles.pillActive]}
-                    onPress={() => setCondition(active ? '' : cond)}
+          {/* Quick Scoped Search Bar (Parts only — criteria shown on focus) */}
+          <ScopedSearchBar
+            scope="parts"
+            value={query}
+            onChangeText={setQuery}
+            onSubmit={() => openSearchResults()}
+            showSubmitButton
+            onMoreDetailsPress={() =>
+              navigation.navigate('DetailedSearch', {
+                focusSearch: true,
+                focusNonce: Date.now(),
+              })
+            }
+            criteriaContent={
+              <>
+                {/* Vehicle Categories */}
+                {!!meta?.vehicle_categories?.length && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.pillsRow}
                   >
-                    <Text style={[styles.pillText, active && styles.pillTextActive]}>
-                      {getConditionLabel(cond)}
+                    <TouchableOpacity
+                      style={[styles.pill, !vehicleCategory && styles.pillActive]}
+                      onPress={() => setVehicleCategory('')}
+                    >
+                      <Text style={[styles.pillText, !vehicleCategory && styles.pillTextActive]}>
+                        {lang === 'fr' ? 'Tous véhicules' : 'All vehicles'}
+                      </Text>
+                    </TouchableOpacity>
+                    {meta.vehicle_categories.map((vc) => {
+                      const active = vehicleCategory === vc.value;
+                      return (
+                        <TouchableOpacity
+                          key={vc.value}
+                          style={[styles.pill, active && styles.pillActive]}
+                          onPress={() => setVehicleCategory(active ? '' : vc.value)}
+                        >
+                          <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                            {lang === 'fr' ? vc.label_fr : vc.label_en} ({vc.count})
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+
+                {/* Part Types */}
+                {!!meta?.part_types?.length && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.pillsRow}
+                  >
+                    <TouchableOpacity
+                      style={[styles.pill, !partType && styles.pillActive]}
+                      onPress={() => setPartType('')}
+                    >
+                      <Text style={[styles.pillText, !partType && styles.pillTextActive]}>
+                        {lang === 'fr' ? 'Toutes pièces' : 'All parts'}
+                      </Text>
+                    </TouchableOpacity>
+                    {meta.part_types.map((pt) => {
+                      const active = partType === pt.value;
+                      return (
+                        <TouchableOpacity
+                          key={pt.value}
+                          style={[styles.pill, active && styles.pillActive]}
+                          onPress={() => setPartType(active ? '' : pt.value)}
+                        >
+                          <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                            {lang === 'fr' ? pt.label_fr : pt.label_en}
+                            {pt.count > 0 ? ` (${pt.count})` : ''}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+
+                {/* Condition + City + Reset */}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.pillsRow}
+                >
+                  {(['neuf', 'occasion', 'reconditionne'] as const).map((cond) => {
+                    const active = condition === cond;
+                    return (
+                      <TouchableOpacity
+                        key={cond}
+                        style={[styles.pill, active && styles.pillActive]}
+                        onPress={() => setCondition(active ? '' : cond)}
+                      >
+                        <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                          {getConditionLabel(cond)}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                  <TouchableOpacity
+                    style={[styles.pill, city ? styles.pillActive : undefined]}
+                    onPress={() => setCityModalOpen(true)}
+                  >
+                    <Text style={[styles.pillText, city ? styles.pillTextActive : undefined]}>
+                      {city || (lang === 'fr' ? 'Ville' : 'City')}
                     </Text>
                   </TouchableOpacity>
-                );
-              })}
-              <TouchableOpacity
-                style={[styles.pill, city ? styles.pillActive : undefined]}
-                onPress={() => setCityModalOpen(true)}
-              >
-                <Text style={[styles.pillText, city ? styles.pillTextActive : undefined]}>
-                  {city || (lang === 'fr' ? 'Ville' : 'City')}
-                </Text>
-              </TouchableOpacity>
-              {hasFilters && (
-                <TouchableOpacity style={styles.resetPill} onPress={resetFilters}>
-                  <Text style={styles.resetPillText}>
-                    {lang === 'fr' ? 'Réinitialiser' : 'Reset'}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </ScrollView>
+                  {hasFilters && (
+                    <TouchableOpacity style={styles.resetPill} onPress={resetFilters}>
+                      <Text style={styles.resetPillText}>
+                        {lang === 'fr' ? 'Réinitialiser' : 'Reset'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </ScrollView>
+              </>
+            }
+          />
 
             {/* Manufacturers */}
             {!!meta?.manufacturers?.length && (
@@ -332,7 +358,12 @@ export function SparePartsHomeScreen() {
                       <TouchableOpacity
                         key={m.name}
                         style={[styles.mfgChip, active && styles.pillActive]}
-                        onPress={() => setManufacturer(active ? '' : m.name)}
+                        onPress={() =>
+                          openSearchResults(
+                            { ...filters, manufacturer: m.name },
+                            m.name,
+                          )
+                        }
                       >
                         <Text style={[styles.pillText, active && styles.pillTextActive]}>
                           {m.name} ({m.count})
@@ -432,6 +463,56 @@ const createStyles = (colors: ThemePalette) => ({
     gap: 12,
     marginBottom: 12,
   },
+  searchRow: {
+    flexDirection: 'row' as const,
+    gap: 8,
+    alignItems: 'center' as const,
+  },
+  searchInputWrap: {
+    flex: 1,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 8,
+    backgroundColor: colors.inputBg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 44,
+  },
+  searchInput: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 14,
+  },
+  searchBtn: {
+    backgroundColor: colors.orange,
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  searchBtnText: {
+    color: colors.white,
+    fontSize: 13,
+    fontWeight: '800' as const,
+  },
+  viewAllBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    backgroundColor: colors.orange,
+    borderRadius: 12,
+    height: 48,
+    marginTop: 4,
+  },
+  viewAllBtnText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '800' as const,
+  },
   searchBox: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -442,11 +523,6 @@ const createStyles = (colors: ThemePalette) => ({
     borderRadius: 12,
     paddingHorizontal: 12,
     height: 46,
-  },
-  searchInput: {
-    flex: 1,
-    color: colors.heading,
-    fontSize: 14,
   },
   pillsRow: {
     flexDirection: 'row' as const,

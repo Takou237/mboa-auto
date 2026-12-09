@@ -13,18 +13,23 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Car,
+  Clock,
   ExternalLink,
+  FileText,
   MapPin,
   MessageCircle,
   Phone,
   ShieldCheck,
   Wrench,
 } from 'lucide-react-native';
+import { GarageQuoteModal } from '../components/GarageQuoteModal';
 import { SafeImage } from '../components/SafeImage';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { resolveMediaUrl } from '../lib/config';
 import { formatWhatsAppDigits } from '../lib/format';
+import { getGarageVehicleTypeLabel, getWorkCategoryLabel } from '../lib/userSpace';
 import { appAlert } from '../providers/AlertProvider';
+import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { userSpaceService } from '../services/userSpaceService';
@@ -33,12 +38,13 @@ import { sparePartService } from '../services/sparePartService';
 import type { RootStackParamList } from '../navigation/types';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { GarageDetailResponse, GaragePartner } from '../types';
+import type { GarageDetailResponse, GaragePartner, ParkVehicle } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GarageDetail'>;
 
 export function GarageDetailScreen({ navigation, route }: Props) {
   const { garageId, initialGarage } = route.params;
+  const { token } = useAuth();
   const { lang } = useLanguage();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -46,6 +52,8 @@ export function GarageDetailScreen({ navigation, route }: Props) {
 
   const [garage, setGarage] = useState<GaragePartner | null>(initialGarage ?? null);
   const [stats, setStats] = useState<GarageDetailResponse['stats'] | null>(null);
+  const [parkVehicles, setParkVehicles] = useState<ParkVehicle[]>([]);
+  const [quoteModalOpen, setQuoteModalOpen] = useState(false);
   const [loading, setLoading] = useState(!initialGarage);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,9 +61,15 @@ export function GarageDetailScreen({ navigation, route }: Props) {
   const load = useCallback(async () => {
     try {
       setError(null);
-      const res = await userSpaceService.getGarageDetail(garageId);
+      const [res, pRes] = await Promise.all([
+        userSpaceService.getGarageDetail(garageId),
+        token
+          ? userSpaceService.getParkVehicles().catch(() => ({ vehicles: [] }))
+          : Promise.resolve({ vehicles: [] }),
+      ]);
       setGarage(res.garage);
       setStats(res.stats);
+      setParkVehicles(pRes.vehicles || []);
     } catch (err) {
       if (initialGarage) {
         setGarage(initialGarage);
@@ -78,20 +92,48 @@ export function GarageDetailScreen({ navigation, route }: Props) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [garageId, initialGarage]);
+  }, [garageId, initialGarage, token]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   const title = garage?.company_name || garage?.name || (lang === 'fr' ? 'Garage' : 'Garage');
-  const specialties = garage?.garage_specialties ?? [];
-  const fullLocation = [garage?.garage_address, garage?.city, 'Cameroun'].filter(Boolean).join(', ');
+  const specialties = garage?.specialties ?? garage?.garage_specialties ?? [];
+  const vehicleTypes = garage?.vehicle_types ?? [];
+  const fullLocation = [
+    garage?.address || garage?.garage_address,
+    garage?.city,
+    'Cameroun',
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   const openMaps = () => {
-    if (!fullLocation) return;
-    const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullLocation)}`;
+    const hasCoords = garage?.latitude != null && garage?.longitude != null;
+    if (!hasCoords && !fullLocation) return;
+    const query = hasCoords
+      ? `${garage!.latitude},${garage!.longitude}`
+      : encodeURIComponent(fullLocation);
+    const url = `https://www.google.com/maps/search/?api=1&query=${query}`;
     Linking.openURL(url).catch(() => {});
+  };
+
+  const handleOpenQuote = () => {
+    if (!token) {
+      appAlert(
+        lang === 'fr' ? 'Connexion requise' : 'Login required',
+        lang === 'fr'
+          ? 'Connectez-vous pour demander un devis à ce garage.'
+          : 'Sign in to request a quote from this garage.',
+        [
+          { text: lang === 'fr' ? 'Annuler' : 'Cancel', style: 'cancel' },
+          { text: lang === 'fr' ? 'Se connecter' : 'Sign in', onPress: () => navigation.navigate('Login') },
+        ],
+      );
+      return;
+    }
+    setQuoteModalOpen(true);
   };
 
   const handleWhatsApp = () => {
@@ -179,14 +221,21 @@ export function GarageDetailScreen({ navigation, route }: Props) {
               )}
             </View>
 
-            {garage.garage_description ? (
-              <Text style={styles.description}>{garage.garage_description}</Text>
+            {(garage.description || garage.garage_description) ? (
+              <Text style={styles.description}>{garage.description || garage.garage_description}</Text>
             ) : (
               <Text style={styles.mutedText}>
                 {lang === 'fr'
                   ? 'Atelier automobile partenaire MboaAuto à votre service.'
                   : 'MboaAuto partner automotive workshop at your service.'}
               </Text>
+            )}
+
+            {!!garage.opening_hours && (
+              <View style={styles.hoursRow}>
+                <Clock size={14} color={colors.orange} />
+                <Text style={styles.hoursText}>{garage.opening_hours}</Text>
+              </View>
             )}
 
             <View style={styles.contactRow}>
@@ -205,6 +254,13 @@ export function GarageDetailScreen({ navigation, route }: Props) {
                 </TouchableOpacity>
               )}
             </View>
+
+            <TouchableOpacity style={styles.quoteBtn} onPress={handleOpenQuote}>
+              <FileText size={16} color={colors.orange} />
+              <Text style={styles.quoteBtnText}>
+                {lang === 'fr' ? 'Demander un devis' : 'Request a quote'}
+              </Text>
+            </TouchableOpacity>
           </View>
 
           {/* Services Offered */}
@@ -226,9 +282,28 @@ export function GarageDetailScreen({ navigation, route }: Props) {
               <View style={styles.servicesWrap}>
                 {specialties.map((spec) => (
                   <View key={spec} style={styles.serviceChip}>
-                    <Text style={styles.serviceChipText}>{spec}</Text>
+                    <Text style={styles.serviceChipText}>
+                      {getWorkCategoryLabel(spec, lang)}
+                    </Text>
                   </View>
                 ))}
+              </View>
+            )}
+
+            {vehicleTypes.length > 0 && (
+              <View style={styles.vehicleTypesSection}>
+                <Text style={styles.subLabel}>
+                  {lang === 'fr' ? 'Types de véhicules pris en charge' : 'Supported vehicle types'}
+                </Text>
+                <View style={styles.servicesWrap}>
+                  {vehicleTypes.map((vt) => (
+                    <View key={vt} style={styles.vehicleTypeChip}>
+                      <Text style={styles.vehicleTypeChipText}>
+                        {getGarageVehicleTypeLabel(vt, lang)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
               </View>
             )}
           </View>
@@ -244,12 +319,17 @@ export function GarageDetailScreen({ navigation, route }: Props) {
 
             <View style={styles.locationBlock}>
               <Text style={styles.cityText}>{garage.city}</Text>
-              {!!garage.garage_address && (
-                <Text style={styles.addressText}>{garage.garage_address}</Text>
+              {!!(garage.address || garage.garage_address) && (
+                <Text style={styles.addressText}>{garage.address || garage.garage_address}</Text>
+              )}
+              {garage.latitude != null && garage.longitude != null && (
+                <Text style={styles.mutedText}>
+                  GPS : {garage.latitude.toFixed(5)}, {garage.longitude.toFixed(5)}
+                </Text>
               )}
             </View>
 
-            {!!fullLocation && (
+            {(!!fullLocation || (garage.latitude != null && garage.longitude != null)) && (
               <TouchableOpacity style={styles.mapBtn} onPress={openMaps}>
                 <ExternalLink size={15} color={colors.orange} />
                 <Text style={styles.mapBtnText}>
@@ -265,7 +345,7 @@ export function GarageDetailScreen({ navigation, route }: Props) {
               style={styles.listingsCard}
               onPress={() =>
                 navigation.navigate('SellerProfile', {
-                  userId: garage.id,
+                  userId: garage.user_id ?? garage.id,
                   initialName: title,
                 })
               }
@@ -285,6 +365,12 @@ export function GarageDetailScreen({ navigation, route }: Props) {
           )}
         </ScrollView>
       )}
+
+      <GarageQuoteModal
+        garage={quoteModalOpen ? garage : null}
+        parkVehicles={parkVehicles}
+        onClose={() => setQuoteModalOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -369,6 +455,31 @@ const createStyles = (colors: ThemePalette) =>
       paddingVertical: 11,
     },
     contactBtnText: { color: colors.white, fontSize: 13, fontWeight: '700' },
+    hoursRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    hoursText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+    quoteBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      backgroundColor: colors.orangeSoft,
+      borderWidth: 1,
+      borderColor: colors.orange,
+      borderRadius: 11,
+      paddingVertical: 11,
+    },
+    quoteBtnText: { color: colors.orange, fontSize: 13, fontWeight: '800' },
+    vehicleTypesSection: { gap: 8, marginTop: 4 },
+    subLabel: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+    vehicleTypeChip: {
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 999,
+    },
+    vehicleTypeChipText: { color: colors.textSecondary, fontSize: 11, fontWeight: '700' },
     sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     sectionTitle: { color: colors.heading, fontSize: 15, fontWeight: '800' },
     servicesWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

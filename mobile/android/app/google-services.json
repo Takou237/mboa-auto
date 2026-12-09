@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "705002920805",
+    "project_id": "mboaauto-ea755",
+    "storage_bucket": "mboaauto-ea755.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:705002920805:android:74b8c13aee59d3e82b5f8c",
+        "android_client_info": {
+          "package_name": "com.mboaauto"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBnpG0wrgxwkbEWE0PC2Cz8slfH2iITegg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

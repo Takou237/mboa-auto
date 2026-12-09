@@ -10,6 +10,31 @@ jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn(() => Promise.resolve({ didCancel: true })),
 }));
 
+jest.mock('@notifee/react-native', () => ({
+  __esModule: true,
+  default: {
+    createChannel: jest.fn(() => Promise.resolve('park_alerts')),
+    requestPermission: jest.fn(() => Promise.resolve({ authorizationStatus: 1 })),
+    displayNotification: jest.fn(() => Promise.resolve()),
+    getTriggerNotificationIds: jest.fn(() => Promise.resolve([])),
+    cancelTriggerNotification: jest.fn(() => Promise.resolve()),
+    createTriggerNotification: jest.fn(() => Promise.resolve()),
+  },
+  AndroidImportance: { HIGH: 4, DEFAULT: 3 },
+  TriggerType: { TIMESTAMP: 0 },
+}));
+
+jest.mock('@react-native-firebase/messaging', () => ({
+  __esModule: true,
+  default: () => ({
+    registerDeviceForRemoteMessages: jest.fn(() => Promise.resolve()),
+    getToken: jest.fn(() => Promise.resolve('mock-fcm-token')),
+    onMessage: jest.fn(() => () => {}),
+    onTokenRefresh: jest.fn(() => () => {}),
+    setBackgroundMessageHandler: jest.fn(),
+  }),
+}));
+
 jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
