@@ -215,116 +215,125 @@ export function SparePartsHomeScreen() {
         }
       >
         <View style={styles.headerBlock}>
-          {/* Quick Scoped Search Bar (Parts only) */}
+          {/* Quick Scoped Search Bar (Parts only — criteria shown on focus) */}
           <ScopedSearchBar
             scope="parts"
             value={query}
             onChangeText={setQuery}
             onSubmit={() => openSearchResults()}
             showSubmitButton
-          />
-
-          {/* Vehicle Categories */}
-            {!!meta?.vehicle_categories?.length && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.pillsRow}
-              >
-                <TouchableOpacity
-                  style={[styles.pill, !vehicleCategory && styles.pillActive]}
-                  onPress={() => setVehicleCategory('')}
-                >
-                  <Text style={[styles.pillText, !vehicleCategory && styles.pillTextActive]}>
-                    {lang === 'fr' ? 'Tous véhicules' : 'All vehicles'}
-                  </Text>
-                </TouchableOpacity>
-                {meta.vehicle_categories.map((vc) => {
-                  const active = vehicleCategory === vc.value;
-                  return (
-                    <TouchableOpacity
-                      key={vc.value}
-                      style={[styles.pill, active && styles.pillActive]}
-                      onPress={() => setVehicleCategory(active ? '' : vc.value)}
-                    >
-                      <Text style={[styles.pillText, active && styles.pillTextActive]}>
-                        {lang === 'fr' ? vc.label_fr : vc.label_en} ({vc.count})
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            )}
-
-            {/* Part Types */}
-            {!!meta?.part_types?.length && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.pillsRow}
-              >
-                <TouchableOpacity
-                  style={[styles.pill, !partType && styles.pillActive]}
-                  onPress={() => setPartType('')}
-                >
-                  <Text style={[styles.pillText, !partType && styles.pillTextActive]}>
-                    {lang === 'fr' ? 'Toutes pièces' : 'All parts'}
-                  </Text>
-                </TouchableOpacity>
-                {meta.part_types.map((pt) => {
-                  const active = partType === pt.value;
-                  return (
-                    <TouchableOpacity
-                      key={pt.value}
-                      style={[styles.pill, active && styles.pillActive]}
-                      onPress={() => setPartType(active ? '' : pt.value)}
-                    >
-                      <Text style={[styles.pillText, active && styles.pillTextActive]}>
-                        {lang === 'fr' ? pt.label_fr : pt.label_en}
-                        {pt.count > 0 ? ` (${pt.count})` : ''}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            )}
-
-            {/* Condition + City + Reset */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.pillsRow}
-            >
-              {(['neuf', 'occasion', 'reconditionne'] as const).map((cond) => {
-                const active = condition === cond;
-                return (
-                  <TouchableOpacity
-                    key={cond}
-                    style={[styles.pill, active && styles.pillActive]}
-                    onPress={() => setCondition(active ? '' : cond)}
+            onMoreDetailsPress={() =>
+              navigation.navigate('MainTabs', {
+                screen: 'SearchTab',
+                params: { focusSearch: true, focusNonce: Date.now() },
+              })
+            }
+            criteriaContent={
+              <>
+                {/* Vehicle Categories */}
+                {!!meta?.vehicle_categories?.length && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.pillsRow}
                   >
-                    <Text style={[styles.pillText, active && styles.pillTextActive]}>
-                      {getConditionLabel(cond)}
+                    <TouchableOpacity
+                      style={[styles.pill, !vehicleCategory && styles.pillActive]}
+                      onPress={() => setVehicleCategory('')}
+                    >
+                      <Text style={[styles.pillText, !vehicleCategory && styles.pillTextActive]}>
+                        {lang === 'fr' ? 'Tous véhicules' : 'All vehicles'}
+                      </Text>
+                    </TouchableOpacity>
+                    {meta.vehicle_categories.map((vc) => {
+                      const active = vehicleCategory === vc.value;
+                      return (
+                        <TouchableOpacity
+                          key={vc.value}
+                          style={[styles.pill, active && styles.pillActive]}
+                          onPress={() => setVehicleCategory(active ? '' : vc.value)}
+                        >
+                          <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                            {lang === 'fr' ? vc.label_fr : vc.label_en} ({vc.count})
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+
+                {/* Part Types */}
+                {!!meta?.part_types?.length && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.pillsRow}
+                  >
+                    <TouchableOpacity
+                      style={[styles.pill, !partType && styles.pillActive]}
+                      onPress={() => setPartType('')}
+                    >
+                      <Text style={[styles.pillText, !partType && styles.pillTextActive]}>
+                        {lang === 'fr' ? 'Toutes pièces' : 'All parts'}
+                      </Text>
+                    </TouchableOpacity>
+                    {meta.part_types.map((pt) => {
+                      const active = partType === pt.value;
+                      return (
+                        <TouchableOpacity
+                          key={pt.value}
+                          style={[styles.pill, active && styles.pillActive]}
+                          onPress={() => setPartType(active ? '' : pt.value)}
+                        >
+                          <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                            {lang === 'fr' ? pt.label_fr : pt.label_en}
+                            {pt.count > 0 ? ` (${pt.count})` : ''}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+
+                {/* Condition + City + Reset */}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.pillsRow}
+                >
+                  {(['neuf', 'occasion', 'reconditionne'] as const).map((cond) => {
+                    const active = condition === cond;
+                    return (
+                      <TouchableOpacity
+                        key={cond}
+                        style={[styles.pill, active && styles.pillActive]}
+                        onPress={() => setCondition(active ? '' : cond)}
+                      >
+                        <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                          {getConditionLabel(cond)}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                  <TouchableOpacity
+                    style={[styles.pill, city ? styles.pillActive : undefined]}
+                    onPress={() => setCityModalOpen(true)}
+                  >
+                    <Text style={[styles.pillText, city ? styles.pillTextActive : undefined]}>
+                      {city || (lang === 'fr' ? 'Ville' : 'City')}
                     </Text>
                   </TouchableOpacity>
-                );
-              })}
-              <TouchableOpacity
-                style={[styles.pill, city ? styles.pillActive : undefined]}
-                onPress={() => setCityModalOpen(true)}
-              >
-                <Text style={[styles.pillText, city ? styles.pillTextActive : undefined]}>
-                  {city || (lang === 'fr' ? 'Ville' : 'City')}
-                </Text>
-              </TouchableOpacity>
-              {hasFilters && (
-                <TouchableOpacity style={styles.resetPill} onPress={resetFilters}>
-                  <Text style={styles.resetPillText}>
-                    {lang === 'fr' ? 'Réinitialiser' : 'Reset'}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </ScrollView>
+                  {hasFilters && (
+                    <TouchableOpacity style={styles.resetPill} onPress={resetFilters}>
+                      <Text style={styles.resetPillText}>
+                        {lang === 'fr' ? 'Réinitialiser' : 'Reset'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </ScrollView>
+              </>
+            }
+          />
 
             {/* Manufacturers */}
             {!!meta?.manufacturers?.length && (

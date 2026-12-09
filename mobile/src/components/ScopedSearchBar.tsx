@@ -1,6 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Car, Cog, Search, SlidersHorizontal, Wrench, X } from 'lucide-react-native';
+import {
+  ArrowRight,
+  Car,
+  ChevronUp,
+  Cog,
+  Search,
+  SlidersHorizontal,
+  Wrench,
+  X,
+} from 'lucide-react-native';
 import { useLanguage } from '../providers/LanguageProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import type { ThemePalette } from '../theme/colors';
@@ -14,6 +23,9 @@ interface ScopedSearchBarProps {
   onChangeText: (text: string) => void;
   onSubmit?: () => void;
   onFilterPress?: () => void;
+  onMoreDetailsPress?: () => void;
+  moreDetailsLabel?: string;
+  criteriaContent?: React.ReactNode;
   placeholder?: string;
   showSubmitButton?: boolean;
 }
@@ -53,12 +65,16 @@ export function ScopedSearchBar({
   onChangeText,
   onSubmit,
   onFilterPress,
+  onMoreDetailsPress,
+  moreDetailsLabel,
+  criteriaContent,
   placeholder,
   showSubmitButton = false,
 }: ScopedSearchBarProps) {
   const { lang } = useLanguage();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const [expanded, setExpanded] = useState(false);
 
   const meta = SCOPE_META[scope];
   const scopeLabel = lang === 'fr' ? meta.labelFr : meta.labelEn;
@@ -66,62 +82,113 @@ export function ScopedSearchBar({
     placeholder ?? (lang === 'fr' ? meta.placeholderFr : meta.placeholderEn);
 
   const ScopeIcon = scope === 'auto' ? Car : scope === 'parts' ? Cog : Wrench;
+  const hasDropdown = Boolean(criteriaContent || onMoreDetailsPress);
+
+  const handleSubmit = () => {
+    setExpanded(false);
+    onSubmit?.();
+  };
 
   return (
-    <View style={styles.row}>
-      <View style={styles.inputBox}>
-        <View style={styles.scopeBadge}>
-          <ScopeIcon size={12} color={colors.orange} />
-          <Text style={styles.scopeBadgeText}>{scopeLabel}</Text>
+    <View style={styles.container}>
+      <View style={styles.row}>
+        <View style={styles.inputBox}>
+          <View style={styles.scopeBadge}>
+            <ScopeIcon size={12} color={colors.orange} />
+            <Text style={styles.scopeBadgeText}>{scopeLabel}</Text>
+          </View>
+
+          <TextInput
+            value={value}
+            onChangeText={onChangeText}
+            onFocus={() => {
+              if (hasDropdown) setExpanded(true);
+            }}
+            placeholder={resolvedPlaceholder}
+            placeholderTextColor={colors.muted}
+            style={styles.input}
+            returnKeyType="search"
+            onSubmitEditing={handleSubmit}
+          />
+
+          {value.length > 0 && (
+            <TouchableOpacity
+              onPress={() => onChangeText('')}
+              style={styles.clearBtn}
+              hitSlop={8}
+            >
+              <X size={15} color={colors.muted} />
+            </TouchableOpacity>
+          )}
+
+          {onSubmit && !showSubmitButton && (
+            <TouchableOpacity onPress={handleSubmit} style={styles.inlineSearchBtn} hitSlop={6}>
+              <Search size={16} color={colors.orange} />
+            </TouchableOpacity>
+          )}
         </View>
 
-        <TextInput
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={resolvedPlaceholder}
-          placeholderTextColor={colors.muted}
-          style={styles.input}
-          returnKeyType="search"
-          onSubmitEditing={onSubmit}
-        />
-
-        {value.length > 0 && (
-          <TouchableOpacity
-            onPress={() => onChangeText('')}
-            style={styles.clearBtn}
-            hitSlop={8}
-          >
-            <X size={15} color={colors.muted} />
+        {showSubmitButton && onSubmit && (
+          <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit} activeOpacity={0.85}>
+            <Search size={16} color={colors.white} />
           </TouchableOpacity>
         )}
 
-        {onSubmit && !showSubmitButton && (
-          <TouchableOpacity onPress={onSubmit} style={styles.inlineSearchBtn} hitSlop={6}>
-            <Search size={16} color={colors.orange} />
+        {onFilterPress && (
+          <TouchableOpacity
+            style={styles.filterBtn}
+            onPress={onFilterPress}
+            activeOpacity={0.85}
+          >
+            <SlidersHorizontal size={17} color={colors.orange} />
           </TouchableOpacity>
         )}
       </View>
 
-      {showSubmitButton && onSubmit && (
-        <TouchableOpacity style={styles.submitBtn} onPress={onSubmit} activeOpacity={0.85}>
-          <Search size={16} color={colors.white} />
-        </TouchableOpacity>
-      )}
+      {expanded && hasDropdown && (
+        <View style={styles.dropdownPanel}>
+          {criteriaContent && <View style={styles.criteriaWrap}>{criteriaContent}</View>}
 
-      {onFilterPress && (
-        <TouchableOpacity
-          style={styles.filterBtn}
-          onPress={onFilterPress}
-          activeOpacity={0.85}
-        >
-          <SlidersHorizontal size={17} color={colors.orange} />
-        </TouchableOpacity>
+          <View style={styles.dropdownFooter}>
+            {onMoreDetailsPress ? (
+              <TouchableOpacity
+                style={styles.moreDetailsBtn}
+                activeOpacity={0.8}
+                onPress={() => {
+                  setExpanded(false);
+                  onMoreDetailsPress();
+                }}
+              >
+                <Text style={styles.moreDetailsText}>
+                  {moreDetailsLabel ??
+                    (lang === 'fr'
+                      ? 'Plus de détails (Auto, Pièces, Garages)'
+                      : 'More details (Auto, Parts, Garages)')}
+                </Text>
+                <ArrowRight size={13} color={colors.orange} />
+              </TouchableOpacity>
+            ) : (
+              <View />
+            )}
+
+            <TouchableOpacity
+              style={styles.collapseBtn}
+              onPress={() => setExpanded(false)}
+              hitSlop={8}
+            >
+              <ChevronUp size={15} color={colors.muted} />
+            </TouchableOpacity>
+          </View>
+        </View>
       )}
     </View>
   );
 }
 
 const createStyles = (COLORS: ThemePalette) => ({
+  container: {
+    gap: 8,
+  },
   row: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -182,5 +249,39 @@ const createStyles = (COLORS: ThemePalette) => ({
     borderColor: COLORS.border,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
+  },
+  dropdownPanel: {
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    padding: 10,
+    gap: 10,
+  },
+  criteriaWrap: {
+    gap: 8,
+  },
+  dropdownFooter: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    gap: 8,
+  },
+  moreDetailsBtn: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 5,
+    backgroundColor: COLORS.orangeSoft,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  moreDetailsText: {
+    color: COLORS.orange,
+    fontSize: 12,
+    fontWeight: '700' as const,
+  },
+  collapseBtn: {
+    padding: 4,
   },
 });

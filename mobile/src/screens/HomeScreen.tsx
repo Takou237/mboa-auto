@@ -676,6 +676,13 @@ export function HomeScreen() {
                 initialFilters: buildCurrentFilters(),
               })
             }
+            onMoreDetailsPress={() =>
+              navigation.navigate('SearchTab', {
+                initialFilters: buildCurrentFilters(),
+                focusSearch: true,
+                focusNonce: Date.now(),
+              })
+            }
           />
         </View>
 

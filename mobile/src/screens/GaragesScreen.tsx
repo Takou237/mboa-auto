@@ -247,83 +247,93 @@ export function GaragesScreen({ navigation }: Props) {
               scope="garages"
               value={searchQ}
               onChangeText={setSearchQ}
+              onMoreDetailsPress={() =>
+                navigation.navigate('MainTabs', {
+                  screen: 'SearchTab',
+                  params: { focusSearch: true, focusNonce: Date.now() },
+                })
+              }
+              criteriaContent={
+                <>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.citiesRow}
+                  >
+                    {CITIES.map((c) => {
+                      const active = cityFilter === c;
+                      return (
+                        <TouchableOpacity
+                          key={c || 'all'}
+                          style={[styles.cityPill, active && styles.cityPillActive]}
+                          onPress={() => setCityFilter(c)}
+                        >
+                          <Text style={[styles.cityText, active && styles.cityTextActive]}>
+                            {c || 'Toutes villes'}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.citiesRow}
+                  >
+                    <TouchableOpacity
+                      style={[styles.cityPill, vehicleTypeFilter === '' && styles.cityPillActive]}
+                      onPress={() => setVehicleTypeFilter('')}
+                    >
+                      <Text style={[styles.cityText, vehicleTypeFilter === '' && styles.cityTextActive]}>
+                        Tous véhicules
+                      </Text>
+                    </TouchableOpacity>
+                    {GARAGE_VEHICLE_TYPES.map((vt) => {
+                      const active = vehicleTypeFilter === vt.value;
+                      return (
+                        <TouchableOpacity
+                          key={vt.value}
+                          style={[styles.cityPill, active && styles.cityPillActive]}
+                          onPress={() => setVehicleTypeFilter(active ? '' : vt.value)}
+                        >
+                          <Text style={[styles.cityText, active && styles.cityTextActive]}>
+                            {vt.label_fr}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.citiesRow}
+                  >
+                    <TouchableOpacity
+                      style={[styles.cityPill, specialtyFilter === '' && styles.cityPillActive]}
+                      onPress={() => setSpecialtyFilter('')}
+                    >
+                      <Text style={[styles.cityText, specialtyFilter === '' && styles.cityTextActive]}>
+                        Toutes spécialités
+                      </Text>
+                    </TouchableOpacity>
+                    {WORK_CATEGORIES.map((sp) => {
+                      const active = specialtyFilter === sp.value;
+                      return (
+                        <TouchableOpacity
+                          key={sp.value}
+                          style={[styles.cityPill, active && styles.cityPillActive]}
+                          onPress={() => setSpecialtyFilter(active ? '' : sp.value)}
+                        >
+                          <Text style={[styles.cityText, active && styles.cityTextActive]}>
+                            {sp.label_fr}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                </>
+              }
             />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.citiesRow}
-            >
-              {CITIES.map((c) => {
-                const active = cityFilter === c;
-                return (
-                  <TouchableOpacity
-                    key={c || 'all'}
-                    style={[styles.cityPill, active && styles.cityPillActive]}
-                    onPress={() => setCityFilter(c)}
-                  >
-                    <Text style={[styles.cityText, active && styles.cityTextActive]}>
-                      {c || 'Toutes villes'}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.citiesRow}
-            >
-              <TouchableOpacity
-                style={[styles.cityPill, vehicleTypeFilter === '' && styles.cityPillActive]}
-                onPress={() => setVehicleTypeFilter('')}
-              >
-                <Text style={[styles.cityText, vehicleTypeFilter === '' && styles.cityTextActive]}>
-                  Tous véhicules
-                </Text>
-              </TouchableOpacity>
-              {GARAGE_VEHICLE_TYPES.map((vt) => {
-                const active = vehicleTypeFilter === vt.value;
-                return (
-                  <TouchableOpacity
-                    key={vt.value}
-                    style={[styles.cityPill, active && styles.cityPillActive]}
-                    onPress={() => setVehicleTypeFilter(active ? '' : vt.value)}
-                  >
-                    <Text style={[styles.cityText, active && styles.cityTextActive]}>
-                      {vt.label_fr}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.citiesRow}
-            >
-              <TouchableOpacity
-                style={[styles.cityPill, specialtyFilter === '' && styles.cityPillActive]}
-                onPress={() => setSpecialtyFilter('')}
-              >
-                <Text style={[styles.cityText, specialtyFilter === '' && styles.cityTextActive]}>
-                  Toutes spécialités
-                </Text>
-              </TouchableOpacity>
-              {WORK_CATEGORIES.map((sp) => {
-                const active = specialtyFilter === sp.value;
-                return (
-                  <TouchableOpacity
-                    key={sp.value}
-                    style={[styles.cityPill, active && styles.cityPillActive]}
-                    onPress={() => setSpecialtyFilter(active ? '' : sp.value)}
-                  >
-                    <Text style={[styles.cityText, active && styles.cityTextActive]}>
-                      {sp.label_fr}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
           </View>
 
           {loading ? (

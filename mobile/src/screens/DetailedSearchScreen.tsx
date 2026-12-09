@@ -58,11 +58,12 @@ import { useLanguage } from '../providers/LanguageProvider';
 import { useMeta } from '../providers/MetaProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { sparePartService } from '../services/sparePartService';
+import { userSpaceService } from '../services/userSpaceService';
 import { vehicleService } from '../services/vehicleService';
 import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import type { ThemePalette } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
-import type { SparePart, Vehicle, VehicleSearchFilters } from '../types';
+import type { GaragePartner, SparePart, Vehicle, VehicleSearchFilters } from '../types';
 
 if (
   Platform.OS === 'android' &&
@@ -183,6 +184,7 @@ export function DetailedSearchScreen() {
   const [searchFocused, setSearchFocused] = useState(Boolean(focusSearch));
   const [previewVehicles, setPreviewVehicles] = useState<Vehicle[]>([]);
   const [previewParts, setPreviewParts] = useState<SparePart[]>([]);
+  const [previewGarages, setPreviewGarages] = useState<GaragePartner[]>([]);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewRetryTick, setPreviewRetryTick] = useState(0);
@@ -228,6 +230,7 @@ export function DetailedSearchScreen() {
     } else if (!query) {
       setPreviewVehicles([]);
       setPreviewParts([]);
+      setPreviewGarages([]);
       setPreviewError(null);
       setPreviewLoading(false);
     }
@@ -241,14 +244,20 @@ export function DetailedSearchScreen() {
               .search({ q: query, city: filters.city }, 1, 4)
               .catch(() => ({ data: [] as SparePart[] }))
           : Promise.resolve({ data: [] as SparePart[] }),
+        searchingText
+          ? userSpaceService
+              .getGarages({ q: query, city: filters.city })
+              .catch(() => ({ garages: [] as GaragePartner[] }))
+          : Promise.resolve({ garages: [] as GaragePartner[] }),
       ])
-        .then(([res, partsRes]) => {
+        .then(([res, partsRes, garagesRes]) => {
           if (cancelled) return;
           setLiveCount(res.total);
           setPreviewError(null);
           if (searchingText) {
             setPreviewVehicles(res.data ?? []);
             setPreviewParts(partsRes.data ?? []);
+            setPreviewGarages((garagesRes.garages ?? []).slice(0, 4));
           }
         })
         .catch((err) => {
@@ -257,6 +266,7 @@ export function DetailedSearchScreen() {
           if (searchingText) {
             setPreviewVehicles([]);
             setPreviewParts([]);
+            setPreviewGarages([]);
             setPreviewError(
               err instanceof Error ? err.message : t.common.error,
             );
@@ -928,7 +938,7 @@ export function DetailedSearchScreen() {
                       <Text style={styles.previewRetryText}>{t.common.retry}</Text>
                     </TouchableOpacity>
                   </View>
-                ) : previewVehicles.length > 0 || previewParts.length > 0 ? (
+                ) : previewVehicles.length > 0 || previewParts.length > 0 || previewGarages.length > 0 ? (
                   <View style={styles.previewList}>
                     {previewVehicles.length > 0 && (
                       <Text style={styles.searchSubLabel}>
@@ -989,6 +999,40 @@ export function DetailedSearchScreen() {
                           </Text>
                           <Text style={styles.previewMeta} numberOfLines={1}>
                             {part.manufacturer} • {part.city} • {formatFcfa(part.price_fcfa)}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    ))}
+                    {previewGarages.length > 0 && (
+                      <Text style={[styles.searchSubLabel, { marginTop: 6 }]}>
+                        {lang === 'fr' ? 'Garages partenaires' : 'Partner garages'}
+                      </Text>
+                    )}
+                    {previewGarages.map((g) => (
+                      <TouchableOpacity
+                        key={`pg-${g.id}`}
+                        style={styles.previewRow}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          closeSearchPanel();
+                          navigation.navigate('GarageDetail', {
+                            garageId: g.id,
+                            initialGarage: g,
+                          });
+                        }}
+                      >
+                        <SafeImage
+                          uri={resolveMediaUrl(g.photo_path || g.garage_photo_path)}
+                          style={styles.previewThumb}
+                          resizeMode="cover"
+                        />
+                        <View style={styles.previewInfoCol}>
+                          <Text style={styles.previewTitle} numberOfLines={1}>
+                            {g.company_name || g.name}
+                          </Text>
+                          <Text style={styles.previewMeta} numberOfLines={1}>
+                            {g.city}
+                            {g.address || g.garage_address ? ` • ${g.address || g.garage_address}` : ''}
                           </Text>
                         </View>
                       </TouchableOpacity>
